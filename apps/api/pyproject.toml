@@ -15,7 +15,6 @@ dependencies = [
 package = false
 
 [dependency-groups]
-answer = ["mlx-lm>=0.28; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 dev = ["reportlab>=4,<5"]
 parser = [
     "docling-slim[standard]==2.151.1",

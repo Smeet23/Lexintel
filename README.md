@@ -106,14 +106,14 @@ The [held-out retrieval benchmark](apps/api/benchmarks/HELDOUT.md) includes the 
 
 ## Grounded answers
 
-On an Apple Silicon Mac, start the local answer service with `pnpm dev:answer`
-from the root. It listens on `127.0.0.1:8002`.
-The default open-weight model is `mlx-community/Qwen3-4B-Instruct-2507-4bit`;
-download its weights to the local Hugging Face cache beforehand. Set
-`LEXINTEL_ANSWER_MODEL` on the host to choose another cached MLX model.
-Generation runs entirely on the Mac using Metal, with no hosted LLM calls or paid tokens.
-Compose connects to the host on port 8002; set `LEXINTEL_ANSWER_URL=` to disable
-generation, or set the URL explicitly when running the API outside Compose.
+Ask AI writes answers through the Codex CLI on the host, using its signed-in
+subscription; no API key or per-token billing is involved. Sign in once with
+`codex login`, then start the answer service with `pnpm dev:answer` from the root.
+It listens on `127.0.0.1:8002` and runs `codex exec` per question in an empty
+temporary directory with a read-only sandbox, the user Codex config ignored, and a
+JSON schema for the reply. Set `LEXINTEL_CODEX_MODEL` or `LEXINTEL_CODEX_EFFORT`
+(default `low`) to change the model or reasoning effort. Compose connects to the
+host on port 8002; set `LEXINTEL_ANSWER_URL=` to disable generation.
 
 Every retained claim must cite a retrieved passage and supply a quote of at least
 four words or twenty characters found in that passage. The comparison ignores

@@ -1,29 +1,55 @@
-"""Host-only MLX generation service; model weights must already be cached."""
+"""Host-only answer generation through the local Codex CLI and its signed-in subscription.
 
-from contextlib import asynccontextmanager
-from threading import Lock
+The service runs `codex exec` once per request in an empty temporary directory with a
+read-only sandbox, the user's Codex config ignored, and a JSON schema for the reply.
+"""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import BoundedSemaphore
 from time import perf_counter
+import json
 import os
+import re
+import shutil
+import subprocess
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 
-@asynccontextmanager
-async def lifespan(app):
-    from huggingface_hub import snapshot_download
-    from mlx_lm import load
+CODEX = os.getenv("LEXINTEL_CODEX_BIN", "codex")
+MODEL = os.getenv("LEXINTEL_CODEX_MODEL", "")
+EFFORT = os.getenv("LEXINTEL_CODEX_EFFORT", "low")
+TIMEOUT = float(os.getenv("LEXINTEL_CODEX_TIMEOUT", "120"))
+SLOTS = BoundedSemaphore(int(os.getenv("LEXINTEL_CODEX_CONCURRENCY", "2")))
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["answerable", "claims"],
+    "properties": {
+        "answerable": {"type": "boolean"},
+        "claims": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["text", "citations", "quote"],
+                "properties": {
+                    "text": {"type": "string"},
+                    "citations": {"type": "array", "items": {"type": "integer"}},
+                    "quote": {"type": "string"},
+                },
+            },
+        },
+    },
+}
+PREAMBLE = (
+    "You are a text-only answer generator. Do not run commands, read files or use tools. "
+    "Reply with the JSON object only.\n\n"
+)
 
-    app.state.model_name = os.getenv(
-        "LEXINTEL_ANSWER_MODEL", "mlx-community/Qwen3-4B-Instruct-2507-4bit"
-    )
-    path = snapshot_download(app.state.model_name, local_files_only=True)
-    app.state.model, app.state.tokenizer = load(path)
-    app.state.lock = Lock()
-    yield
-
-
-app = FastAPI(title="LexIntel local answers", lifespan=lifespan)
+app = FastAPI(title="LexIntel Codex answers")
 
 
 class GenerateRequest(BaseModel):
@@ -31,30 +57,48 @@ class GenerateRequest(BaseModel):
     max_tokens: int = Field(default=1024, ge=1, le=4096)
 
 
+def _prompt(messages):
+    return PREAMBLE + "\n\n".join(f"{m.get('role', 'user').upper()}:\n{m.get('content', '')}" for m in messages)
+
+
+def _tokens(log):
+    match = re.search(r"tokens used\s*\n\s*([\d,]+)", log)
+    return int(match.group(1).replace(",", "")) if match else 0
+
+
+def _model(log):
+    match = re.search(r"^model:\s*(\S+)", log, re.MULTILINE)
+    return f"codex:{match.group(1)}" if match else "codex"
+
+
 @app.get("/health")
 def health():
-    return {"models_ready": hasattr(app.state, "model"), "model": getattr(app.state, "model_name", None)}
+    return {"ready": shutil.which(CODEX) is not None, "backend": "codex"}
 
 
 @app.post("/generate")
 def generate(request: GenerateRequest):
-    from mlx_lm import stream_generate
-    from mlx_lm.sample_utils import make_sampler
-
-    with app.state.lock:
+    with SLOTS, TemporaryDirectory(prefix="lexintel-codex-") as work:
+        schema, output = Path(work, "schema.json"), Path(work, "answer.json")
+        schema.write_text(json.dumps(SCHEMA))
+        command = [
+            CODEX, "exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config",
+            "-c", f"model_reasoning_effort={EFFORT}", "--output-schema", str(schema), "-o", str(output),
+            "-C", work, "-",
+        ]
+        if MODEL:
+            command[2:2] = ["-m", MODEL]
         started = perf_counter()
-        tokenizer = app.state.tokenizer
-        prompt = tokenizer.apply_chat_template(request.messages, tokenize=True, add_generation_prompt=True)
-        parts = []
-        completion_tokens = 0
-        for response in stream_generate(
-            app.state.model, tokenizer, prompt, max_tokens=request.max_tokens,
-            sampler=make_sampler(temp=0),
-        ):
-            parts.append(response.text)
-            completion_tokens = response.generation_tokens
+        try:
+            run = subprocess.run(command, input=_prompt(request.messages), capture_output=True, text=True,
+                                 timeout=TIMEOUT, cwd=work)
+        except subprocess.TimeoutExpired:
+            raise HTTPException(504, "Codex timed out")
+        log = run.stdout + run.stderr
+        if run.returncode != 0 or not output.exists():
+            raise HTTPException(502, f"Codex failed ({run.returncode})")
         return {
-            "text": "".join(parts), "model": app.state.model_name,
-            "prompt_tokens": len(prompt), "completion_tokens": completion_tokens,
+            "text": output.read_text(), "model": _model(log),
+            "prompt_tokens": _tokens(log), "completion_tokens": 0,
             "seconds": perf_counter() - started,
         }
