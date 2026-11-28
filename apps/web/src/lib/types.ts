@@ -45,6 +45,7 @@ export interface VerificationSummary {
 // ============================================
 
 export interface Citation {
+  marker?: number
   documentName: string
   pageNumber: number
   pageLabel?: string
@@ -356,11 +357,24 @@ export interface ConversationItem {
   last_message_preview: string | null
 }
 
+export interface GroundedCitation {
+  marker: number
+  chunk_id: string
+  document_id: string
+  document_name: string
+  page_label: string
+  quote: string
+  page_number: number | null
+  start: number | null
+  end: number | null
+}
+
 export interface ConversationQueryItem {
   id: string
   question: string
   answer: string
   citations: AskSourceItem[] | null
+  verified_citations?: GroundedCitation[]
   citation_verification?: RawCitationVerification | null
   claim_verification?: RawClaimVerification | null
   conflict_analysis?: RawConflictAnalysis | null

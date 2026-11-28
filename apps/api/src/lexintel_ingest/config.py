@@ -16,6 +16,8 @@ class Settings:
     lease_seconds: int = 90
     max_attempts: int = 3
     ocr_languages: str = os.getenv("LEXINTEL_OCR_LANGUAGES", "eng+hin")
+    answer_url: str = os.getenv("LEXINTEL_ANSWER_URL", "")
+    answer_timeout: float = float(os.getenv("LEXINTEL_ANSWER_TIMEOUT", "60"))
     ranker_url: str = os.getenv("LEXINTEL_RANKER_URL", "")
 
 

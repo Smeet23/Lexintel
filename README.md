@@ -103,3 +103,33 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 --single-transaction -U lexint
 ```
 
 The [held-out retrieval benchmark](apps/api/benchmarks/HELDOUT.md) includes the scored comparison and reproduction commands. Set `LEXINTEL_RANKER_URL=` when starting Compose to use BM25 only.
+
+## Grounded answers
+
+On an Apple Silicon Mac, start the local answer service with `pnpm dev:answer`
+from the root. It listens on `127.0.0.1:8002`.
+The default open-weight model is `mlx-community/Qwen3-4B-Instruct-2507-4bit`;
+download its weights to the local Hugging Face cache beforehand. Set
+`LEXINTEL_ANSWER_MODEL` on the host to choose another cached MLX model.
+Generation runs entirely on the Mac using Metal, with no hosted LLM calls or paid tokens.
+Compose connects to the host on port 8002; set `LEXINTEL_ANSWER_URL=` to disable
+generation, or set the URL explicitly when running the API outside Compose.
+
+Every retained claim must cite a retrieved passage and supply a quote of at least
+four words or twenty characters found in that passage. The comparison ignores
+case, quote style, whitespace and invisible PDF control characters, so a PDF that
+splits "2 nd" still matches a quote of "2nd"; every visible character must match. Unsupported claims are dropped; if none
+remain, the system abstains. This checks textual evidence, not logical entailment.
+If generation is unavailable, Ask AI still returns retrieved passages.
+
+Evaluate against the real API (with the benchmark matters already ingested):
+
+```bash
+cd apps/api
+PYTHONPATH=src uv run --locked python benchmarks/answer_eval.py --only heldout --output results.json
+```
+
+Omit `--only` to run both suites, or use `--only oracle`. The runner removes
+the conversations it creates and reports fact support, retrieval, citation
+validity, abstention, latency, and local token counts. See the
+[grounded-answer benchmark](apps/api/benchmarks/ANSWERS.md) for the first scored run.

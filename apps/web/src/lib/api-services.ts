@@ -12,6 +12,7 @@ import type {
   CitationNetwork,
   TreatmentType,
   GoodLawResponse,
+  GroundedCitation,
 } from "./types"
 
 // ============================================
@@ -151,14 +152,10 @@ export interface AskResponse {
   answer: string | null
   sources: import("./types").AskSourceItem[]
   conversation_id?: string
-  citations: {
-    location: string
-    citation_type: string
-    relevance_score: number
-    chunk_id: string
-    supporting_excerpt: string
-    is_grounded: boolean
-  }[]
+  citations: GroundedCitation[]
+  answer_status?: "answered" | "abstained" | "unsupported" | "error" | "retrieval_only"
+  local_tokens?: number
+  verification?: { claims_total: number; claims_verified: number; claims_dropped: number }
   matter_id: string
   query: string
   model: string
@@ -251,7 +248,7 @@ export async function askQuestion(
     question,
     include_legal_research: includeLegalResearch,
     conversation_id: conversationId ?? null,
-  })
+  }, { timeout: 120000 })
   return data
 }
 
@@ -343,6 +340,7 @@ export interface QueryHistoryItem {
   question: string
   answer: string
   citations: AskResponse["sources"] | null
+  verified_citations?: GroundedCitation[]
   created_at: string
 }
 
