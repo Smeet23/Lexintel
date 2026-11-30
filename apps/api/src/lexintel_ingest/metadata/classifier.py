@@ -77,7 +77,7 @@ SIGNALS = (
     # Contracts
     _s("agreement", r"^(?:THE\s+)?(?:[A-Z][\w&,\-]*\s+){0,6}(?:AGREEMENT|CONTRACT)$|^(?:LEASE|LICEN[CS]E) DEED\b|^LEAVE AND LICEN[CS]E(?:\s+AGREEMENT)?$|^MEMORANDUM OF UNDERSTANDING\b|^DEED OF (?:LEASE|SALE|GIFT|MORTGAGE|PARTNERSHIP)\b", 4, "title"),
     _s("agreement", r"^(?:LETTER OF APPOINTMENT|APPOINTMENT LETTER|APPOINTMENT ORDER|OFFER (?:CUM APPOINTMENT )?LETTER|OFFER OF (?:EMPLOYMENT|APPOINTMENT)|EMPLOYMENT (?:LETTER|OFFER))\b", 5, "title", "employment"),
-    _s("agreement", r"^(?:Sub|Subject|Re)\s*[:.\-].*\b(?:offer of (?:employment|appointment)|letter of appointment|appointment as)\b", 5, "opening", "employment"),
+    _s("agreement", r"^(?:Sub|Subject|Re)\s*[:.\-].*(?:\b(?:offer|appointment)\b.*\bletter\b|\boffer of (?:employment|appointment)\b|\bletter of appointment\b|\bappointment as\b)", 5, "opening", "employment"),
     _s("agreement", r"\bTHIS\s+(?:[A-Z][A-Za-z\- ]{0,40}\s+)?(?:AGREEMENT|CONTRACT|DEED|LEASE)\b[^.\n]{0,40}\b(?:is|was)?\s*(?:made|entered|executed)\b", 3, "top"),
     _s("agreement", r"\bBY AND BETWEEN\b|\bentered into (?:by and )?between\b", 2, "top"),
     _s("agreement", r"\bIN WITNESS WHEREOF\b", 2, "body"),
@@ -110,7 +110,7 @@ SIGNALS = (
     _s("notification", r"\bhereby (?:notif(?:y|ies)|appoints?|directs?|specif(?:y|ies)|rescinds?|supersedes?)\b", 1, "body"),
     # Correspondence
     _s("legal_notice", r"^(?:LEGAL\s+NOTICE|DEMAND\s+NOTICE|STATUTORY\s+NOTICE|NOTICE\s+UNDER\s+SECTION|NOTICE\s+U/S|REPLY\s+TO\s+(?:THE\s+)?(?:LEGAL\s+)?NOTICE|(?:LEGAL\s+)?NOTICE\s+OF\s+DEMAND)\b", 6, "title"),
-    _s("legal_notice", r"\b(?:under|upon|on)\s+(?:the\s+)?(?:instructions?|authority)\s+(?:from|of)\b[^.\n]{0,40}\bmy clients?\b|\bmy clients?\b[^.\n]{0,80}\b(?:instructed|states?|denies|submits)\b", 4, "body"),
+    _s("legal_notice", r"\b(?:under|upon|on)\s+(?:the\s+)?(?:instructions?|authority)\s+(?:from|of)\b[^.\n]{0,40}\b(?:my|our) clients?\b|\b(?:my|our) clients?\b[^.\n]{0,80}\b(?:instructed|states?|denies|submits)\b|\b(?:instructed|briefed) by (?:my|our) clients?\b", 4, "body"),
     _s("legal_notice", r"^(?:Sub|Subject|Re)\s*[:.\-].*\b(?:legal notice|your (?:legal )?notice|notice dated|demand notice|reply to)\b", 4, "opening"),
     _s("legal_notice", r"\byou are hereby (?:called upon|requested|directed)\b", 3, "body"),
     _s("legal_notice", r"\b(?:REGD\.?|REGISTERED)\s+(?:POST|A\.?D\.?)|\bSPEED POST\b", 1, "opening"),
@@ -159,6 +159,8 @@ def _title_like(text):
     letters = [c for c in text if c.isalpha()]
     mostly_upper = bool(letters) and sum(c.isupper() for c in letters) / len(letters) >= .7
     capitalized = sum(word[:1].isupper() for word in words) / len(words) >= .6 if words else False
+    if mostly_upper and len(words) <= 2 * TITLE_MAX_WORDS and len(text) <= 240:
+        return True  # Long all-caps headings, e.g. "PETITION FILED UNDER SECTION 5 OF THE LIMITATION ACT ..."
     return (0 < len(words) <= TITLE_MAX_WORDS and len(text) <= 140
             and (mostly_upper or len(words) <= 8 or capitalized))
 
@@ -185,7 +187,7 @@ def classify_rules(pages, blocks=()):
                 break
             joined, last = f"{joined} {text2}", end2
             title_candidates.append((joined, [_span(page, start, last)]))
-    title_candidates = [(text, sources) for text, sources in title_candidates if _title_like(text)][:40]
+    title_candidates = [(text, sources) for text, sources in title_candidates if _title_like(text)]
 
     scores = {kind: 0 for kind in TYPES}
     evidence = {kind: [] for kind in TYPES}
@@ -243,6 +245,16 @@ def classify_rules(pages, blocks=()):
     ranked = sorted(scores.items(), key=lambda item: (-item[1], TYPES.index(item[0])))
     (best, top), (runner_up, second) = ranked[0], ranked[1]
     confident = top >= CONFIDENT_SCORE and top - second >= CONFIDENT_MARGIN
+    if first_title:
+        # The first heading names the primary document; attachments (a verifying affidavit, an annexed
+        # agreement) can outscore it on wording alone. Prefer the heading when it is close, and let the
+        # model confirm.
+        top_position = min(item[0] for item in first_title.values())
+        heading_types = [kind for kind, item in first_title.items() if item[0] == top_position and kind != "unknown"]
+        if heading_types and best not in heading_types:
+            heading_type = max(heading_types, key=lambda kind: scores[kind])
+            if scores[heading_type] >= top - 3:
+                best, top, confident = heading_type, scores[heading_type], False
     kind = best if top >= MINIMUM_SCORE else "unknown"
     if outside and first_title.get("unknown", (10**6,))[0] <= min((p for p, _, _ in first_title.values()), default=10**6):
         kind, confident = "unknown", False

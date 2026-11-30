@@ -320,7 +320,7 @@ class BackfillTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             source = Path(folder) / "lease.txt"
             source.write_text(LEASE)
-            artifact = parse_document(source, "txt", Path(folder) / "out")
+            artifact = json.loads(json.dumps(parse_document(source, "txt", Path(folder) / "out")))
         fresh, changed = refresh(artifact)
         self.assertFalse(changed)
         self.assertEqual(fresh["profile"]["metadata"]["rent"]["value"]["amount"], 25000)
