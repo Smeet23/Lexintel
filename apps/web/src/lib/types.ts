@@ -187,6 +187,7 @@ export interface ChunkResponse {
   content: string
   concepts: string[]
   chunk_sequence: number
+  source_spans?: { page_number: number; start: number; end: number; text: string }[]
 }
 
 // ============================================
