@@ -9,6 +9,10 @@ import {
   cancelMatterProcessing,
   askQuestion,
   listMatterDocuments,
+  listDocumentSchemas,
+  getDocumentMetadata,
+  correctDocumentMetadata,
+  rerunDocumentMetadata,
   uploadMatterDocument,
   retryMatterDocument,
   fetchMatterChunks,
@@ -34,6 +38,12 @@ import {
   type AskResponse,
   type DocumentResponse,
   type QueryHistoryItem,
+} from "@/lib/api-services"
+import type {
+  DocumentFilters,
+  DocumentMetadata,
+  DocumentSchema,
+  MetadataCorrection,
 } from "@/lib/api-services"
 import type {
   ChunkResponse,
@@ -125,6 +135,53 @@ export function useMatterDocuments(matterId: string) {
     enabled: !!matterId,
     refetchInterval: 10_000, // poll for processing status updates
   })
+}
+
+export function useFilteredMatterDocuments(matterId: string, filters: DocumentFilters) {
+  const active = Object.values(filters).some(Boolean)
+  return useQuery<DocumentResponse[]>({
+    queryKey: ["matters", matterId, "documents", "filtered", filters],
+    queryFn: () => listMatterDocuments(matterId, filters),
+    enabled: !!matterId && active,
+  })
+}
+
+export function useDocumentSchemas() {
+  return useQuery<DocumentSchema[]>({
+    queryKey: ["document-schemas"],
+    queryFn: listDocumentSchemas,
+    staleTime: Infinity,
+  })
+}
+
+export function useDocumentMetadata(matterId: string, documentId: string, enabled = true) {
+  return useQuery<DocumentMetadata>({
+    queryKey: ["matters", matterId, "documents", documentId, "metadata"],
+    queryFn: () => getDocumentMetadata(matterId, documentId),
+    enabled: !!matterId && !!documentId && enabled,
+    refetchInterval: (query) => (query.state.data?.extraction?.status === "running" ? 4000 : false),
+  })
+}
+
+function useMetadataMutation<T>(matterId: string, documentId: string, fn: (input: T) => Promise<DocumentMetadata>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: (data) => {
+      queryClient.setQueryData(["matters", matterId, "documents", documentId, "metadata"], data)
+      queryClient.invalidateQueries({ queryKey: ["matters", matterId, "documents"] })
+      queryClient.invalidateQueries({ queryKey: ["matters", matterId, "chunks"] })
+    },
+  })
+}
+
+export function useCorrectDocumentMetadata(matterId: string, documentId: string) {
+  return useMetadataMutation(matterId, documentId, (correction: MetadataCorrection) =>
+    correctDocumentMetadata(matterId, documentId, correction))
+}
+
+export function useRerunDocumentMetadata(matterId: string, documentId: string) {
+  return useMetadataMutation(matterId, documentId, () => rerunDocumentMetadata(matterId, documentId))
 }
 
 export function useMatterChunks(matterId: string, documentId?: string) {

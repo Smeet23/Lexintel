@@ -28,9 +28,18 @@ import {
   groupChunksByPage,
   uniqueSections,
 } from "@/components/DocumentViewer"
-import { useMatterDocuments, useMatterChunks, useUploadMatterDocument, useDeleteDocument, useRetryMatterDocument } from "@/hooks/use-matters"
+import DocumentDetails from "@/components/DocumentDetails"
+import {
+  useMatterDocuments,
+  useMatterChunks,
+  useUploadMatterDocument,
+  useDeleteDocument,
+  useRetryMatterDocument,
+  useDocumentSchemas,
+  useFilteredMatterDocuments,
+} from "@/hooks/use-matters"
 import { getMatterDocumentDownloadUrl, getMatterDocumentPreviewUrl } from "@/lib/api-services"
-import type { DocumentResponse } from "@/lib/api-services"
+import type { DocumentResponse, SourceSpan } from "@/lib/api-services"
 
 interface DocumentTabProps {
   matterId: string
@@ -63,6 +72,27 @@ export default function DocumentTab({ matterId }: DocumentTabProps) {
 
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<DocumentResponse | null>(null)
+  const { data: schemas } = useDocumentSchemas()
+  const [typeFilter, setTypeFilter] = useState("")
+  const [partyInput, setPartyInput] = useState("")
+  const [partyFilter, setPartyFilter] = useState("")
+  useEffect(() => {
+    const timer = setTimeout(() => setPartyFilter(partyInput.trim()), 300)
+    return () => clearTimeout(timer)
+  }, [partyInput])
+  const filters = useMemo(() => ({ type: typeFilter, party: partyFilter }), [typeFilter, partyFilter])
+  const filtering = Boolean(typeFilter || partyFilter)
+  const { data: filtered, isFetching: filterLoading } = useFilteredMatterDocuments(matterId, filters)
+  const visibleDocuments = useMemo(() => {
+    if (!documents || !filtering) return documents ?? []
+    const ids = new Set((filtered ?? []).map((doc) => doc.id))
+    return documents.filter((doc) => ids.has(doc.id))
+  }, [documents, filtered, filtering])
+  const presentTypes = useMemo(
+    () => Array.from(new Set((documents ?? []).map((doc) => doc.document_type).filter(Boolean))) as string[],
+    [documents],
+  )
+  const typeLabel = (key: string) => schemas?.find((schema) => schema.key === key)?.label ?? key.replace(/_/g, " ")
 
   // Auto-select first document when loaded
   const activeDocId = selectedDocId ?? documents?.[0]?.id ?? null
@@ -158,8 +188,38 @@ export default function DocumentTab({ matterId }: DocumentTabProps) {
           </button>
         </div>
 
+        {documents.length > 1 && (
+          <div className="px-3 py-2 border-b border-border space-y-1.5" role="search" aria-label="Filter documents">
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              className="h-7 w-full rounded-md border border-input bg-white px-2 text-xs text-foreground"
+              aria-label="Filter by document type"
+            >
+              <option value="">All types</option>
+              {presentTypes.map((type) => <option key={type} value={type}>{typeLabel(type)}</option>)}
+            </select>
+            <input
+              value={partyInput}
+              onChange={(e) => setPartyInput(e.target.value)}
+              placeholder="Filter by party name"
+              className="h-7 w-full rounded-md border border-input bg-white px-2 text-xs text-foreground placeholder:text-muted-foreground"
+              aria-label="Filter by party name"
+            />
+            {filtering && (
+              <p className="text-[10px] text-muted" role="status">
+                {filterLoading ? "Filtering…" : `${visibleDocuments.length} of ${documents.length} shown`}
+                {" · "}
+                <button type="button" className="underline cursor-pointer" onClick={() => { setTypeFilter(""); setPartyInput("") }}>
+                  Clear
+                </button>
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="flex-1 overflow-y-auto py-1">
-          {documents.map((doc) => (
+          {visibleDocuments.map((doc) => (
             <div
               key={doc.id}
               className={cn(
@@ -190,9 +250,14 @@ export default function DocumentTab({ matterId }: DocumentTabProps) {
                     {INGESTION_LABELS[doc.ingestion_status ?? ""] ??
                       (doc.status === "ready" ? "Ready" : doc.status === "processing" ? "Processing" : doc.status)}
                   </Badge>
-                  {doc.document_type && doc.document_type !== "other" && (
-                    <span className="text-[10px] px-1.5 py-0 rounded bg-purple-50 text-purple-700 border border-purple-100">
-                      {doc.document_type}
+                  {doc.document_type && doc.document_type !== "unknown" && (
+                    <span className="text-[10px] px-1.5 py-0 rounded bg-surface text-foreground border border-border">
+                      {typeLabel(doc.document_type)}
+                    </span>
+                  )}
+                  {doc.document_date && (
+                    <span className="text-[10px] text-muted">
+                      {new Date(`${doc.document_date}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                     </span>
                   )}
                   {doc.jurisdiction && doc.jurisdiction !== "unknown" && (
@@ -292,7 +357,30 @@ function DocumentChunkViewer({ matterId, document: doc }: DocumentChunkViewerPro
   const { data: chunks, isLoading, isError, refetch } = useMatterChunks(matterId, doc.id)
   const retry = useRetryMatterDocument(matterId)
   const [activeSection, setActiveSection] = useState<string | null>(null)
+  const [view, setView] = useState<"details" | "passages">("details")
+  const [evidence, setEvidence] = useState<{ span: SourceSpan; chunkId: string | null } | null>(null)
   const status = doc.ingestion_status ?? doc.status
+  const parsed = doc.chunk_count > 0 || status === "awaiting_index"
+
+  useEffect(() => {
+    setView("details")
+    setEvidence(null)
+  }, [doc.id])
+
+  useEffect(() => {
+    if (view !== "passages" || !evidence?.chunkId) return
+    const el = globalThis.document.getElementById(`chunk-${evidence.chunkId}`)
+    el?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [view, evidence])
+
+  function jumpToEvidence(span: SourceSpan) {
+    const match = (chunks ?? []).find((chunk) => (chunk.source_spans ?? []).some((source) =>
+      source.page_number === span.page_number && source.start < span.end && span.start < source.end))
+    const samePage = (chunks ?? []).find((chunk) => chunk.page_num === String(span.page_number))
+    setEvidence({ span, chunkId: (match ?? samePage)?.id ?? null })
+    setActiveSection(null)
+    setView("passages")
+  }
 
   useEffect(() => {
     if (doc.status !== "processing") void refetch()
@@ -405,6 +493,39 @@ function DocumentChunkViewer({ matterId, document: doc }: DocumentChunkViewerPro
         </div>
       )}
 
+      {/* Details / passages switch */}
+      <div className="flex items-center gap-1 px-4 pt-2 border-b border-border bg-white shrink-0" role="tablist">
+        {(["details", "passages"] as const).map((tab) => (
+          <button
+            key={tab}
+            role="tab"
+            aria-selected={view === tab}
+            onClick={() => setView(tab)}
+            className={cn(
+              "px-3 py-1.5 text-xs font-medium border-b-2 -mb-px transition-colors cursor-pointer",
+              view === tab ? "border-foreground text-foreground" : "border-transparent text-muted hover:text-foreground",
+            )}
+          >
+            {tab === "details" ? "Details" : "Passages"}
+          </button>
+        ))}
+      </div>
+
+      {view === "details" && parsed ? (
+        <DocumentDetails matterId={matterId} documentId={doc.id} onJumpToEvidence={jumpToEvidence} />
+      ) : (
+      <>
+      {evidence && (
+        <div className="flex items-start gap-2 px-4 py-2 border-b border-border bg-amber-50/60 shrink-0" role="status">
+          <p className="text-xs text-foreground flex-1">
+            <span className="text-muted">Source, page {evidence.span.page_number}: </span>
+            “{evidence.span.text.length > 220 ? `${evidence.span.text.slice(0, 220)}…` : evidence.span.text}”
+          </p>
+          <button type="button" className="text-xs text-muted hover:text-foreground cursor-pointer" onClick={() => setView("details")}>
+            Back to details
+          </button>
+        </div>
+      )}
       {/* Content area: section sidebar + chunks */}
       <div className="flex flex-1 min-h-0">
         {/* Section sidebar */}
@@ -458,7 +579,7 @@ function DocumentChunkViewer({ matterId, document: doc }: DocumentChunkViewerPro
                   <ChunkCard
                     key={chunk.id}
                     chunk={chunk}
-                    isHighlighted={activeSection === chunk.section_name}
+                    isHighlighted={activeSection === chunk.section_name || evidence?.chunkId === chunk.id}
                   />
                 ))}
               </div>
@@ -466,6 +587,8 @@ function DocumentChunkViewer({ matterId, document: doc }: DocumentChunkViewerPro
           ))}
         </div>
       </div>
+      </>
+      )}
     </div>
   )
 }

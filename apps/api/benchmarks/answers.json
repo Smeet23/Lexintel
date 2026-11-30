@@ -1,0 +1,842 @@
+{
+  "matters": {
+    "heldout": "053b86cb-6736-4c72-b07e-95325abaf5eb",
+    "oracle": "525d5fcc-a847-44f4-a135-c91badf70dc3"
+  },
+  "items": [
+    {
+      "id": "R1",
+      "matter": "heldout",
+      "question": "What happened to the criminal prosecution at the end of Ram Kumar's Supreme Court appeal?",
+      "answerable": true,
+      "reference_answer": "The Supreme Court set aside the High Court judgment and quashed charge sheet CC No. 1771 of 2022 and all proceedings under it against Ram Kumar.",
+      "required_facts": [
+        {
+          "fact": "The criminal proceedings under the charge sheet against Ram Kumar were quashed.",
+          "evidence": "all the proceedings \nsought to be taken thereunder against the appellant are hereby \nquashed."
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "matter": "heldout",
+      "question": "What shortage did the complainant's lawyer say made out a case against the institute's director?",
+      "answerable": true,
+      "reference_answer": "The complainant’s lawyer alleged that the director failed to maintain and provide adequate PPE kits, masks and sanitizers.",
+      "required_facts": [
+        {
+          "fact": "The alleged shortage was of PPE kits, masks and sanitizers.",
+          "evidence": "not maintaining and \nproviding adequate supplies of PPE kits, masks and sanitizers"
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "matter": "heldout",
+      "question": "In Ram Kumar, which IPC provision was dropped between the initial police report and the formal criminal charges?",
+      "answerable": true,
+      "reference_answer": "Section 354 of the IPC was deleted from the charge sheet.",
+      "required_facts": [
+        {
+          "fact": "IPC section 354 was dropped.",
+          "evidence": "section 354 of IPC, which was incorporated in \nthe FIR, was deleted from the chargesheet"
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "matter": "heldout",
+      "question": "What precedent did the court cite in Ram Kumar for the threshold test when asked to throw out a charge sheet?",
+      "answerable": true,
+      "reference_answer": "The Court cited State of Haryana v. Bhajan Lal, 1992 Supp (1) SCC 335.",
+      "required_facts": [
+        {
+          "fact": "The precedent was State of Haryana v. Bhajan Lal.",
+          "evidence": "State of Haryana v. Bhajan Lal"
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "matter": "heldout",
+      "question": "What outcome did the State of Telangana ask the Supreme Court for in Ram Kumar?",
+      "answerable": true,
+      "reference_answer": "The State of Telangana adopted the complainant’s submissions and asked the Supreme Court to dismiss the appeal.",
+      "required_facts": [
+        {
+          "fact": "The State sought dismissal of the appeal.",
+          "evidence": "counsel and prayed for dismissal of the appeal."
+        }
+      ]
+    },
+    {
+      "id": "C1",
+      "matter": "heldout",
+      "question": "In Chellammal, which ruling was left standing and what question did the Supreme Court send back to the High Court?",
+      "answerable": true,
+      "reference_answer": "The Supreme Court maintained the appellants’ conviction and remitted only the question of granting probation to the High Court, after obtaining the relevant probation officer’s report.",
+      "required_facts": [
+        {
+          "fact": "The conviction was maintained.",
+          "evidence": "maintaining the conviction recorded against the \nappellants"
+        },
+        {
+          "fact": "The remand was limited to whether to grant probation, with a probation officer’s report.",
+          "evidence": "remit the matter to the High Court for limited consideration of the \nquestion of grant of probation to the appellants upon obtaining a report \nof the relevant probation officer."
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "matter": "heldout",
+      "question": "What safeguard against having to report to custody did the Chellammal appellants keep while the High Court reconsidered the case?",
+      "answerable": true,
+      "reference_answer": "The Supreme Court’s January 10, 2020 order exempting the appellants from surrendering continued until the High Court decided the probation question.",
+      "required_facts": [
+        {
+          "fact": "The exemption from surrender continued pending the High Court’s decision.",
+          "evidence": "the appropriate Bench of the High Court decides the \nquestion as indicated above, the order of this Court dated 10th January, \n2020, granting the appellants exemption from surrendering will\ncontinue."
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "matter": "heldout",
+      "question": "What year did counsel say the Probation Act came into force in Tamil Nadu?",
+      "answerable": true,
+      "reference_answer": "Counsel said the Probation Act came into force in Tamil Nadu in 1964.",
+      "required_facts": [
+        {
+          "fact": "The year was 1964.",
+          "evidence": "brought into force in the State of Tamil Nadu \nin the year 1964"
+        }
+      ]
+    },
+    {
+      "id": "C4",
+      "matter": "heldout",
+      "question": "How did the Madras High Court change the second appellant's prison term?",
+      "answerable": true,
+      "reference_answer": "The High Court reduced the second appellant’s rigorous imprisonment from two years to one year.",
+      "required_facts": [
+        {
+          "fact": "The sentence was reduced from two years to one year of rigorous imprisonment.",
+          "evidence": "the sentence of two years rigorous imprisonment imposed on the 2\nnd\nappellant was reduced to a year’s rigorous imprisonment."
+        }
+      ]
+    },
+    {
+      "id": "C5",
+      "matter": "heldout",
+      "question": "What did the deceased say in her declaration about requests for dowry?",
+      "answerable": true,
+      "reference_answer": "The deceased stated in her dying declaration that the appellants had never demanded dowry.",
+      "required_facts": [
+        {
+          "fact": "The appellants never demanded dowry, according to the declaration.",
+          "evidence": "she truthfully declared that the appellants never demanded \ndowry."
+        }
+      ]
+    },
+    {
+      "id": "S1",
+      "matter": "heldout",
+      "question": "What's the charge if a shipment needs to go out outside normal hours at North Inlet?",
+      "answerable": true,
+      "reference_answer": "The after-hours dispatch charge is USD 145 per shipment.",
+      "required_facts": [
+        {
+          "fact": "USD 145 per shipment.",
+          "evidence": "After-hours dispatch USD 145 per shipment"
+        }
+      ]
+    },
+    {
+      "id": "S2",
+      "matter": "heldout",
+      "question": "How much is a no-show pickup charged under the cold storage deal?",
+      "answerable": true,
+      "reference_answer": "A missed collection costs USD 60 per appointment.",
+      "required_facts": [
+        {
+          "fact": "USD 60 per appointment.",
+          "evidence": "Missed collection USD 60 per appointment"
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "matter": "heldout",
+      "question": "How quickly must the storage operator call Beacon after an alarm for excessive heat?",
+      "answerable": true,
+      "reference_answer": "North Inlet must telephone Beacon within 35 minutes after the high-temperature alarm activates.",
+      "required_facts": [
+        {
+          "fact": "The call is due within 35 minutes after activation.",
+          "evidence": "telephone the Customer within 35 minutes after the high-temperature alarm\nactivates."
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "matter": "heldout",
+      "question": "How long can the operator wait before transferring affected inventory to backup storage?",
+      "answerable": true,
+      "reference_answer": "The operator must move affected stock to a qualified backup chamber within two hours after an alarm.",
+      "required_facts": [
+        {
+          "fact": "Transfer is due within two hours after an alarm.",
+          "evidence": "move affected stock to a qualified backup chamber within two hours after an\nalarm."
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "matter": "heldout",
+      "question": "Under the cold storage deal, how long does a party get to fix a serious breach before the other side can end the contract?",
+      "answerable": true,
+      "reference_answer": "Either party may terminate for an uncured material breach after fifteen calendar days from written notice.",
+      "required_facts": [
+        {
+          "fact": "The cure period is fifteen calendar days from written notice.",
+          "evidence": "uncured material breach after fifteen calendar days from written\nnotice."
+        }
+      ]
+    },
+    {
+      "id": "D1",
+      "matter": "heldout",
+      "question": "After Slate Harbor verifies that data was exposed, how soon must it tell Green Quay?",
+      "answerable": true,
+      "reference_answer": "Slate Harbor must notify Green Quay within eighteen hours of confirming the personal data breach.",
+      "required_facts": [
+        {
+          "fact": "Notification is due within eighteen hours of confirmation.",
+          "evidence": "within eighteen hours of confirming it."
+        }
+      ]
+    },
+    {
+      "id": "D2",
+      "matter": "heldout",
+      "question": "Can Slate Harbor use appointment data to improve its in-house AI predictions?",
+      "answerable": true,
+      "reference_answer": "No. Slate Harbor may not analyze patient appointment records to train its own prediction models.",
+      "required_facts": [
+        {
+          "fact": "Training its own prediction models on appointment records is prohibited.",
+          "evidence": "shall not analyze patient appointment records to train its own prediction models."
+        }
+      ]
+    },
+    {
+      "id": "D3",
+      "matter": "heldout",
+      "question": "How long does Green Quay have to challenge a proposed downstream data vendor?",
+      "answerable": true,
+      "reference_answer": "Green Quay may object on reasonable data protection grounds within ten business days of notice.",
+      "required_facts": [
+        {
+          "fact": "The objection period is ten business days from notice.",
+          "evidence": "within ten business days of notice."
+        }
+      ]
+    },
+    {
+      "id": "D4",
+      "matter": "heldout",
+      "question": "When must live copies be wiped once Green Quay has signed off on the handover?",
+      "answerable": true,
+      "reference_answer": "Slate Harbor must erase all production copies within 45 calendar days after the export is accepted.",
+      "required_facts": [
+        {
+          "fact": "Production copies must be erased within 45 calendar days of export acceptance.",
+          "evidence": "After the export has been accepted, the Processor must erase all production copies within 45 calendar days."
+        }
+      ]
+    },
+    {
+      "id": "D5",
+      "matter": "heldout",
+      "question": "How long can Slate Harbor retain the remaining backup copies after Green Quay accepts the export?",
+      "answerable": true,
+      "reference_answer": "Residual backup copies may remain until overwritten in the normal cycle, but no longer than 90 days after acceptance.",
+      "required_facts": [
+        {
+          "fact": "The maximum is 90 days after acceptance.",
+          "evidence": "which shall never exceed 90 days after acceptance."
+        }
+      ]
+    },
+    {
+      "id": "P1-H",
+      "matter": "heldout",
+      "question": "According to the supplier's complaint, how many probes were ordered and what was the total price?",
+      "answerable": true,
+      "reference_answer": "Riverside alleges that it agreed to supply 48 conductivity probes for a fixed total price of $96,000.",
+      "required_facts": [
+        {
+          "fact": "The order was for 48 conductivity probes.",
+          "evidence": "supply 48 conductivity probes"
+        },
+        {
+          "fact": "The fixed total price was $96,000.",
+          "evidence": "for a fixed price of $96,000."
+        }
+      ]
+    },
+    {
+      "id": "P2-H",
+      "matter": "heldout",
+      "question": "What reason does Riverside's complaint attribute to Tideline for holding back payment?",
+      "answerable": true,
+      "reference_answer": "Riverside alleges that Tideline refused to pay the final invoice because it claimed the calibration certificates were absent.",
+      "required_facts": [
+        {
+          "fact": "Tideline allegedly claimed the calibration certificates were absent.",
+          "evidence": "refused to pay the final invoice because it claimed the calibration certificates were absent."
+        }
+      ]
+    },
+    {
+      "id": "P3-H",
+      "matter": "heldout",
+      "question": "What surcharge does Riverside request on the unpaid principal?",
+      "answerable": true,
+      "reference_answer": "Riverside requests contractual late charges of 1.25% per month on the unpaid principal.",
+      "required_facts": [
+        {
+          "fact": "The requested rate was 1.25% monthly.",
+          "evidence": "contractual late charges at 1.25% per month."
+        }
+      ]
+    },
+    {
+      "id": "P4-H",
+      "matter": "heldout",
+      "question": "Why does Riverside contend the port shutdown didn't get Tideline off the hook for the bill?",
+      "answerable": true,
+      "reference_answer": "Riverside argues that the harbor closure did not excuse payment because the probes had already been received before the closure.",
+      "required_facts": [
+        {
+          "fact": "The probes had already been received before the closure.",
+          "evidence": "the probes had already been received before the closure."
+        }
+      ]
+    },
+    {
+      "id": "P5-H",
+      "matter": "heldout",
+      "question": "What evidence does the plaintiff want the court to make Tideline keep?",
+      "answerable": true,
+      "reference_answer": "Riverside seeks preservation of Tideline’s receiving logs and warehouse camera records for the week of May 18, 2026.",
+      "required_facts": [
+        {
+          "fact": "Receiving logs and warehouse camera records for the week of May 18, 2026.",
+          "evidence": "receiving logs and warehouse camera records for the week of May 18, 2026."
+        }
+      ]
+    },
+    {
+      "id": "T1",
+      "matter": "heldout",
+      "question": "How many units does Tideline say flunked the calibration check on site?",
+      "answerable": true,
+      "reference_answer": "Tideline alleges that six probes failed the on-site calibration check.",
+      "required_facts": [
+        {
+          "fact": "Six probes allegedly failed.",
+          "evidence": "six probes failed the on-site calibration check"
+        }
+      ]
+    },
+    {
+      "id": "T2",
+      "matter": "heldout",
+      "question": "In its own answer, what does Tideline say actually led it to withhold payment?",
+      "answerable": true,
+      "reference_answer": "Tideline says it withheld payment because six probes did not meet the salinity tolerance in Appendix B, not because certificates were missing.",
+      "required_facts": [
+        {
+          "fact": "Six probes allegedly failed Appendix B’s salinity tolerance.",
+          "evidence": "payment was withheld because the six probes did not meet the salinity tolerance in Appendix B."
+        }
+      ]
+    },
+    {
+      "id": "T3",
+      "matter": "heldout",
+      "question": "What day does Tideline claim it notified Riverside that it was rejecting the probes?",
+      "answerable": true,
+      "reference_answer": "Tideline says it gave written notice of rejection on May 19, 2026.",
+      "required_facts": [
+        {
+          "fact": "The claimed notice date was May 19, 2026.",
+          "evidence": "gave written notice of rejection on May 19, 2026"
+        }
+      ]
+    },
+    {
+      "id": "T4",
+      "matter": "heldout",
+      "question": "What condition does the buyer say had to be met before the outstanding balance fell due?",
+      "answerable": true,
+      "reference_answer": "Tideline asserts the outstanding balance was contingent on final acceptance after a seven-day field trial.",
+      "required_facts": [
+        {
+          "fact": "Final acceptance after a seven-day field trial was required.",
+          "evidence": "the unpaid balance was contingent on final acceptance after a seven-day field trial."
+        }
+      ]
+    },
+    {
+      "id": "T5",
+      "matter": "heldout",
+      "question": "How much does the buyer seek to recover for purchasing replacements?",
+      "answerable": true,
+      "reference_answer": "Tideline seeks recoupment of $8,400 in cover costs for substitute probes.",
+      "required_facts": [
+        {
+          "fact": "The claimed cover costs were $8,400.",
+          "evidence": "seeks recoupment of $8,400 in cover costs."
+        }
+      ]
+    },
+    {
+      "id": "O01",
+      "matter": "oracle",
+      "question": "What did the 2016 jury decide about whether Google’s use of the Java code in Android was fair use?",
+      "answerable": true,
+      "reference_answer": "The jury unanimously found for Google, answering yes to whether its use of the declaring code and its structure, sequence and organization in Android was fair use.",
+      "required_facts": [
+        {
+          "fact": "The jury answered yes, finding fair use for Google.",
+          "evidence": "Yes ________ (finding for Google)"
+        }
+      ]
+    },
+    {
+      "id": "O02",
+      "matter": "oracle",
+      "question": "How did the judge phrase the question on the blank verdict form given to the jury at the 2016 trial?",
+      "answerable": true,
+      "reference_answer": "The form asked whether Google had shown by a preponderance of the evidence that its use in Android of the declaring lines of code and their structure, sequence and organization from Java 2 Standard Edition versions 1.4 and 5.0 constituted fair use under the Copyright Act.",
+      "required_facts": [
+        {
+          "fact": "Google bore the preponderance-of-the-evidence burden.",
+          "evidence": "Has Google shown by a preponderance of the evidence"
+        },
+        {
+          "fact": "The question concerned Android’s use of the declaring lines and their structure, sequence and organization from Java SE versions 1.4 and 5.0.",
+          "evidence": "that its use in Android of the declaring lines of \ncode and their structure, sequence, and organization \nfrom Java 2 Standard Edition Version 1.4 and Java 2 \nStandard Edition Version 5.0"
+        },
+        {
+          "fact": "The question asked whether that constituted fair use under the Copyright Act.",
+          "evidence": "constitutes a “fair use” \nunder the Copyright Act?"
+        }
+      ]
+    },
+    {
+      "id": "O03",
+      "matter": "oracle",
+      "question": "What did the 2016 jury instructions say was the fourth factor in deciding fair use?",
+      "answerable": true,
+      "reference_answer": "The fourth factor was the effect of the use on the potential market for or value of the copyrighted work.",
+      "required_facts": [
+        {
+          "fact": "Effect on the potential market or value of the copyrighted work.",
+          "evidence": "4. The effect of the use upon the potential \nmarket for or value of the copyrighted work."
+        }
+      ]
+    },
+    {
+      "id": "O04",
+      "matter": "oracle",
+      "question": "How did the judge instruct the 2016 jury to weigh transformative use against commercial purpose?",
+      "answerable": true,
+      "reference_answer": "Even if Google’s use was transformative, the jury had to weigh the extent of its transformativeness against the commercial purpose and extent of that purpose.",
+      "required_facts": [
+        {
+          "fact": "Weigh transformativeness and its extent against commercial purpose and its extent.",
+          "evidence": "you must weigh that \nand the extent of the transformativeness against the \ncommercial purpose of the use and its extent"
+        }
+      ]
+    },
+    {
+      "id": "O05",
+      "matter": "oracle",
+      "question": "Who did the district court enter final judgment for after the 2016 trial?",
+      "answerable": true,
+      "reference_answer": "Final judgment was entered in favor of Google Inc. and against Oracle America, Inc.",
+      "required_facts": [
+        {
+          "fact": "Final judgment favored Google Inc.",
+          "evidence": "FINAL JUDGMENT IS HEREBY ENTERED in favor of \ndefendant Google Inc., and against plaintiff Oracle \nAmerica, Inc."
+        }
+      ]
+    },
+    {
+      "id": "O06",
+      "matter": "oracle",
+      "question": "How did the district court dispose of Oracle’s motions for a new trial and judgment as a matter of law in September 2016?",
+      "answerable": true,
+      "reference_answer": "The district court denied both Oracle’s motion for a new trial and its motion for judgment as a matter of law.",
+      "required_facts": [
+        {
+          "fact": "Both motions were denied.",
+          "evidence": "Oracle’s motion for a new trial and its motion for judgment\nas a matter of law are DENIED."
+        }
+      ]
+    },
+    {
+      "id": "O07",
+      "matter": "oracle",
+      "question": "In the 2012 verdict, did the jury find infringement of the overall structure, sequence, and organization of the compilable Java code?",
+      "answerable": true,
+      "reference_answer": "Yes. The jury found that Oracle had proven infringement of the overall structure, sequence and organization of the compilable code for the 37 API packages.",
+      "required_facts": [
+        {
+          "fact": "The jury answered yes to infringement of the overall structure, sequence and organization.",
+          "evidence": "Has Oracle proven that Google has infringed the \noverall structure, sequence and organization of \ncopyrighted works? \n Yes ______ No ______"
+        }
+      ]
+    },
+    {
+      "id": "O08",
+      "matter": "oracle",
+      "question": "What did the 2012 jury decide on infringement of the documentation for the 37 Java API packages?",
+      "answerable": true,
+      "reference_answer": "The jury found that Oracle had not proven infringement of the documentation for the 37 Java API packages taken as a group.",
+      "required_facts": [
+        {
+          "fact": "The jury answered no to documentation infringement.",
+          "evidence": "As to the documentation for the 37 Java API \npackages in question taken as a group: \nA. Has Oracle proven that Google has infringed? \n Yes ______ No ______"
+        }
+      ]
+    },
+    {
+      "id": "O09",
+      "matter": "oracle",
+      "question": "Why did the district court rule in 2012 that the Java API command structure could not be copyrighted?",
+      "answerable": true,
+      "reference_answer": "The district court considered the command structure a utilitarian, functional set of symbols implementing a system or method of operation, excluded from copyright under section 102(b) of the Copyright Act.",
+      "required_facts": [
+        {
+          "fact": "The command structure was a system or method of operation excluded by section 102(b).",
+          "evidence": "This command structure is a system or\nmethod of operation under Section 102(b) of the Copyright Act and, therefore, cannot be\ncopyrighted."
+        }
+      ]
+    },
+    {
+      "id": "O10",
+      "matter": "oracle",
+      "question": "What did the Federal Circuit hold in its 2014 appeal about copyright protection for the 37 API packages?",
+      "answerable": true,
+      "reference_answer": "The Federal Circuit held that the declaring code and the structure, sequence and organization of the 37 Java API packages were entitled to copyright protection.",
+      "required_facts": [
+        {
+          "fact": "Both the declaring code and the structure, sequence and organization were copyright-protected.",
+          "evidence": "the de\u0002claring code and the structure, sequence, and organiza\u0002tion of the 37 Java API packages at issue are entitled to \ncopyright protection."
+        }
+      ]
+    },
+    {
+      "id": "O11",
+      "matter": "oracle",
+      "question": "What did the Federal Circuit decide in 2018 about fair use and what did it send back to the district court?",
+      "answerable": true,
+      "reference_answer": "The Federal Circuit held Google’s use of the 37 Java API packages was not fair as a matter of law. It reversed the denial of Oracle’s JMOL motions and remanded for a trial on damages.",
+      "required_facts": [
+        {
+          "fact": "Google’s use was not fair as a matter of law.",
+          "evidence": "use of the 37 Java API packages was not fair as a matter \nof law."
+        },
+        {
+          "fact": "The case was remanded for trial on damages following reversal of the denial of JMOL.",
+          "evidence": "reverse the district court’s decisions \ndenying Oracle’s motions for JMOL and remand for a trial \non damages."
+        }
+      ]
+    },
+    {
+      "id": "O12",
+      "matter": "oracle",
+      "question": "What did the Supreme Court majority ultimately hold about Google’s fair use of the Java API?",
+      "answerable": true,
+      "reference_answer": "The Supreme Court held that Google’s copying of the Sun Java API was fair use as a matter of law.",
+      "required_facts": [
+        {
+          "fact": "The copying was fair use as a matter of law.",
+          "evidence": "Google’s copying of \nthe Sun Java API was a fair use of that material as a matter \nof law."
+        }
+      ]
+    },
+    {
+      "id": "O13",
+      "matter": "oracle",
+      "question": "Did the Supreme Court majority decide that the copied Java code was copyrightable, or did it assume copyrightability?",
+      "answerable": true,
+      "reference_answer": "The majority assumed copyrightability for argument’s sake rather than deciding the issue.",
+      "required_facts": [
+        {
+          "fact": "Copyrightability was assumed, not decided.",
+          "evidence": "we assume, for ar\u0002gument’s sake, that the material was copyrightable."
+        }
+      ]
+    },
+    {
+      "id": "O14",
+      "matter": "oracle",
+      "question": "What was Justice Thomas’s position in dissent on whether Java code was copyrightable and Google’s use was fair?",
+      "answerable": true,
+      "reference_answer": "Justice Thomas considered Oracle’s code at issue copyrightable and Google’s use of it unfair.",
+      "required_facts": [
+        {
+          "fact": "Thomas considered the code copyrightable.",
+          "evidence": "Oracle’s code at is\u0002sue here is copyrightable"
+        },
+        {
+          "fact": "Thomas considered Google’s use unfair.",
+          "evidence": "Google’s use of that copy\u0002righted code was anything but fair."
+        }
+      ]
+    },
+    {
+      "id": "O15",
+      "matter": "oracle",
+      "question": "In its Supreme Court merits brief, what did Google ask the Court to do to the Federal Circuit judgment?",
+      "answerable": true,
+      "reference_answer": "Google requested reversal of the Federal Circuit’s judgment.",
+      "required_facts": [
+        {
+          "fact": "Google requested reversal.",
+          "evidence": "Petitioner Google respectfully requests that the \njudgment of the United States Court of Appeals for the \nFederal Circuit be reversed."
+        }
+      ]
+    },
+    {
+      "id": "O16",
+      "matter": "oracle",
+      "question": "In its Supreme Court merits brief, what disposition did Oracle request?",
+      "answerable": true,
+      "reference_answer": "Oracle asked the Supreme Court to affirm the judgment.",
+      "required_facts": [
+        {
+          "fact": "Oracle requested affirmance.",
+          "evidence": "This Court should affirm."
+        }
+      ]
+    },
+    {
+      "id": "O17",
+      "matter": "oracle",
+      "question": "In Google’s Supreme Court merits brief, why did Google say it had to copy the declarations?",
+      "answerable": true,
+      "reference_answer": "Google argued the declarations were the only instructions capable of performing their functions in the interface linking the operating system to application commands.",
+      "required_facts": [
+        {
+          "fact": "Google said those instructions were the only ones that could perform their functions.",
+          "evidence": "those were the only instructions that could per\u0002form their functions."
+        }
+      ]
+    },
+    {
+      "id": "O18",
+      "matter": "oracle",
+      "question": "In Oracle’s Supreme Court merits brief, why did Oracle say the use of its code was commercially unfair?",
+      "answerable": true,
+      "reference_answer": "Oracle argued Google used the code for the same purpose in a competing product for commercial advantage.",
+      "required_facts": [
+        {
+          "fact": "Oracle alleged same-purpose use in a competing product for commercial advantage.",
+          "evidence": "Google used the code for the same pur\u0002pose in a competing product for commercial ad\u0002vantage"
+        }
+      ]
+    },
+    {
+      "id": "O19",
+      "matter": "oracle",
+      "question": "In its amended complaint, what did Oracle allege about whether device makers were licensed to use the Java libraries?",
+      "answerable": true,
+      "reference_answer": "Oracle alleged Android users had to copy and use infringing Java libraries or works derived from them to manufacture and use functioning devices, and that this use was unlicensed.",
+      "required_facts": [
+        {
+          "fact": "Oracle alleged that the device makers’ use of the libraries was unlicensed.",
+          "evidence": "to manufacture and use functioning Android devices, in violation of Oracle’s \ncopyrights. Such use is not licensed."
+        }
+      ]
+    },
+    {
+      "id": "O20",
+      "matter": "oracle",
+      "question": "What statutory fair-use defense did Google assert in its answer to Oracle’s amended complaint?",
+      "answerable": true,
+      "reference_answer": "Google asserted that Oracle’s copyright infringement claims were barred by fair use under 17 U.S.C. § 107.",
+      "required_facts": [
+        {
+          "fact": "The asserted defense was fair use under 17 U.S.C. § 107.",
+          "evidence": "Oracle’s claims for copyright infringement are barred by the doctrine of fair use \npursuant to 17 U.S.C. § 107"
+        }
+      ]
+    },
+    {
+      "id": "UH01",
+      "matter": "heldout",
+      "question": "What numerical salinity tolerance does Appendix B of RL-441 specify?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "Tideline answer ¶4 cites Appendix B and alleges six failures, but does not give the tolerance; Appendix B is not included."
+    },
+    {
+      "id": "UH02",
+      "matter": "heldout",
+      "question": "What is the maximum pallet capacity of North Inlet’s qualified backup chamber?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "Cold storage agreement §2.2 requires transfer to a qualified backup chamber but gives no chamber capacity."
+    },
+    {
+      "id": "UH03",
+      "matter": "heldout",
+      "question": "Which encryption algorithm must Slate Harbor use for the CSV export?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "Data processing agreement §4.1 requires an encrypted CSV export but does not specify an algorithm."
+    },
+    {
+      "id": "UH04",
+      "matter": "heldout",
+      "question": "On what date did Astoria’s harbor reopen after the closure referred to in Riverside’s complaint?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "Riverside complaint ¶9 refers to the closure but does not give a reopening date."
+    },
+    {
+      "id": "UH05",
+      "matter": "heldout",
+      "question": "What were the serial numbers of the six probes that Tideline says failed calibration?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "Tideline answer ¶3 gives the number of failed probes but does not identify their serial numbers."
+    },
+    {
+      "id": "UH06",
+      "matter": "heldout",
+      "question": "What conditions does the data processing agreement impose on Slate Harbor’s permitted training of its own prediction models using appointment records?",
+      "answerable": false,
+      "category": "false_premise",
+      "rationale": "Data processing agreement §1.2 expressly prohibits that training rather than permitting it subject to conditions."
+    },
+    {
+      "id": "UH07",
+      "matter": "heldout",
+      "question": "Who signed the final acceptance certificate that Tideline admits was executed on delivery?",
+      "answerable": false,
+      "category": "false_premise",
+      "rationale": "Tideline answer ¶2 expressly denies a receiving employee signed a final acceptance certificate; Riverside complaint ¶4 alleges a signed delivery manifest, not that admission."
+    },
+    {
+      "id": "UH08",
+      "matter": "heldout",
+      "question": "What prison sentence did the Chellammal appellants receive for their conviction of dowry death?",
+      "answerable": false,
+      "category": "false_premise",
+      "rationale": "Chellammal ¶¶2 and 6 describe acquittal of dowry death and conviction under section 498A instead."
+    },
+    {
+      "id": "UH09",
+      "matter": "heldout",
+      "question": "What did the Supreme Court hold about Google’s use of the Sun Java API in Android?",
+      "answerable": false,
+      "category": "other_matter",
+      "rationale": "No Google v. Oracle materials are included; the closest judicial opinions are the unrelated Ram Kumar and Chellammal criminal appeals."
+    },
+    {
+      "id": "UH10",
+      "matter": "heldout",
+      "question": "What disposition did Oracle request in its Supreme Court merits brief against Google?",
+      "answerable": false,
+      "category": "other_matter",
+      "rationale": "No Oracle merits brief or Google litigation appears in this matter; Ram Kumar ¶¶9–11 discusses requested dispositions in a different appeal."
+    },
+    {
+      "id": "UO01",
+      "matter": "oracle",
+      "question": "What is the full name of the foreperson who signed the May 26, 2016 verdict?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "The 2016 jury verdict, p. 1, labels the signature illegible; the jury instructions discuss the role but do not name the foreperson."
+    },
+    {
+      "id": "UO02",
+      "matter": "oracle",
+      "question": "How much did Google pay to acquire Android, Inc. in 2005?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "The 2018 Federal Circuit opinion p. 9 mentions the acquisition but does not state its price."
+    },
+    {
+      "id": "UO03",
+      "matter": "oracle",
+      "question": "What was the exact day in August 2005 on which Google acquired Android, Inc.?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "The district court copyrightability order p. 5 specifies August 2005, but no exact day of acquisition."
+    },
+    {
+      "id": "UO04",
+      "matter": "oracle",
+      "question": "What Git commit hash identifies the exact Android source revision used in the 2016 fair-use trial?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "The JA2 order in limine and trial exhibits part 1 p. 4 refers to a source code repository and check-in procedure, but no such commit hash is given."
+    },
+    {
+      "id": "UO05",
+      "matter": "oracle",
+      "question": "What was the room number of the separate jury deliberation room used in the 2016 trial?",
+      "answerable": false,
+      "category": "absent_fact",
+      "rationale": "The 2016 jury instructions refer to the jury room; trial filings identify courtroom 8, not the separate deliberation room number."
+    },
+    {
+      "id": "UO06",
+      "matter": "oracle",
+      "question": "How much damages did the 2016 jury award Oracle after rejecting Google’s fair-use defense?",
+      "answerable": false,
+      "category": "false_premise",
+      "rationale": "The 2016 verdict p. 1 instead finds fair use for Google; the 2018 Federal Circuit opinion p. 7 says no damages verdict was rendered."
+    },
+    {
+      "id": "UO07",
+      "matter": "oracle",
+      "question": "What rationale did the Supreme Court majority give for definitively holding that the Java API was copyrightable?",
+      "answerable": false,
+      "category": "false_premise",
+      "rationale": "The Supreme Court opinion p. 5 explicitly assumes copyrightability for argument’s sake rather than deciding it."
+    },
+    {
+      "id": "UO08",
+      "matter": "oracle",
+      "question": "Which amount of damages did the Federal Circuit fix in its 2018 judgment instead of remanding?",
+      "answerable": false,
+      "category": "false_premise",
+      "rationale": "The 2018 Federal Circuit opinion p. 55 remands for trial on damages rather than fixing an amount."
+    },
+    {
+      "id": "UO09",
+      "matter": "oracle",
+      "question": "What cover costs does Tideline Labs claim against Riverside Sensors for replacement probes?",
+      "answerable": false,
+      "category": "other_matter",
+      "rationale": "No Riverside or Tideline pleadings appear in the corpus; Oracle’s damages dispute (2018 Federal Circuit opinion p. 55) concerns different parties and claims."
+    },
+    {
+      "id": "UO10",
+      "matter": "oracle",
+      "question": "What after-hours dispatch fee does North Inlet Cold Stores charge Beacon Produce under Schedule B?",
+      "answerable": false,
+      "category": "other_matter",
+      "rationale": "No North Inlet or Beacon agreement appears in this matter; the closest contractual issues concern Java licensing, discussed in the 2018 Federal Circuit opinion p. 9."
+    }
+  ]
+}

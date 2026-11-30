@@ -337,7 +337,7 @@ function MessageBubble({
                   onClick={() => onCitationClick?.(c)}
                   className="w-full flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-[12px] text-left hover:bg-surface-hover transition-colors cursor-pointer border border-transparent hover:border-border"
                 >
-                  <span className="font-medium text-foreground">{c.documentName}</span>
+                  <span className="font-medium text-foreground">{c.marker != null ? `[${c.marker}] ` : ""}{c.documentName}</span>
                   {(c.pageLabel || !c.retrievalMethod) && (
                     <span className="text-muted">p. {c.pageLabel || c.pageNumber}</span>
                   )}

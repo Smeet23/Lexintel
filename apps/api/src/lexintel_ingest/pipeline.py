@@ -6,9 +6,9 @@ from zipfile import ZipFile
 import json
 import subprocess
 
-from lxml import etree
-
 from .layout import extract_layout
+from .metadata import stamp
+from .metadata.rules import extract_rule_fields
 from .native_pdf import Page
 from .pdf_pages import load_pdf
 from .structure import build_structure, classify, extract_metadata, extract_references
@@ -24,6 +24,8 @@ def _text_page(path: Path):
 
 
 def _render_docx(source: Path, folder: Path):
+    from lxml import etree
+
     preview = folder / f"{source.stem}.pdf"
     config = (folder / "office-profile").as_uri()
     with ZipFile(source) as archive:
@@ -116,10 +118,50 @@ def parse_document(source: Path, kind: str, output: Path):
             warnings.extend(layout_warnings)
         except Exception as error:
             warnings.append({"code": "layout_unavailable", "error_type": type(error).__name__})
-    profile = extract_metadata(classify(pages, blocks), pages)
+    artifact = assemble(pages, modes, kind, blocks, tables, warnings, native_properties)
+    profile = artifact["profile"]
     profile["suggested_type"] = suggested_type
     if suggested_type != "unknown" and profile["type"] != suggested_type:
         warnings.append({"code": "document_type_changed_after_layout"})
+    artifact["preview_file"] = preview.name if preview else None
+    artifact["rendition"] = "rendered_pdf" if preview else "original"
+    return artifact
+
+
+def pages_from_artifact(artifact):
+    """Rebuild Page objects from a stored artifact so structure can be recomputed without re-parsing."""
+    pages = []
+    for page in artifact["pages"]:
+        boxes = tuple(tuple(box) if box else None for box in page["character_boxes"]) or (None,) * len(page["text"])
+        pages.append(Page(page["number"], page["label"], tuple(page["bounds"]), page["rotation"], page["status"],
+                          page["text"], boxes))
+    return pages, [page["mode"] for page in artifact["pages"]]
+
+
+def rebuild(artifact, document_type, subtype=None, *, method="user"):
+    """Recompute profile, sections, chunks and references for a corrected document type."""
+    pages, modes = pages_from_artifact(artifact)
+    kind = artifact["profile"]["file_type"]
+    rebuilt = assemble(pages, modes, kind, artifact["layout_blocks"], artifact["tables"],
+                       [w for w in artifact["warnings"] if w.get("code") != "document_type_changed_after_layout"],
+                       artifact["profile"].get("native_properties", {}),
+                       override={"type": document_type, "subtype": subtype, "method": method})
+    for key in ("schema_version", "rendition", "sha256", "filename"):
+        if key in artifact:
+            rebuilt[key] = artifact[key]
+    rebuilt["profile"]["suggested_type"] = artifact["profile"].get("suggested_type")
+    return rebuilt
+
+
+def assemble(pages, modes, kind, blocks, tables, warnings, native_properties, override=None):
+    """Classify, extract rule metadata, and build sections and chunks from parsed pages."""
+    profile = classify(pages, blocks)
+    if override:
+        profile["classification"] = {**profile["classification"], "rule_type": profile["type"],
+                                     "rule_subtype": profile.get("subtype"), "type": override["type"],
+                                     "subtype": override.get("subtype"), "method": override["method"], "confident": True}
+        profile["type"], profile["subtype"] = override["type"], override.get("subtype")
+    profile = extract_rule_fields(extract_metadata(profile, pages), pages)
     profile["page_count"] = len(pages) if kind != "txt" else None
     profile["page_modes"] = sorted(set(modes))
     unreadable_pages = [page.number for page, mode in zip(pages, modes, strict=True) if mode == "unreadable"]
@@ -128,6 +170,7 @@ def parse_document(source: Path, kind: str, output: Path):
         for field in profile["metadata"].values():
             if field["status"] == "not_found":
                 field.update(status="unreadable", unreadable_pages=unreadable_pages)
+    stamp(profile, status="rules")
     profile["has_tables"] = bool(tables) if kind != "txt" and not any(
         warning["code"] in {"layout_unavailable", "layout_partial"} for warning in warnings
     ) else None
@@ -155,7 +198,7 @@ def parse_document(source: Path, kind: str, output: Path):
     return {
         "schema_version": 1,
         "profile": profile,
-        "rendition": "rendered_pdf" if preview else "original",
+        "rendition": "original",
         "coordinate_system": "PDF user space (left, bottom, right, top)" if kind != "txt" else None,
         "pages": [
             {"number": page.number, "label": page.label, "bounds": page.bounds,
@@ -168,7 +211,7 @@ def parse_document(source: Path, kind: str, output: Path):
         "layout_blocks": blocks, "sections": sections, "tables": tables,
         "references": extract_references(pages, sections, profile["type"]),
         "chunks": chunks, "warnings": warnings,
-        "preview_file": preview.name if preview else None,
+        "preview_file": None,
     }
 
 

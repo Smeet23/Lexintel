@@ -31,6 +31,9 @@ services:
     environment:
       DATABASE_URL: postgresql://lexintel:lexintel-local@db/lexintel
       LEXINTEL_RANKER_URL: ${LEXINTEL_RANKER_URL-http://ranking:8001}
+      LEXINTEL_ANSWER_URL: ${LEXINTEL_ANSWER_URL-http://host.docker.internal:8002}
+      LEXINTEL_ANSWER_TIMEOUT: ${LEXINTEL_ANSWER_TIMEOUT:-60}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     ports:
       - "127.0.0.1:${LEXINTEL_PORT:-8000}:8000"
     volumes:
@@ -51,8 +54,12 @@ services:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       OPENROUTER_API_KEY_FILE: ${OPENROUTER_API_KEY_FILE:-}
       LEXINTEL_OCR_LANGUAGES: ${LEXINTEL_OCR_LANGUAGES:-eng+hin}
+      LEXINTEL_ANSWER_URL: ${LEXINTEL_ANSWER_URL-http://host.docker.internal:8002}
+      LEXINTEL_METADATA_MODEL: ${LEXINTEL_METADATA_MODEL:-1}
+      LEXINTEL_METADATA_TIMEOUT: ${LEXINTEL_METADATA_TIMEOUT:-240}
       HF_HOME: /home/lexintel/.cache/huggingface
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - files:/var/lib/lexintel/files
       - models:/home/lexintel/.cache/huggingface

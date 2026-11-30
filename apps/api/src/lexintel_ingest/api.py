@@ -9,13 +9,16 @@ from tempfile import NamedTemporaryFile
 import asyncio
 import codecs
 import json
+import logging
 import os
 import re
 import time
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
@@ -23,13 +26,16 @@ from starlette.concurrency import run_in_threadpool
 from .chat import router as chat_router
 from .config import settings
 from .db import connection
+from .metadata import TYPES, describe
+from .metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata, metadata_view
 
+logger = logging.getLogger(__name__)
 app = FastAPI(title="LexIntel")
 app.include_router(chat_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_methods=["GET", "POST", "DELETE"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
 
@@ -38,6 +44,12 @@ DOCUMENT_SELECT = """
            j.error_code, j.error_detail, j.updated_at, j.available_at, j.embedding_requests, j.embedding_tokens,
            p.artifact #>> '{profile,type}' AS document_type,
            p.artifact #>> '{profile,metadata,jurisdiction,value}' AS jurisdiction,
+           p.artifact #>> '{profile,subtype}' AS document_subtype,
+           p.artifact #>> '{profile,metadata,title,value}' AS document_title,
+           CASE WHEN p.artifact #>> '{profile,metadata,document_date,status}' = 'found'
+                THEN p.artifact #>> '{profile,metadata,document_date,value}' END AS document_date,
+           p.artifact #>> '{profile,extraction,status}' AS extraction_status,
+           p.artifact #>> '{profile,classification,method}' AS classification_method,
            COALESCE(p.artifact -> 'warnings', '[]'::jsonb) AS warnings,
            COALESCE(jsonb_array_length(p.artifact -> 'chunks'), 0) AS chunk_count
     FROM documents d
@@ -262,10 +274,30 @@ def get_matter(matter_id: UUID):
 
 
 @app.get("/matters/{matter_id}/documents")
-def list_documents(matter_id: UUID):
+def list_documents(matter_id: UUID, type: str | None = None, date_from: str | None = None,
+                   date_to: str | None = None, party: str | None = None):
     with connection() as conn:
         _require_matter(conn, matter_id)
-        return [_document_response(doc) for doc in _documents(conn, matter_id)]
+        if not any((type, date_from, date_to, party)):
+            return [_document_response(doc) for doc in _documents(conn, matter_id)]
+        conditions, params = ["d.matter_id = %s"], [matter_id]
+        if type:
+            conditions.append("p.artifact #>> '{profile,type}' = ANY(%s)")
+            params.append(type.split(","))
+        for bound, operator in ((date_from, ">="), (date_to, "<=")):
+            if bound:
+                if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", bound):
+                    raise HTTPException(422, "Dates must be YYYY-MM-DD")
+                conditions.append(f"p.artifact #>> '{{profile,metadata,document_date,status}}' = 'found' "
+                                  f"AND p.artifact #>> '{{profile,metadata,document_date,value}}' {operator} %s")
+                params.append(bound)
+        if party:
+            conditions.append("p.artifact #>> '{profile,metadata,parties,value}' ILIKE %s")
+            params.append("%" + party.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%")
+        rows = conn.execute(
+            DOCUMENT_SELECT + " WHERE " + " AND ".join(conditions) + " ORDER BY d.created_at, d.id", params
+        ).fetchall()
+        return [_document_response(doc) for doc in rows]
 
 
 @app.post("/matters/{matter_id}/documents", status_code=202)
@@ -293,6 +325,125 @@ def get_artifact(matter_id: UUID, document_id: UUID):
         if any(ref["relation"] == "amends_document" for ref in artifact["references"]):
             _link_known_agreements(conn, matter_id, artifact)
     return artifact
+
+
+@app.get("/schemas")
+def list_schemas():
+    return [describe(key) for key in TYPES]
+
+
+@app.get("/schemas/{key}")
+def get_schema(key: str):
+    if key not in TYPES:
+        raise HTTPException(404, "Unknown document type")
+    return describe(key)
+
+
+def _parsed(conn, matter_id, document_id, *, lock=False):
+    _document(conn, matter_id, document_id)
+    row = conn.execute(
+        "SELECT artifact FROM parsed_documents WHERE document_id = %s" + (" FOR UPDATE" if lock else ""), (document_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(409, "Document has not been parsed yet")
+    return row["artifact"]
+
+
+def _store(conn, document_id, artifact, *, chunks_changed):
+    conn.execute("UPDATE parsed_documents SET artifact = %s WHERE document_id = %s", (Jsonb(artifact), document_id))
+    if chunks_changed:
+        # New sections and passages: drop published vectors and let the worker index again.
+        conn.execute("DELETE FROM document_chunks WHERE document_id = %s", (document_id,))
+        conn.execute(
+            """
+            UPDATE ingestion_jobs SET status = 'queued', attempts = 0, available_at = now(), lease_token = NULL,
+                lease_until = NULL, error_code = NULL, error_detail = NULL, updated_at = now()
+            WHERE document_id = %s
+            """,
+            (document_id,),
+        )
+
+
+@app.get("/matters/{matter_id}/documents/{document_id}/metadata")
+def get_metadata(matter_id: UUID, document_id: UUID):
+    with connection() as conn:
+        return metadata_view(_parsed(conn, matter_id, document_id))
+
+
+class MetadataCorrection(BaseModel):
+    type: str | None = None
+    subtype: str | None = None
+    fields: dict | None = None
+
+
+def _run_extraction(document_id: UUID):
+    try:
+        _extract(document_id)
+    except Exception:
+        logger.exception("Background metadata extraction failed")
+        with connection() as conn:
+            conn.execute(
+                """UPDATE parsed_documents SET artifact = jsonb_set(artifact, '{profile,extraction,status}', '"partial"')
+                   WHERE document_id = %s AND artifact #>> '{profile,extraction,status}' = 'running'""",
+                (document_id,),
+            )
+
+
+def _extract(document_id: UUID):
+    from .worker import metadata_model
+
+    model = metadata_model()
+    with connection() as conn:
+        row = conn.execute("SELECT artifact FROM parsed_documents WHERE document_id = %s", (document_id,)).fetchone()
+    if row is None or model is None:
+        return
+    updated, changed = enrich(row["artifact"], model)
+    with connection() as conn:
+        current = conn.execute(
+            "SELECT artifact FROM parsed_documents WHERE document_id = %s FOR UPDATE", (document_id,)
+        ).fetchone()
+        if current is None:
+            return
+        if changed and current["artifact"]["profile"]["type"] == row["artifact"]["profile"]["type"]:
+            _store(conn, document_id, updated, chunks_changed=True)
+        else:
+            _store(conn, document_id, merge_model_metadata(current["artifact"], updated), chunks_changed=False)
+
+
+def _mark_running(conn, document_id, artifact):
+    artifact["profile"].setdefault("extraction", {}).update(status="running", started_at=time.time())
+    conn.execute("UPDATE parsed_documents SET artifact = %s WHERE document_id = %s", (Jsonb(artifact), document_id))
+
+
+@app.patch("/matters/{matter_id}/documents/{document_id}/metadata")
+def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrection, background: BackgroundTasks):
+    with connection() as conn:
+        artifact = _parsed(conn, matter_id, document_id, lock=True)
+        try:
+            artifact, changed = apply_corrections(artifact, document_type=body.type, subtype=body.subtype, fields=body.fields)
+        except CorrectionError as error:
+            raise HTTPException(422, str(error)) from error
+        except ValueError as error:
+            raise HTTPException(422, "The document could not be restructured for that type") from error
+        _store(conn, document_id, artifact, chunks_changed=changed)
+        if changed and settings.answer_url:
+            _mark_running(conn, document_id, artifact)
+            background.add_task(_run_extraction, document_id)
+        return metadata_view(artifact)
+
+
+@app.post("/matters/{matter_id}/documents/{document_id}/metadata/rerun", status_code=202)
+def rerun_metadata(matter_id: UUID, document_id: UUID, background: BackgroundTasks):
+    if not settings.answer_url or not settings.metadata_model:
+        raise HTTPException(409, "Metadata extraction model is not configured")
+    with connection() as conn:
+        artifact = _parsed(conn, matter_id, document_id, lock=True)
+        extraction = artifact["profile"].get("extraction", {})
+        if extraction.get("status") == "running" and time.time() - extraction.get("started_at", 0) < 900:
+            raise HTTPException(409, "Metadata extraction is already running")
+        _mark_running(conn, document_id, artifact)
+    background.add_task(_run_extraction, document_id)
+    return metadata_view(artifact)
 
 
 def _link_known_agreements(conn, matter_id, artifact):

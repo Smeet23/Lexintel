@@ -6,18 +6,9 @@ from dataclasses import asdict
 from datetime import date, datetime
 import re
 
+from .metadata.classifier import classify_rules
 from .native_pdf import DOTTED_NUMBER, PARAGRAPH_NUMBER, Page
 
-TITLE_PATTERNS = [
-    ("amendment", r"(?:\bAMENDMENT\b|\bADDENDUM\b|\bAMENDED AND RESTATED\b)"),
-    ("trust", r"(?:\bTRUST (?:AGREEMENT|DEED)\b|\bLAST WILL AND TESTAMENT\b)"),
-    ("pleading", r"^(?:CIVIL |AMENDED |FIRST |SECOND )*(?:COMPLAINT|PETITION|ANSWER)(?:$|\s+(?:FOR|TO)\b)"),
-    ("motion", r"^(?:MOTION\b|MEMORANDUM OF LAW\b|BRIEF\b)"),
-    ("judgment", r"^(?:J\s*U\s*D\s*G\s*[E]?\s*M\s*E\s*N\s*T|O\s*R\s*D\s*E\s*R)(?:$|\s+OF\b)"),
-    ("statute", r"^THE .{2,100}\b(?:ACT|RULES|REGULATIONS)(?:[ ,]+\d{4})?$"),
-    ("transcript", r"\b(?:DEPOSITION|TRANSCRIPT OF PROCEEDINGS)\b"),
-    ("agreement", r"\b(?:AGREEMENT|CONTRACT)$"),
-]
 DATE = r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})"
 DOTTED_REFERENCE = r"\d+(?:\.\d+)*(?:\([\w]+\))*"
 HEADING = re.compile(r"^\s*(?P<kind>article|chapter|part|section|rule|count|schedule|exhibit|annex(?:ure)?|appendix)\s+(?P<label>[A-Z0-9][\w.()-]*)(?=\s|:|$)", re.I)
@@ -65,35 +56,21 @@ def _field(value=None, sources=(), method="rule", status=None):
 
 
 def classify(pages, blocks):
-    preview = list(_lines(pages[:2]))[:75]
-    title_hints = [
-        (block["text"], block["sources"])
-        for block in blocks
-        if block["kind"] in {"title", "section_header"} and block["sources"]
-        and block["sources"][0]["page_number"] in {1, 2}
-    ]
-    candidates = [(line.strip(), [_span(page, start, end)])
-                  for page, start, end, line in preview if len(line.strip()) <= 125]
-    candidates = title_hints[:18] + candidates
-    for text, evidence in candidates:
-        if len(text) > 125 or len(text.split()) > 16:
-            continue
-        for kind, pattern in TITLE_PATTERNS:
-            if re.search(pattern, text, re.I) and (text.isupper() or len(text.split()) <= 8):
-                if kind == "amendment" and not re.match(
-                    r"(?:FIRST|SECOND|THIRD|FOURTH|FIFTH|AMENDMENT|ADDENDUM|AMENDED|RESTATEMENT|\d)", text, re.I
-                ):
-                    continue
-                return {"type": kind, "classification_basis": evidence,
-                        "metadata": {"title": _field(text, evidence)}}
-    subject = re.compile(r"^Subject:[ \t]*(?P<value>.+)$", re.I)
-    for page, start, end, line in preview:
-        match = subject.match(line)
-        if match:
-            evidence = [_span(page, start, end)]
-            return {"type": "correspondence", "classification_basis": evidence,
-                    "metadata": {"title": _field(match["value"].strip(), evidence)}}
-    return {"type": "unknown", "classification_basis": [], "metadata": {"title": _field()}}
+    """Rule classification plus the title it was based on; see metadata.classifier."""
+    classification = classify_rules(pages, blocks)
+    title = classification.pop("title")
+    if title:
+        title_field = _field(title["text"], title["sources"])
+    else:
+        title_field = _field()
+        subject = re.compile(r"^(?:Subject|Sub|Re)\s*[:.-][ \t]*(?P<value>\S.+)$", re.I)
+        for page, start, end, line in list(_lines(pages[:2]))[:75]:
+            if match := subject.match(line):
+                title_field = _field(match["value"].strip(), [_span(page, start, end)])
+                break
+    return {"type": classification["type"], "subtype": classification["subtype"],
+            "classification": classification, "classification_basis": classification["evidence"],
+            "metadata": {"title": title_field}}
 
 
 def _date_value(raw):

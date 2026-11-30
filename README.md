@@ -2,6 +2,10 @@
 
 Legal document analysis organized by matter. The ingestion pipeline converts matter files into versioned text, legal structure, source locations, metadata, and search records.
 
+## Architecture
+
+The [metadata extraction plan](docs/metadata-extraction-plan.md) describes what is built: the document types, the fields for each type, and how they are extracted and verified. The longer-term [legal document intelligence design](docs/legal-document-intelligence.md) covers the research and later phases.
+
 ## Repository layout
 
 A Turborepo monorepo managed with pnpm workspaces. Turborepo schedules the tasks below and caches their outputs in `.turbo/`.
@@ -156,3 +160,85 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 --single-transaction -U lexint
 ```
 
 The [held-out retrieval benchmark](apps/api/benchmarks/HELDOUT.md) includes the scored comparison and reproduction commands. Set `LEXINTEL_RANKER_URL=` when starting Compose to use BM25 only.
+
+## Grounded answers
+
+Ask AI writes answers through the Codex CLI on the host, using its signed-in
+subscription; no API key or per-token billing is involved. Sign in once with
+`codex login`, then start the answer service with `pnpm dev:answer` from the root.
+It listens on `127.0.0.1:8002` and runs `codex exec` per question in an empty
+temporary directory with a read-only sandbox, the user Codex config ignored, and a
+JSON schema for the reply. Set `LEXINTEL_CODEX_MODEL` or `LEXINTEL_CODEX_EFFORT`
+(default `low`) to change the model or reasoning effort. Compose connects to the
+host on port 8002; set `LEXINTEL_ANSWER_URL=` to disable generation.
+
+Every retained claim must cite a retrieved passage and supply a quote of at least
+four words or twenty characters found in that passage. The comparison ignores
+case, quote style, whitespace and invisible PDF control characters, so a PDF that
+splits "2 nd" still matches a quote of "2nd"; every visible character must match. Unsupported claims are dropped; if none
+remain, the system abstains. This checks textual evidence, not logical entailment.
+If generation is unavailable, Ask AI still returns retrieved passages.
+
+Evaluate against the real API (with the benchmark matters already ingested):
+
+```bash
+cd apps/api
+PYTHONPATH=src uv run --locked python benchmarks/answer_eval.py --only heldout --output results.json
+```
+
+Omit `--only` to run both suites, or use `--only oracle`. The runner removes
+the conversations it creates and reports fact support, retrieval, citation
+validity, abstention, latency, and local token counts. See the
+[grounded-answer benchmark](apps/api/benchmarks/ANSWERS.md) for the first scored run.
+
+## Document metadata
+
+Each parsed document gets a type and a fixed set of fields for that type (for
+example court, case number, judges, decision date and disposition for a judgment;
+rent, deposit and lock-in for a lease; number, department and parent act for a
+notification). The definitions live in one registry,
+`apps/api/src/lexintel_ingest/metadata/registry.py`, which the classifier, the
+model prompt, the API (`GET /schemas`) and the frontend all read.
+
+Extraction runs in two stages:
+
+1. **Rules**, inside the parser: a scored classifier and per-type patterns. They
+   need no network and always run.
+2. **Model**, in the worker after parsing: when the rules are unsure of the type, the
+   Codex answer service classifies the document. It then proposes the remaining
+   fields from the opening, closing and most relevant passages. Every proposed
+   value must quote the document. The quote is located in the page text and stored
+   as evidence; values without a matching quote are dropped. A model value never
+   replaces a rule value or a user correction; a disagreement is marked
+   `conflicting`.
+
+If the answer service is not running, documents still finish, with rule fields only
+and `extraction.status = "partial"`. Set `LEXINTEL_METADATA_MODEL=0` to skip the
+model stage, or `LEXINTEL_METADATA_TIMEOUT` (seconds, default 240) to change its
+time limit. Expect roughly 30 to 90 seconds of model time per document.
+
+In the **Documents** tab, a **Details** view shows the fields with links to their
+source passages. You can correct a value or the document type there. A type change
+rebuilds the document's sections and re-indexes it. **Re-extract** runs the model
+again and keeps corrected fields. The document list can be filtered by type and
+party; the API also accepts `date_from` and `date_to`.
+
+For an existing database, re-apply `retrieval.sql` (see above) so that metadata
+edits do not trigger passage re-indexing. Then backfill documents parsed before this
+feature. This uses the stored pages, not a new parse:
+
+```bash
+docker compose exec worker python -m lexintel_ingest.metadata.backfill --dry-run
+docker compose exec worker python -m lexintel_ingest.metadata.backfill          # rules only
+docker compose exec worker python -m lexintel_ingest.metadata.backfill --model  # also call Codex
+```
+
+Measure classification and extraction against the labelled sets
+(see [metadata evaluation](docs/metadata-eval.md)):
+
+```bash
+cd apps/api
+PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split all
+PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split heldout --model http://127.0.0.1:8002
+```
+

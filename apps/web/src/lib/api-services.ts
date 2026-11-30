@@ -12,6 +12,7 @@ import type {
   CitationNetwork,
   TreatmentType,
   GoodLawResponse,
+  GroundedCitation,
 } from "./types"
 
 // ============================================
@@ -151,14 +152,10 @@ export interface AskResponse {
   answer: string | null
   sources: import("./types").AskSourceItem[]
   conversation_id?: string
-  citations: {
-    location: string
-    citation_type: string
-    relevance_score: number
-    chunk_id: string
-    supporting_excerpt: string
-    is_grounded: boolean
-  }[]
+  citations: GroundedCitation[]
+  answer_status?: "answered" | "abstained" | "unsupported" | "error" | "retrieval_only"
+  local_tokens?: number
+  verification?: { claims_total: number; claims_verified: number; claims_dropped: number }
   matter_id: string
   query: string
   model: string
@@ -251,7 +248,7 @@ export async function askQuestion(
     question,
     include_legal_research: includeLegalResearch,
     conversation_id: conversationId ?? null,
-  })
+  }, { timeout: 120000 })
   return data
 }
 
@@ -272,6 +269,11 @@ export interface DocumentResponse {
   chunk_count: number
   summary: string | null
   document_type: string | null
+  document_subtype?: string | null
+  document_title?: string | null
+  document_date?: string | null
+  extraction_status?: MetadataExtraction["status"] | null
+  classification_method?: string | null
   jurisdiction: string | null
   created_at: string
   ingestion_status?: string
@@ -289,8 +291,117 @@ export interface UploadDocumentResponse {
   created_at: string
 }
 
-export async function listMatterDocuments(matterId: string): Promise<DocumentResponse[]> {
-  const { data } = await api.get<DocumentResponse[]>(`/matters/${matterId}/documents`)
+export interface DocumentFilters {
+  type?: string
+  date_from?: string
+  date_to?: string
+  party?: string
+}
+
+export async function listMatterDocuments(matterId: string, filters?: DocumentFilters): Promise<DocumentResponse[]> {
+  const params = Object.fromEntries(Object.entries(filters ?? {}).filter(([, value]) => value))
+  const { data } = await api.get<DocumentResponse[]>(`/matters/${matterId}/documents`, { params })
+  return data
+}
+
+// ============================================
+// Document metadata
+// ============================================
+
+export interface SourceSpan {
+  page_number: number
+  start: number
+  end: number
+  text: string
+}
+
+export type FieldStatus =
+  | "found" | "not_found" | "ambiguous" | "conflicting" | "conditional" | "unreadable" | "not_applicable"
+
+export interface MetadataValue {
+  value: unknown
+  status: FieldStatus
+  method: string | null
+  sources: SourceSpan[]
+  raw?: string
+  candidates?: unknown[]
+  previous?: { value: unknown; status: FieldStatus; method: string | null }
+  rejected?: number
+  corrected_at?: string
+  confirmed_by?: string
+}
+
+export interface MetadataFieldDefinition {
+  key: string
+  label: string
+  description: string
+  value_type: "text" | "date" | "party" | "person" | "identifier" | "reference" | "money" | "duration" | "label"
+  multiple: boolean
+  exclusions: string[]
+  choices: string[]
+  group: string
+}
+
+export interface DocumentSchema {
+  key: string
+  label: string
+  family: string
+  version: number
+  subtypes: string[]
+  primary_date: string | null
+  fields: MetadataFieldDefinition[]
+}
+
+export interface MetadataExtraction {
+  status: "rules" | "running" | "complete" | "partial"
+  model: string | null
+  error: string | null
+  ran_at?: string
+}
+
+export interface DocumentMetadata {
+  type: string
+  subtype: string | null
+  classification: {
+    type: string
+    subtype: string | null
+    method: "rule" | "model" | "user"
+    confident: boolean
+    evidence: SourceSpan[]
+    alternatives?: { type: string; score: number }[]
+    rule_type?: string
+  } | null
+  schema: DocumentSchema
+  fields: MetadataFieldDefinition[]
+  values: Record<string, MetadataValue>
+  extraction: MetadataExtraction | null
+}
+
+export interface MetadataCorrection {
+  type?: string
+  subtype?: string | null
+  fields?: Record<string, unknown>
+}
+
+export async function listDocumentSchemas(): Promise<DocumentSchema[]> {
+  const { data } = await api.get<DocumentSchema[]>("/schemas")
+  return data
+}
+
+export async function getDocumentMetadata(matterId: string, documentId: string): Promise<DocumentMetadata> {
+  const { data } = await api.get<DocumentMetadata>(`/matters/${matterId}/documents/${documentId}/metadata`)
+  return data
+}
+
+export async function correctDocumentMetadata(
+  matterId: string, documentId: string, correction: MetadataCorrection
+): Promise<DocumentMetadata> {
+  const { data } = await api.patch<DocumentMetadata>(`/matters/${matterId}/documents/${documentId}/metadata`, correction)
+  return data
+}
+
+export async function rerunDocumentMetadata(matterId: string, documentId: string): Promise<DocumentMetadata> {
+  const { data } = await api.post<DocumentMetadata>(`/matters/${matterId}/documents/${documentId}/metadata/rerun`)
   return data
 }
 
@@ -343,6 +454,7 @@ export interface QueryHistoryItem {
   question: string
   answer: string
   citations: AskResponse["sources"] | null
+  verified_citations?: GroundedCitation[]
   created_at: string
 }
 

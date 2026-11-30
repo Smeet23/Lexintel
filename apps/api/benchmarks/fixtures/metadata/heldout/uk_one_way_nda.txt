@@ -1,0 +1,107 @@
+DATED 4 September 2024
+
+(1) HALBERD ROBOTICS LIMITED
+
+(2) PENNINE ANALYTICS LLP
+
+------------------------------------------------------------
+                  NON-DISCLOSURE AGREEMENT
+------------------------------------------------------------
+
+THIS AGREEMENT is dated 4 September 2024
+
+PARTIES
+
+(1)  HALBERD ROBOTICS LIMITED incorporated and registered in England and
+     Wales with company number 11843027 whose registered office is at Unit
+     6, Kingsway Business Park, Rochdale OL16 4NW (the "Discloser"); and
+
+(2)  PENNINE ANALYTICS LLP, a limited liability partnership registered in
+     England and Wales with registered number OC428812 whose registered
+     office is at 19 Wellington Street, Leeds LS1 4DL (the "Recipient").
+
+BACKGROUND
+
+(A)  The Discloser wishes to disclose certain Confidential Information to
+     the Recipient for the Purpose.
+
+(B)  This agreement replaces the letter of intent between the parties dated
+     12 June 2024, which shall have no further effect.
+
+AGREED TERMS
+
+1.   INTERPRETATION
+
+1.1  The following definitions apply in this agreement:
+
+     "Business Day": a day other than a Saturday, Sunday or public holiday
+     in England.
+
+     "Confidential Information": all information of a confidential nature
+     disclosed (whether in writing, orally or by any other means) by the
+     Discloser to the Recipient, including source code, robot control
+     algorithms, pricing, and customer lists.
+
+     "Purpose": evaluating a potential collaboration for the supply of
+     warehouse automation analytics software by the Recipient to the
+     Discloser.
+
+     "Representatives": the Recipient's members, employees, officers,
+     professional advisers and sub-contractors.
+
+2.   OBLIGATIONS OF CONFIDENTIALITY
+
+2.1  The Recipient shall keep the Discloser's Confidential Information
+     secret and confidential and shall not use it except for the Purpose.
+
+2.2  The Recipient may disclose Confidential Information to its
+     Representatives who need to know it for the Purpose, provided that it
+     informs them of its confidential nature before disclosure.
+
+2.3  The Recipient may disclose Confidential Information to the extent
+     required by law, by any governmental or other regulatory authority, or
+     by a court of competent jurisdiction.
+
+3.   EXCEPTIONS
+
+3.1  The obligations in clause 2 shall not apply to information which is or
+     becomes generally available to the public other than as a result of
+     its disclosure by the Recipient in breach of this agreement.
+
+4.   RETURN OF INFORMATION
+
+4.1  On the Discloser's written request, the Recipient shall within ten
+     Business Days destroy or return all documents containing Confidential
+     Information.
+
+5.   DURATION
+
+5.1  This agreement shall continue in force for a period of five years from
+     the date of this agreement, provided that the obligations in clause 2
+     in respect of source code shall survive for seven years from the date
+     of each disclosure.
+
+6.   NO LICENCE
+
+6.1  No licence of any intellectual property right is granted by this
+     agreement, and the Discloser makes no warranty as to the accuracy of
+     the Confidential Information.
+
+7.   GOVERNING LAW AND JURISDICTION
+
+7.1  This agreement and any dispute or claim arising out of or in
+     connection with it shall be governed by and construed in accordance
+     with the law of England and Wales.
+
+7.2  Each party irrevocably agrees that the courts of England and Wales
+     shall have exclusive jurisdiction to settle any dispute or claim
+     arising out of or in connection with this agreement.
+
+This agreement has been entered into on the date stated at the beginning of
+it.
+
+Signed by Eleanor Marsh, Director,
+for and on behalf of HALBERD ROBOTICS LIMITED       ......................
+
+Signed by Rajiv Chaudhry, Designated Member,
+for and on behalf of PENNINE ANALYTICS LLP          ......................

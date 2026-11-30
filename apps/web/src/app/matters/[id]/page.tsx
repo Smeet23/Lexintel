@@ -68,6 +68,7 @@ import type {
   Citation,
   AuditLogEntry,
   AskSourceItem,
+  GroundedCitation,
 } from "@/lib/types";
 import { getMatterDocumentPreviewUrl } from "@/lib/api-services";
 import type {
@@ -126,6 +127,7 @@ export default function MatterWorkspacePage() {
         question: string;
         answer: string;
         citations?: AskSourceItem[] | null;
+        verified_citations?: GroundedCitation[];
         citation_verification?: any;
         claim_verification?: any;
         conflict_analysis?: any;
@@ -142,6 +144,7 @@ export default function MatterWorkspacePage() {
           queryId: item.id,
         });
         const citations: Citation[] = (item.citations || []).map((s) => ({
+          marker: item.verified_citations?.find(c => c.chunk_id === s.chunk_id)?.marker,
           documentName: s.document_name || matterName || "Document",
           pageNumber: parseInt(s.page_num) || 0,
           pageLabel: s.page_label,
@@ -291,6 +294,7 @@ export default function MatterWorkspacePage() {
                           : vc.index === idx + 1,
                     );
                   return {
+                    marker: result.citations?.find(c => c.chunk_id === s.chunk_id)?.marker,
                     documentName: s.document_name || matter?.name || "Document",
                     pageNumber: parseInt(s.page_num) || 0,
                     pageLabel: s.page_label,
