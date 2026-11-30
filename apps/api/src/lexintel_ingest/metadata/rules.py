@@ -275,6 +275,8 @@ def extract_rule_fields(profile, pages):
     to_date = _date(day_first)
     if kind in {"judgment", "pleading", "motion", "affidavit", "transcript"}:
         _court_fields(fields, pages, day_first)
+    if kind in {"judgment", "pleading", "motion"}:
+        _cause_title(fields)
     if kind == "judgment":
         _set(fields, "judges", _judges(pages))
         labelled = (rf"\b(?:pronounced|delivered|decided|date of (?:decision|judgment|pronouncement|order))"
@@ -386,6 +388,24 @@ def extract_rule_fields(profile, pages):
         fields["language"] = _field(language, method="detected")
     derive_document_date(profile)
     return profile
+
+
+FIRST_SIDE = {"petitioner", "appellant", "plaintiff", "applicant", "complainant", "claimant"}
+GENERIC_HEADING = re.compile(r"^(?:CAV|COMMON|ORAL|FINAL|INTERIM)?(?:JUDGMENT|ORDER|JUDGMENTANDORDER)$")
+
+
+def _cause_title(fields):
+    """Name a court document by its parties when its printed title is only a heading like 'JUDGMENT'."""
+    title, parties = fields.get("title"), fields.get("parties")
+    if not _found(parties) or (_found(title) and not GENERIC_HEADING.match(re.sub(r"[^A-Z]", "", str(title["value"]).upper()))):
+        return
+    first = [p for p in parties["value"] if p["role"] in FIRST_SIDE]
+    second = [p for p in parties["value"] if p["role"] not in FIRST_SIDE]
+    if first and second:
+        name = f"{first[0]['name']} v. {second[0]['name']}"
+        fields["title"] = _field(name, parties["sources"][:1] + parties["sources"][len(first):len(first) + 1], method="derived") | (
+            {"heading": title["value"]} if _found(title) else {})
+        _set(fields, "case_title", _field(name, fields["title"]["sources"], method="derived"))
 
 
 def _embedded_date(text, day_first):

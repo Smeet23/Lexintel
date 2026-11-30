@@ -125,6 +125,8 @@ class ClassifierAndRuleTests(unittest.TestCase):
         self.assertEqual(fields["neutral_citation"]["value"], ["2025 INSC 999"])
         self.assertEqual(fields["jurisdiction"]["value"], "IN")
         self.assertEqual([p["role"] for p in fields["parties"]["value"]], ["appellant", "respondent"])
+        self.assertEqual(fields["title"]["value"], "ACME TRADERS PVT. LTD v. STATE OF GUJARAT & ORS")
+        self.assertEqual(fields["title"]["heading"], "J U D G M E N T")
 
     def test_notification_ignores_superseded_number_and_date(self):
         profile, _ = profile_for(NOTIFICATION)

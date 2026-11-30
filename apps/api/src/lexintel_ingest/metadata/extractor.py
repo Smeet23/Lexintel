@@ -209,6 +209,10 @@ def _verified_items(field, items, locator, passages, day_first):
             continue
         if field.value_type == "party":
             value = {"name": normalize_value("text", raw), "role": (item.get("role") or "").strip().lower() or None}
+        elif field.key == "case_title":
+            value = normalize_value("text", re.sub(
+                r"\s*[.…_]+\s*(?:appellants?|respondents?|petitioners?|plaintiffs?|defendants?|applicants?)(?:\s*\(s\))?",
+                "", raw, flags=re.I))
         elif field.key == "jurisdiction":
             value = jurisdiction_from(raw) or jurisdiction_from(quote)
         elif field.value_type == "label":
