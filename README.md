@@ -2,6 +2,10 @@
 
 Legal document analysis organized by matter. The ingestion pipeline converts matter files into versioned text, legal structure, source locations, metadata, and search records.
 
+## Architecture
+
+See the [legal document intelligence design](docs/legal-document-intelligence.md) for the metadata taxonomy, extraction schemas, evidence verification, and implementation roadmap.
+
 ## Repository layout
 
 A Turborepo monorepo managed with pnpm workspaces. Turborepo schedules the tasks below and caches their outputs in `.turbo/`.

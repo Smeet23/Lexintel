@@ -6,9 +6,8 @@ from zipfile import ZipFile
 import json
 import subprocess
 
-from lxml import etree
-
 from .layout import extract_layout
+from .metadata import bind_schema
 from .native_pdf import Page
 from .pdf_pages import load_pdf
 from .structure import build_structure, classify, extract_metadata, extract_references
@@ -24,6 +23,8 @@ def _text_page(path: Path):
 
 
 def _render_docx(source: Path, folder: Path):
+    from lxml import etree
+
     preview = folder / f"{source.stem}.pdf"
     config = (folder / "office-profile").as_uri()
     with ZipFile(source) as archive:
@@ -128,6 +129,7 @@ def parse_document(source: Path, kind: str, output: Path):
         for field in profile["metadata"].values():
             if field["status"] == "not_found":
                 field.update(status="unreadable", unreadable_pages=unreadable_pages)
+    bind_schema(profile)
     profile["has_tables"] = bool(tables) if kind != "txt" and not any(
         warning["code"] in {"layout_unavailable", "layout_partial"} for warning in warnings
     ) else None
