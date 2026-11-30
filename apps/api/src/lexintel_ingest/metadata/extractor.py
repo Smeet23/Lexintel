@@ -23,6 +23,7 @@ CONTEXT_CHARACTERS = 28000
 CLASSIFY_CHARACTERS = 7000
 MAX_ITEMS = 20
 PROTECTED_METHODS = {"user"}
+CAPTION_FIELDS = {"parties", "case_number", "judges"}
 
 
 class ModelError(Exception):
@@ -234,6 +235,9 @@ def merge_field(field, existing, accepted, rejected):
     if existing and existing.get("method") in PROTECTED_METHODS:
         return existing
     rule_found = bool(existing) and existing.get("status") in {"found", "conditional"}
+    if field.key in CAPTION_FIELDS and rule_found and existing.get("method") == "rule":
+        # Read from the caption itself; model additions here are aliases or lower-court numbers.
+        return existing
     if field.multiple:
         values, sources = [], []
         if rule_found and isinstance(existing.get("value"), list):

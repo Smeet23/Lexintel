@@ -1,0 +1,1140 @@
+{
+  "documents": [
+    {
+      "file": "hc_gujarat_pension_judgment.txt",
+      "type": "judgment",
+      "subtype": "judgment",
+      "fields": {
+        "title": "HARSHADBHAI MOTIBHAI PARMAR Versus STATE OF GUJARAT & 2 other(s)",
+        "document_date": "2024-03-07",
+        "parties": [
+          {
+            "name": "Harshadbhai Motibhai Parmar",
+            "role": "petitioner"
+          },
+          {
+            "name": "State of Gujarat",
+            "role": "respondent"
+          }
+        ],
+        "jurisdiction": "IN-GJ",
+        "issuing_authority": "High Court of Gujarat at Ahmedabad",
+        "document_identifiers": [
+          "R/SPECIAL CIVIL APPLICATION NO. 11482 of 2022",
+          "R/SPECIAL CIVIL APPLICATION NO. 11490 of 2022",
+          "2024:GUJHC:18733"
+        ],
+        "language": "en",
+        "court": "High Court of Gujarat at Ahmedabad",
+        "case_number": [
+          "R/SPECIAL CIVIL APPLICATION NO. 11482 of 2022",
+          "R/SPECIAL CIVIL APPLICATION NO. 11490 of 2022"
+        ],
+        "case_title": "HARSHADBHAI MOTIBHAI PARMAR Versus STATE OF GUJARAT & 2 other(s)",
+        "neutral_citation": "2024:GUJHC:18733",
+        "judges": [
+          "Arvind K. Deshmukh"
+        ],
+        "decision_date": "2024-03-07",
+        "counsel": [
+          "Kunal S. Vyas",
+          "Riddhi N. Pandya",
+          "Tejas M. Shah"
+        ],
+        "disposition": "allowed",
+        "lower_court_decisions": null,
+        "statutes_cited": [
+          "Article 226 of the Constitution of India",
+          "Articles 14 and 16 of the Constitution of India",
+          "Gujarat Civil Services (Pension) Rules, 2002",
+          "Rule 22 of the Pension Rules, 2002"
+        ]
+      },
+      "notes": "title=case title (no other title; 'CAV JUDGMENT' is a label). Distractors: 'Reserved On 18/01/2024' at top; impugned administrative order dated 14.06.2022 No. DPEO/ANAND/PEN/2022/1186 (not a lower court decision, so lower_court_decisions null); cited LPA No. 1376 of 2018 (22.02.2019) and Civil Appeal No. 5527 of 2012 (18.12.2014); GR 17.10.1988; order 09.09.2020; service dates. Two connected case numbers."
+    },
+    {
+      "file": "hc_bombay_interim_order.txt",
+      "type": "judgment",
+      "subtype": "order",
+      "fields": {
+        "title": "Sahyadri Spices Private Limited Versus Konkan Masala Udyog & Ors.",
+        "document_date": "2023-11-21",
+        "parties": [
+          {
+            "name": "Sahyadri Spices Private Limited",
+            "role": "plaintiff"
+          },
+          {
+            "name": "Konkan Masala Udyog",
+            "role": "defendant"
+          }
+        ],
+        "jurisdiction": "IN-MH",
+        "issuing_authority": "High Court of Judicature at Bombay",
+        "document_identifiers": [
+          "INTERIM APPLICATION (L) NO. 30418 OF 2023",
+          "COMMERCIAL IP SUIT (L) NO. 30402 OF 2023"
+        ],
+        "language": "en",
+        "court": "High Court of Judicature at Bombay",
+        "case_number": [
+          "INTERIM APPLICATION (L) NO. 30418 OF 2023",
+          "COMMERCIAL IP SUIT (L) NO. 30402 OF 2023"
+        ],
+        "case_title": "Sahyadri Spices Private Limited Versus Konkan Masala Udyog & Ors.",
+        "neutral_citation": null,
+        "judges": [
+          "R. N. Kulkarni"
+        ],
+        "decision_date": "2023-11-21",
+        "counsel": [
+          "Nikhil A. Gokhale",
+          "Pooja Rane"
+        ],
+        "disposition": null,
+        "lower_court_decisions": null,
+        "statutes_cited": [
+          "Section 29 of the Trade Marks Act, 1999"
+        ]
+      },
+      "notes": "Interim ad-interim injunction order; disposition null (nothing finally decided). Distractors: 'Stand over to 12th December, 2023', reply by 8th December, 2023, service 16th Nov and affidavit of service 18th Nov 2023, cease-and-desist notice 04.09.2023, cited Commercial IP Suit No. 118 of 2019 dated 30.07.2021, TM Registration Nos. 2847719 / 3391027 and 14.11.2014; page header 'IAL-30418-23.doc' and stenographer name 'Ashwini' above the caption."
+    },
+    {
+      "file": "district_court_mysuru_appeal_judgment.txt",
+      "type": "judgment",
+      "subtype": "judgment",
+      "fields": {
+        "title": "Smt. Lakshmamma Versus Sri. Basavaraju",
+        "document_date": "2023-10-16",
+        "parties": [
+          {
+            "name": "Smt. Lakshmamma",
+            "role": "appellant"
+          },
+          {
+            "name": "Sri. Basavaraju",
+            "role": "respondent"
+          }
+        ],
+        "jurisdiction": "IN-KA",
+        "issuing_authority": "II Additional District and Sessions Judge, Mysuru",
+        "document_identifiers": [
+          "REGULAR APPEAL No. 112/2018"
+        ],
+        "language": "en",
+        "court": "Court of the II Additional District and Sessions Judge, Mysuru",
+        "case_number": [
+          "REGULAR APPEAL No. 112/2018"
+        ],
+        "case_title": "Smt. Lakshmamma Versus Sri. Basavaraju",
+        "neutral_citation": null,
+        "judges": [
+          "Chandrashekar G. Hosamani"
+        ],
+        "decision_date": "2023-10-16",
+        "counsel": [
+          "M. R. Nagaraj",
+          "K. V. Prakash"
+        ],
+        "disposition": "partly_allowed",
+        "lower_court_decisions": [
+          "judgment and decree dated 14-02-2018 passed in O.S. No. 455/2012 by the III Additional Civil Judge and JMFC, Mysuru"
+        ],
+        "statutes_cited": [
+          "Section 96 of the Code of Civil Procedure, 1908",
+          "Order XLI Rule 1"
+        ]
+      },
+      "notes": "District court first appeal. Distractors: date of institution 05-04-2018; lower court judgment 14-02-2018 (goes in lower_court_decisions, not decision_date); sale deed 03-11-1999; encroachment 21-07-2012; survey sketch 09-01-2014; cited R.S.A. No. 2210/2006 decided 11-06-2010; O.S. No. 455/2012 is the lower-court case number, not this case."
+    },
+    {
+      "file": "delhi_hc_writ_petition_226.txt",
+      "type": "pleading",
+      "subtype": "writ_petition",
+      "fields": {
+        "title": "WRIT PETITION UNDER ARTICLE 226 OF THE CONSTITUTION OF INDIA SEEKING ISSUANCE OF A WRIT IN THE NATURE OF CERTIORARI FOR QUASHING THE ORDER DATED 03.01.2024 PASSED BY RESPONDENT NO. 2 AND FOR A WRIT OF MANDAMUS DIRECTING CONVERSION OF THE PROPERTY FROM LEASEHOLD TO FREEHOLD",
+        "document_date": "2024-02-19",
+        "parties": [
+          {
+            "name": "Gurpreet Singh Bhalla",
+            "role": "petitioner"
+          },
+          {
+            "name": "Delhi Development Authority",
+            "role": "respondent"
+          },
+          {
+            "name": "Deputy Director (Lease Administration-II), Delhi Development Authority",
+            "role": "respondent"
+          }
+        ],
+        "jurisdiction": "IN-DL",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "court": "High Court of Delhi at New Delhi",
+        "case_number": null,
+        "filing_date": "2024-02-19",
+        "relief_sought": [
+          "writ of certiorari ... quashing the impugned order dated 03.01.2024",
+          "writ of mandamus directing the Respondents to convert property No. C-217, Rajouri Garden, New Delhi from leasehold to freehold",
+          "direct the Respondents to supply a copy of the inspection report dated 19.10.2023",
+          "such other or further order(s) as this Hon'ble Court may deem fit"
+        ],
+        "impugned_orders": [
+          "order dated 03.01.2024 bearing No. F.12(217)/RG/LAB-II/2023/447 passed by the Respondent No. 2"
+        ],
+        "statutes_cited": [
+          "Article 226 of the Constitution of India",
+          "Article 14 of the Constitution of India"
+        ],
+        "annexures": [
+          "ANNEXURE P-1",
+          "ANNEXURE P-2",
+          "ANNEXURE P-3",
+          "ANNEXURE P-4"
+        ],
+        "patent_numbers": null
+      },
+      "notes": "Line 1 is 'MEMO OF PARTIES' (not the title). Case number left blank (unfiled) -> null. Distractors: impugned order 03.01.2024 and its No. F.12(217)/RG/LAB-II/2023/447 (not this document's identifier); lease deed 11.08.1971; inspection 19.10.2023; representation 15.01.2024; application 24.05.2021; public notice 14.02.1992; cited W.P.(C) No. 8812 of 2017 decided 05.09.2019."
+    },
+    {
+      "file": "pune_civil_suit_recovery_plaint.txt",
+      "type": "pleading",
+      "subtype": "plaint",
+      "fields": {
+        "title": "SUIT FOR RECOVERY OF RS. 18,45,600/- WITH INTEREST",
+        "document_date": "2024-01-08",
+        "parties": [
+          {
+            "name": "M/s. Deccan Steel Traders",
+            "role": "plaintiff"
+          },
+          {
+            "name": "Omkar Infra Projects Private Limited",
+            "role": "defendant"
+          }
+        ],
+        "jurisdiction": "IN-MH",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "SPECIAL CIVIL SUIT NO. 37 OF 2024"
+        ],
+        "language": "en",
+        "court": "Court of the Civil Judge (Senior Division), Pune",
+        "case_number": [
+          "SPECIAL CIVIL SUIT NO. 37 OF 2024"
+        ],
+        "filing_date": null,
+        "relief_sought": [
+          "Defendant be ordered and decreed to pay to the Plaintiff a sum of Rs. 18,45,600/- along with interest at the rate of 18% per annum",
+          "costs of this suit be awarded to the Plaintiff",
+          "any other just and equitable relief"
+        ],
+        "impugned_orders": null,
+        "statutes_cited": [
+          "Order VII Rule 1 of the Code of Civil Procedure, 1908",
+          "Maharashtra Court Fees Act, 1959"
+        ],
+        "annexures": [
+          "Exhibit A",
+          "Exhibit B",
+          "Exhibit C",
+          "Exhibit D"
+        ],
+        "patent_numbers": null
+      },
+      "notes": "No explicit filing date: filing_date null, document_date = date at end of plaint (08/01/2024; verification 8th January, 2024). Distractors: PO dates 12.04.2022/03.06.2022, payment 19.08.2022, ledger confirmation 31.03.2023, legal notice 14.09.2023 served 18.09.2023, mediation report 22.12.2023; invoice total Rs. 24,95,600 vs claim Rs. 18,45,600; court fee Rs. 62,340."
+    },
+    {
+      "file": "chennai_consumer_complaint.txt",
+      "type": "pleading",
+      "subtype": "complaint",
+      "fields": {
+        "title": "COMPLAINT FILED UNDER SECTION 35 OF THE CONSUMER PROTECTION ACT, 2019",
+        "document_date": "2024-04-05",
+        "parties": [
+          {
+            "name": "Dr. S. Kalaivani",
+            "role": "complainant"
+          },
+          {
+            "name": "Coolbreeze Home Appliances Private Limited",
+            "role": "opposite_party"
+          },
+          {
+            "name": "Sri Velavan Electronics",
+            "role": "opposite_party"
+          }
+        ],
+        "jurisdiction": "IN-TN",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "court": "District Consumer Disputes Redressal Commission, Chennai (North)",
+        "case_number": null,
+        "filing_date": null,
+        "relief_sought": [
+          "refund a sum of Rs. 46,990/- being the cost of the air conditioner with interest at 9% per annum",
+          "pay a sum of Rs. 1,00,000/- as compensation for mental agony and deficiency in service",
+          "pay a sum of Rs. 15,000/- towards costs of the proceedings"
+        ],
+        "impugned_orders": null,
+        "statutes_cited": [
+          "Section 35 of the Consumer Protection Act, 2019",
+          "Section 2(11)",
+          "Section 2(47)",
+          "Section 69"
+        ],
+        "annexures": [
+          "Doc. 1",
+          "Doc. 2",
+          "Doc. 3",
+          "Doc. 4",
+          "Doc. 5",
+          "Doc. 6"
+        ],
+        "patent_numbers": null
+      },
+      "notes": "Consumer complaint; C.C. number blank -> null; no explicit filing date, document_date from signature block '5th April 2024'. Distractors: purchase 02.04.2023, service tickets, technician report 02.10.2023, legal notice 20.12.2023, reply 05.01.2024 (with quoted text), invoice No. SVE/2023-24/0017, ticket CB7781203; Rs. 50,00,000 pecuniary limit."
+    },
+    {
+      "file": "sc_slp_criminal_bail.txt",
+      "type": "pleading",
+      "subtype": "appeal",
+      "fields": {
+        "title": "SPECIAL LEAVE PETITION (CRIMINAL)",
+        "document_date": "2024-01-22",
+        "parties": [
+          {
+            "name": "Jaswinder Kaur Sandhu",
+            "role": "petitioner"
+          },
+          {
+            "name": "State of Punjab",
+            "role": "respondent"
+          }
+        ],
+        "jurisdiction": "IN",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "court": "Supreme Court of India",
+        "case_number": null,
+        "filing_date": "2024-01-22",
+        "relief_sought": [
+          "grant special leave to appeal against the impugned final judgment and order dated 11.12.2023",
+          "release the Petitioner on interim bail during the pendency of the present Special Leave Petition"
+        ],
+        "impugned_orders": [
+          "final judgment and order dated 11.12.2023 passed by the High Court of Punjab and Haryana at Chandigarh in CRM-M-45120-2023"
+        ],
+        "statutes_cited": [
+          "Article 136 of the Constitution of India",
+          "Sections 420, 467, 468 and 471 of the Indian Penal Code, 1860",
+          "Section 437(1) of the Code of Criminal Procedure, 1973"
+        ],
+        "annexures": [
+          "ANNEXURE P-1",
+          "ANNEXURE P-2",
+          "ANNEXURE P-3",
+          "ANNEXURE P-4",
+          "ANNEXURE P-5"
+        ],
+        "patent_numbers": null
+      },
+      "notes": "Document opens with 'SYNOPSIS AND LIST OF DATES' (not the title) and a dated list. filing_date = 'FILED ON: 22.01.2024'; 'DRAWN ON: 18.01.2024' is a distractor. Case number blank -> null. Distractors: impugned HC order 11.12.2023 in CRM-M-45120-2023, co-accused bail order 08.11.2023 in CRM-M-41877-2023, FIR No. 214 dated 17.06.2023, Bail Application No. 1187 of 2023, cited Criminal Appeal No. 1404 of 2021 (11.07.2022)."
+    },
+    {
+      "file": "telangana_hc_condonation_ia.txt",
+      "type": "pleading",
+      "subtype": "application",
+      "fields": {
+        "title": "PETITION FILED UNDER SECTION 5 OF THE LIMITATION ACT, 1963 READ WITH SECTION 151 OF THE CODE OF CIVIL PROCEDURE, 1908",
+        "document_date": "2024-03-27",
+        "parties": [
+          {
+            "name": "Kotha Venkata Ramana Reddy",
+            "role": "petitioner"
+          },
+          {
+            "name": "Bandari Mallesham",
+            "role": "respondent"
+          },
+          {
+            "name": "Kotha Sudhakar Reddy",
+            "role": "respondent"
+          }
+        ],
+        "jurisdiction": "IN-TG",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "I.A. No. 1 OF 2024",
+          "CIVIL REVISION PETITION (SR) No. 18842 OF 2024"
+        ],
+        "language": "en",
+        "court": "High Court for the State of Telangana at Hyderabad",
+        "case_number": [
+          "I.A. No. 1 OF 2024",
+          "CIVIL REVISION PETITION (SR) No. 18842 OF 2024"
+        ],
+        "filing_date": null,
+        "relief_sought": [
+          "condone the delay of 142 days in filing the Civil Revision Petition"
+        ],
+        "impugned_orders": [
+          "order dated 09.08.2023 passed in I.A. No. 612 of 2022 in O.S. No. 77 of 2021 on the file of the learned Junior Civil Judge, Siddipet"
+        ],
+        "statutes_cited": [
+          "Section 5 of the Limitation Act, 1963",
+          "Section 151 of the Code of Civil Procedure, 1908",
+          "Order XXVI Rule 9 CPC",
+          "Article 227 of the Constitution of India"
+        ],
+        "annexures": [
+          "ANNEXURE A-1",
+          "ANNEXURE A-2"
+        ],
+        "patent_numbers": null
+      },
+      "notes": "Interlocutory application with a supporting affidavit embedded (primary document is the application, not an affidavit). No explicit filing date; document_date = 'Dated: 27.03.2024'. Distractors: impugned order 09.08.2023 in I.A. No. 612 of 2022 in O.S. No. 77 of 2021 (lower-court case numbers), certified copy dates 14.08.2023/29.09.2023, hospital dates 06.10.2023/18.01.2024, limitation date 07.11.2023."
+    },
+    {
+      "file": "mp_hc_affidavit_in_reply.txt",
+      "type": "affidavit",
+      "subtype": null,
+      "fields": {
+        "title": "AFFIDAVIT IN REPLY ON BEHALF OF RESPONDENT No. 3 TO THE WRIT PETITION",
+        "document_date": "2023-12-14",
+        "parties": [
+          {
+            "name": "M/s Narmada Earthmovers",
+            "role": "petitioner"
+          },
+          {
+            "name": "State of Madhya Pradesh",
+            "role": "respondent"
+          }
+        ],
+        "jurisdiction": "IN-MP",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "WRIT PETITION No. 22914 of 2023"
+        ],
+        "language": "en",
+        "deponent": "Sunil Kumar Tiwari",
+        "deponent_role": "Executive Engineer, Public Works Department (Building and Roads), Division No. 2, Jabalpur (on behalf of Respondent No. 3)",
+        "case_number": [
+          "WRIT PETITION No. 22914 of 2023"
+        ],
+        "court": "High Court of Madhya Pradesh at Jabalpur",
+        "execution_date": "2023-12-14",
+        "execution_place": "Jabalpur",
+        "attesting_authority": "R. K. Shrivastava, Oath Commissioner, High Court of M.P., Jabalpur",
+        "exhibits": [
+          "Annexure R-3/1",
+          "Annexure R-3/2",
+          "Annexure R-3/3"
+        ]
+      },
+      "notes": "Deponent swears on behalf of Respondent No. 3; deponent_role may also be read as 'officer in charge on behalf of Respondent No. 3'. Distractors: impugned order 21.09.2023, NIT dated 02.08.2023, bank guarantee No. 0091BG23001146 dated 28.08.2023, cited W.P. No. 6612 of 2020 (16.03.2021), work order 29.09.2023, hearing 18.09.2023; Oath Commissioner Sl. No. 3318/2023."
+    },
+    {
+      "file": "texas_affidavit_of_residence.txt",
+      "type": "affidavit",
+      "subtype": null,
+      "fields": {
+        "title": "AFFIDAVIT OF RESIDENCE",
+        "document_date": "2024-03-12",
+        "parties": [
+          {
+            "name": "Marisol Elena Whitaker",
+            "role": "affiant"
+          }
+        ],
+        "jurisdiction": "US-TX",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "deponent": "Marisol Elena Whitaker",
+        "deponent_role": "Affiant",
+        "case_number": null,
+        "court": null,
+        "execution_date": "2024-03-12",
+        "execution_place": "County of Travis, State of Texas",
+        "attesting_authority": "Donovan R. Castellanos, Notary Public, State of Texas",
+        "exhibits": [
+          "Exhibit A",
+          "Exhibit B",
+          "Exhibit C"
+        ]
+      },
+      "notes": "US notarised affidavit, no court/case. execution_place from venue 'STATE OF TEXAS / COUNTY OF TRAVIS'. Distractors: 'August 1, 2021' residence date, lease July 14, 2021 / renewal June 30, 2023, utility statement February 26, 2024, licence issued September 9, 2021, commission expires 10/03/2026, Student ID 20947731, Notary ID 133908452."
+    },
+    {
+      "file": "mumbai_leave_and_licence.txt",
+      "type": "agreement",
+      "subtype": "lease",
+      "fields": {
+        "title": "LEAVE AND LICENCE AGREEMENT",
+        "document_date": "2024-06-01",
+        "parties": [
+          {
+            "name": "Anagha Sudhir Phadke",
+            "role": "licensor"
+          },
+          {
+            "name": "Karthik Raghavan Iyer",
+            "role": "licensee"
+          }
+        ],
+        "jurisdiction": "IN-MH",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "KRL2-9184-2024"
+        ],
+        "language": "en",
+        "agreement_date": "2024-06-01",
+        "effective_date": "2024-06-01",
+        "expiration_date": "2025-04-30",
+        "term": {
+          "value": 11,
+          "unit": "months"
+        },
+        "signatories": [
+          "Anagha Sudhir Phadke",
+          "Karthik Raghavan Iyer"
+        ],
+        "governing_law": "laws of India",
+        "forum": "courts at Mumbai",
+        "consideration": {
+          "amount": 48000,
+          "currency": "INR"
+        },
+        "defined_terms": [
+          "Licensor",
+          "Licensee",
+          "Licensed Premises",
+          "Lock-in Period"
+        ],
+        "property_address": "Flat No. 1203, 12th Floor, B Wing, Neelkanth Heights Co-operative Housing Society Ltd., Lal Bahadur Shastri Marg, Ghatkopar (West), Mumbai - 400086",
+        "rent": {
+          "amount": 48000,
+          "currency": "INR"
+        },
+        "security_deposit": {
+          "amount": 250000,
+          "currency": "INR"
+        },
+        "lock_in_period": {
+          "value": 6,
+          "unit": "months"
+        }
+      },
+      "notes": "Leave and licence (licensor/licensee). consideration = monthly compensation. Distractors: renewal compensation Rs. 50,400/-; prior licence dated 10.04.2022 at Rs. 41,000/- ending 09.03.2024; Share Certificate No. 117 dated 05.03.2009; deposit cheque No. 381206; Licensor's own address vs licensed premises address; one-month notice after lock-in."
+    },
+    {
+      "file": "uk_one_way_nda.txt",
+      "type": "agreement",
+      "subtype": "nda",
+      "fields": {
+        "title": "NON-DISCLOSURE AGREEMENT",
+        "document_date": "2024-09-04",
+        "parties": [
+          {
+            "name": "Halberd Robotics Limited",
+            "role": "disclosing_party"
+          },
+          {
+            "name": "Pennine Analytics LLP",
+            "role": "receiving_party"
+          }
+        ],
+        "jurisdiction": "GB",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "agreement_date": "2024-09-04",
+        "effective_date": null,
+        "expiration_date": null,
+        "term": {
+          "value": 5,
+          "unit": "years"
+        },
+        "signatories": [
+          "Eleanor Marsh",
+          "Rajiv Chaudhry"
+        ],
+        "governing_law": "law of England and Wales",
+        "forum": "courts of England and Wales",
+        "consideration": null,
+        "defined_terms": [
+          "Discloser",
+          "Recipient",
+          "Business Day",
+          "Confidential Information",
+          "Purpose",
+          "Representatives"
+        ],
+        "confidentiality_period": {
+          "value": 5,
+          "unit": "years"
+        },
+        "disclosure_purpose": "evaluating a potential collaboration for the supply of warehouse automation analytics software by the Recipient to the Discloser"
+      },
+      "notes": "English-law NDA; date printed twice ('DATED 4 September 2024'). effective_date not separately stated -> null. Distractors: letter of intent dated 12 June 2024; seven-year survival for source code vs five-year term; ten Business Days; company numbers 11843027 / OC428812."
+    },
+    {
+      "file": "bengaluru_it_services_agreement.txt",
+      "type": "agreement",
+      "subtype": "service",
+      "fields": {
+        "title": "MANAGED IT SERVICES AGREEMENT",
+        "document_date": "2024-02-28",
+        "parties": [
+          {
+            "name": "Kaveri Polymers Limited",
+            "role": "client"
+          },
+          {
+            "name": "Vistaar Technology Solutions Private Limited",
+            "role": "provider"
+          }
+        ],
+        "jurisdiction": "IN-KA",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "VTS/MSA/2024/019"
+        ],
+        "language": "en",
+        "agreement_date": "2024-02-28",
+        "effective_date": "2024-03-01",
+        "expiration_date": "2026-02-28",
+        "term": {
+          "value": 24,
+          "unit": "months"
+        },
+        "signatories": [
+          "H. S. Manjunath",
+          "Deepa Krishnamurthy"
+        ],
+        "governing_law": "laws of India",
+        "forum": "arbitration by a sole arbitrator seated at Bengaluru; courts at Bengaluru",
+        "consideration": {
+          "amount": 375000,
+          "currency": "INR"
+        },
+        "defined_terms": [
+          "Agreement",
+          "Execution Date",
+          "Effective Date",
+          "Client",
+          "Service Provider",
+          "Party",
+          "Parties",
+          "Services",
+          "Service Levels",
+          "Service Credits",
+          "Confidential Information"
+        ]
+      },
+      "notes": "Execution date 28.02.2024 differs from Effective Date 01.03.2024. Distractors: superseded AMC No. VTS/AMC/2021/044 dated 15.03.2021; onboarding charge Rs. 1,20,000; 12% late interest; 3-year confidentiality tail; 90-day termination notice."
+    },
+    {
+      "file": "hyderabad_employment_offer_letter.txt",
+      "type": "agreement",
+      "subtype": "employment",
+      "fields": {
+        "title": "Offer cum Appointment Letter",
+        "document_date": "2024-03-12",
+        "parties": [
+          {
+            "name": "Terracotta Data Systems Private Limited",
+            "role": "employer"
+          },
+          {
+            "name": "Nandini Rao Kolluri",
+            "role": "employee"
+          }
+        ],
+        "jurisdiction": "IN-TG",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "TDS/HR/OFR/2024/0312"
+        ],
+        "language": "en",
+        "agreement_date": "2024-03-12",
+        "effective_date": "2024-04-02",
+        "expiration_date": null,
+        "term": null,
+        "signatories": [
+          "Srinivas Gadde",
+          "Nandini Rao Kolluri"
+        ],
+        "governing_law": "laws of India",
+        "forum": "courts at Hyderabad",
+        "consideration": {
+          "amount": 2850000,
+          "currency": "INR"
+        },
+        "defined_terms": null,
+        "designation": "Senior Data Engineer",
+        "compensation": {
+          "amount": 2850000,
+          "currency": "INR"
+        },
+        "notice_period": {
+          "value": 60,
+          "unit": "days"
+        }
+      },
+      "notes": "Offer-cum-appointment letter (sentence-case title in Subject line, below letterhead/ref/date). effective_date = joining date 'on or before April 2, 2024'. Distractors: interview dates Feb 21/28, 2024; acceptance deadline March 15, 2024; acceptance signed March 14, 2024; previous employer last day March 29, 2024; probation notice 15 days vs notice period 60 days; joining bonus Rs. 2,00,000; CIN."
+    },
+    {
+      "file": "jaipur_loan_agreement.txt",
+      "type": "agreement",
+      "subtype": "loan",
+      "fields": {
+        "title": "LOAN AGREEMENT",
+        "document_date": "2023-07-20",
+        "parties": [
+          {
+            "name": "Mahendra Singh Rathore",
+            "role": "lender"
+          },
+          {
+            "name": "Amber Handicraft Exports Private Limited",
+            "role": "borrower"
+          },
+          {
+            "name": "Vikram Agarwal",
+            "role": "guarantor"
+          }
+        ],
+        "jurisdiction": "IN-RJ",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "agreement_date": "2023-07-20",
+        "effective_date": null,
+        "expiration_date": "2026-08-01",
+        "term": {
+          "value": 36,
+          "unit": "months"
+        },
+        "signatories": [
+          "Mahendra Singh Rathore",
+          "Vikram Agarwal"
+        ],
+        "governing_law": "laws of India",
+        "forum": "courts at Jaipur",
+        "consideration": null,
+        "defined_terms": [
+          "LENDER",
+          "BORROWER",
+          "GUARANTOR",
+          "Loan",
+          "Final Repayment Date"
+        ],
+        "principal": {
+          "amount": 4000000,
+          "currency": "INR"
+        },
+        "interest_rate": "11.5% per annum",
+        "security": "equitable mortgage by deposit of title deeds of industrial plot No. E-112, RIICO Industrial Area, Sitapura, Jaipur; guarantee of the Guarantor"
+      },
+      "notes": "Three parties incl. guarantor. expiration_date = Final Repayment Date 01.08.2026. Distractors: penal interest 2%; EMI Rs. 1,31,900; first instalment 01.09.2023; board resolution 15.07.2023; account number; 12-month prepayment lock."
+    },
+    {
+      "file": "us_master_consulting_agreement.txt",
+      "type": "agreement",
+      "subtype": "service",
+      "fields": {
+        "title": "MASTER CONSULTING SERVICES AGREEMENT",
+        "document_date": "2024-01-08",
+        "parties": [
+          {
+            "name": "Brightwater Medical Devices, Inc.",
+            "role": "client"
+          },
+          {
+            "name": "Cormorant Regulatory Partners LLC",
+            "role": "provider"
+          }
+        ],
+        "jurisdiction": "US-DE",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "agreement_date": "2024-01-08",
+        "effective_date": "2024-02-01",
+        "expiration_date": null,
+        "term": {
+          "value": 1,
+          "unit": "years"
+        },
+        "signatories": [
+          "Patricia L. Donnelly",
+          "Marcus J. Feng"
+        ],
+        "governing_law": "laws of the State of Delaware",
+        "forum": "state and federal courts located in New Castle County, Delaware",
+        "consideration": {
+          "amount": 185,
+          "currency": "USD"
+        },
+        "defined_terms": [
+          "Agreement",
+          "Signing Date",
+          "Effective Date",
+          "Company",
+          "Consultant",
+          "Services",
+          "Statement of Work",
+          "SOW",
+          "Deliverables",
+          "Confidential Information",
+          "Initial Term"
+        ]
+      },
+      "notes": "US contract: 'as of January 8, 2024' Signing Date vs Effective Date February 1, 2024; consideration is the hourly rate. Distractors: superseded Letter Agreement dated October 3, 2023; counterparty signature dated January 9, 2024; $96,000 SOW cap; 60/30/15-day notice periods; 5-year confidentiality tail; parties based in California but Delaware law."
+    },
+    {
+      "file": "mumbai_leave_and_licence_addendum.txt",
+      "type": "amendment",
+      "subtype": null,
+      "fields": {
+        "title": "ADDENDUM TO LEAVE AND LICENCE AGREEMENT",
+        "document_date": "2025-01-15",
+        "parties": [
+          {
+            "name": "Anagha Sudhir Phadke",
+            "role": "licensor"
+          },
+          {
+            "name": "Karthik Raghavan Iyer",
+            "role": "licensee"
+          }
+        ],
+        "jurisdiction": "IN-MH",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "agreement_date": "2025-01-15",
+        "effective_date": "2025-05-01",
+        "expiration_date": "2025-10-31",
+        "term": null,
+        "signatories": [
+          "Anagha Sudhir Phadke",
+          "Karthik Raghavan Iyer"
+        ],
+        "governing_law": "laws of India",
+        "forum": "courts at Mumbai",
+        "consideration": {
+          "amount": 50400,
+          "currency": "INR"
+        },
+        "defined_terms": [
+          "Licensor",
+          "Licensee",
+          "Principal Agreement"
+        ],
+        "amended_agreement": "Leave and Licence Agreement dated 1st June, 2024"
+      },
+      "notes": "Addendum to mumbai_leave_and_licence.txt. Distractors: principal agreement date 1st June, 2024 and its registration No. KRL2-9184-2024 (identifier of the amended document, not this one); old end date 30th April, 2025; additional deposit Rs. 25,000 vs total Rs. 2,75,000."
+    },
+    {
+      "file": "kochi_last_will.txt",
+      "type": "trust",
+      "subtype": "will",
+      "fields": {
+        "title": "LAST WILL AND TESTAMENT",
+        "document_date": "2023-02-09",
+        "parties": [
+          {
+            "name": "Thomas Varghese Puthenpurackal",
+            "role": "testator"
+          },
+          {
+            "name": "Liza Mathew",
+            "role": "executor"
+          },
+          {
+            "name": "Jacob Thomas",
+            "role": "beneficiary"
+          }
+        ],
+        "jurisdiction": "IN-KL",
+        "issuing_authority": null,
+        "document_identifiers": null,
+        "language": "en",
+        "agreement_date": "2023-02-09",
+        "effective_date": null,
+        "expiration_date": null,
+        "term": null,
+        "signatories": [
+          "Thomas Varghese Puthenpurackal",
+          "George K. Mani",
+          "P. R. Unnikrishnan"
+        ],
+        "governing_law": null,
+        "forum": null,
+        "consideration": null,
+        "defined_terms": null
+      },
+      "notes": "Will; no governing-law clause (Indian Succession Act, 1925 is mentioned but not as a choice of law). Distractors: revoked earlier Will dated 14th May, 2015 registered as No. 112 of 2015; wife's death 03.12.2019; Rs. 5,00,000 bequest; alternate executor Abraham Kurian."
+    },
+    {
+      "file": "gujarat_homestay_act_2024.txt",
+      "type": "statute",
+      "subtype": "act",
+      "fields": {
+        "title": "Gujarat Tourist Homestay (Registration and Regulation) Act, 2024",
+        "document_date": "2024-09-20",
+        "parties": null,
+        "jurisdiction": "IN-GJ",
+        "issuing_authority": "Gujarat Legislature",
+        "document_identifiers": [
+          "Gujarat Act No. 17 of 2024"
+        ],
+        "language": "en",
+        "short_title": "Gujarat Tourist Homestay (Registration and Regulation) Act, 2024",
+        "act_number": "17",
+        "act_year": 2024,
+        "enactment_date": "2024-09-20",
+        "commencement_date": null,
+        "territorial_extent": "the whole of the State of Gujarat",
+        "amends": null,
+        "repeals": [
+          "Gujarat Tourist Homestay (Registration and Regulation) Ordinance, 2024"
+        ]
+      },
+      "notes": "Gazette wrapper first; title is the s.1 short title. enactment_date = Governor's assent 20th September, 2024; gazette publication 26th September, 2024 is a distractor. Commencement by future notification -> null. Distractors: Gazette Vol. LXV No. 171; Gujarat Act 30 of 1972 and Gujarat Act 9 of 2011 referenced but NOT amended; repealed Ordinance No. 3 of 2024; Saka date."
+    },
+    {
+      "file": "karnataka_rainwater_rules_2024.txt",
+      "type": "statute",
+      "subtype": "rules",
+      "fields": {
+        "title": "Karnataka Urban Rainwater Harvesting Rules, 2024",
+        "document_date": "2024-05-03",
+        "parties": null,
+        "jurisdiction": "IN-KA",
+        "issuing_authority": "Government of Karnataka, Urban Development Department",
+        "document_identifiers": [
+          "No. UDD 214 MNY 2023"
+        ],
+        "language": "en",
+        "short_title": "Karnataka Urban Rainwater Harvesting Rules, 2024",
+        "act_number": null,
+        "act_year": 2024,
+        "enactment_date": "2024-05-03",
+        "commencement_date": null,
+        "territorial_extent": null,
+        "amends": null,
+        "repeals": [
+          "Karnataka Building Rainwater Harvesting Rules, 2016"
+        ]
+      },
+      "notes": "Rules notified under a parent Act. Distractors: draft 'Karnataka Urban Rainwater Harvesting Rules, 2023' published in notification of the SAME number dated 12.01.2024 / gazette 13.01.2024; parent Act 2021 (Karnataka Act 19 of 2021) must not become act_number/act_year; commencement on 'final publication' with no date given -> null."
+    },
+    {
+      "file": "gujarat_revenue_stamp_notification.txt",
+      "type": "notification",
+      "subtype": "notification",
+      "fields": {
+        "title": "NOTIFICATION",
+        "document_date": "2024-08-14",
+        "parties": null,
+        "jurisdiction": "IN-GJ",
+        "issuing_authority": "Government of Gujarat, Revenue Department",
+        "document_identifiers": [
+          "GHM/2024/31/M/STP/102024/845/H.1"
+        ],
+        "language": "en",
+        "notification_number": "GHM/2024/31/M/STP/102024/845/H.1",
+        "department": "Revenue Department",
+        "notification_date": "2024-08-14",
+        "effective_date": "2024-09-01",
+        "parent_act": "Gujarat Stamp Act, 1958",
+        "enabling_provisions": [
+          "clause (a) of sub-section (1) of section 9"
+        ],
+        "gazette_reference": "Gujarat Government Gazette, Extraordinary, Part IV-B, Vol. LXV, No. 158, dated 14th August, 2024",
+        "subject": "remission of stamp duty on instruments of conveyance of residential property executed in favour of a woman, or women jointly",
+        "supersedes": [
+          "Notification No. GHM/2019/12/M/STP/102019/311/H.1, dated the 2nd April, 2019"
+        ]
+      },
+      "notes": "Distractors: superseded notification No. GHM/2019/12/M/STP/102019/311/H.1 dated 2nd April, 2019; a 2014 notification No. GHM/2014/88/... dated 30th January, 2014 that is expressly NOT affected (must not appear in supersedes); Act number LIX of 1958; Article 20 of Schedule I. Effective date (1st September, 2024) differs from notification date."
+    },
+    {
+      "file": "tamil_nadu_labour_circular.txt",
+      "type": "notification",
+      "subtype": "circular",
+      "fields": {
+        "title": "Circular No. 14/LWSD-J2/2024",
+        "document_date": "2024-06-18",
+        "parties": null,
+        "jurisdiction": "IN-TN",
+        "issuing_authority": "Commissioner of Labour, Chennai",
+        "document_identifiers": [
+          "Circular No. 14/LWSD-J2/2024"
+        ],
+        "language": "en",
+        "notification_number": "14/LWSD-J2/2024",
+        "department": "Labour Welfare and Skill Development Department",
+        "notification_date": "2024-06-18",
+        "effective_date": "2024-07-01",
+        "parent_act": "Tamil Nadu Shops and Establishments Act, 1947",
+        "enabling_provisions": null,
+        "gazette_reference": null,
+        "subject": "Tamil Nadu Shops and Establishments Act, 1947 - Employment of women employees during night hours (8 p.m. to 6 a.m.) - Uniform procedure for grant of permission - Instructions - Issued",
+        "supersedes": [
+          "Circular No. 7/LWSD-J2/2021 dated 09.03.2021"
+        ]
+      },
+      "notes": "Circular issued by the Commissioner of Labour under the department header. Distractors: G.O.(Ms) No. 61 dated 22.04.2019 is referenced but NOT superseded; representation dated 17.05.2024; superseded Circular No. 7/LWSD-J2/2021 dated 09.03.2021; effective 01.07.2024 vs circular date 18.06.2024; POSH Act 2013 is incidental, not parent act."
+    },
+    {
+      "file": "ahmedabad_s138_demand_notice.txt",
+      "type": "legal_notice",
+      "subtype": null,
+      "fields": {
+        "title": null,
+        "document_date": "2024-02-05",
+        "parties": [
+          {
+            "name": "Krupa N. Desai",
+            "role": "sender"
+          },
+          {
+            "name": "M/s Navrang Fabrics",
+            "role": "client"
+          },
+          {
+            "name": "Bhavesh Harilal Thakkar",
+            "role": "recipient"
+          }
+        ],
+        "jurisdiction": "IN-GJ",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "KND/NI/2024/019"
+        ],
+        "language": "en",
+        "sender": "Krupa N. Desai",
+        "recipient": "Bhavesh Harilal Thakkar",
+        "on_behalf_of": "M/s Navrang Fabrics",
+        "notice_date": "2024-02-05",
+        "subject": "Legal notice under Section 138 of the Negotiable Instruments Act, 1881 for dishonour of Cheque No. 004512 dated 28.12.2023 for Rs. 6,75,000/-",
+        "amount_demanded": {
+          "amount": 675000,
+          "currency": "INR"
+        },
+        "response_deadline": {
+          "value": 15,
+          "unit": "days"
+        },
+        "statutes_cited": [
+          "Section 138 of the Negotiable Instruments Act, 1881",
+          "Section 142 of the Negotiable Instruments Act, 1881"
+        ]
+      },
+      "notes": "No standalone title (subject line only) -> title null. Distractors: invoice total Rs. 9,40,000 and part payment Rs. 2,65,000 vs cheque amount demanded Rs. 6,75,000; notice cost Rs. 5,500; cheque date 28.12.2023, return memo 10.01.2024, intimation 18.01.2024; supply dates; 18% interest."
+    },
+    {
+      "file": "goa_reply_to_legal_notice.txt",
+      "type": "legal_notice",
+      "subtype": null,
+      "fields": {
+        "title": null,
+        "document_date": "2024-04-02",
+        "parties": [
+          {
+            "name": "Fiona D'Souza",
+            "role": "sender"
+          },
+          {
+            "name": "Casa Mandovi Hospitality Private Limited",
+            "role": "client"
+          },
+          {
+            "name": "Ashwin Kamat",
+            "role": "recipient"
+          },
+          {
+            "name": "Rohan Sequeira",
+            "role": "opposing_party"
+          }
+        ],
+        "jurisdiction": "IN-GA",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "DN/REP/2024/56"
+        ],
+        "language": "en",
+        "sender": "Fiona D'Souza",
+        "recipient": "Ashwin Kamat",
+        "on_behalf_of": "Casa Mandovi Hospitality Private Limited",
+        "notice_date": "2024-04-02",
+        "subject": "Reply to your legal notice dated 11.03.2024 issued on behalf of Mr. Rohan Sequeira",
+        "amount_demanded": null,
+        "response_deadline": null,
+        "statutes_cited": [
+          "Payment of Gratuity Act, 1972",
+          "Section 2(s) of the Industrial Disputes Act, 1947"
+        ]
+      },
+      "notes": "Reply notice; denies claim, demands no money -> amount_demanded null. Distractors: the original notice date 11.03.2024 and 'Your Ref: AK/LN/117/2024'; received 14.03.2024; claimed Rs. 12,30,000 (the other side's demand); F&F Rs. 1,84,620 paid 24.01.2024; resignation/relief dates; circular 01.04.2022."
+    },
+    {
+      "file": "uk_solicitor_email_thread.txt",
+      "type": "correspondence",
+      "subtype": "email",
+      "fields": {
+        "title": null,
+        "document_date": "2024-10-08",
+        "parties": [
+          {
+            "name": "Hannah Okafor",
+            "role": "sender"
+          },
+          {
+            "name": "Daniel Whitcombe",
+            "role": "recipient"
+          }
+        ],
+        "jurisdiction": "GB",
+        "issuing_authority": null,
+        "document_identifiers": [
+          "<CA+8f2Lp0q7Xm@mail.greyfriars-law.co.uk>",
+          "HO/ASH/2213"
+        ],
+        "language": "en",
+        "sender": "Hannah Okafor <h.okafor@greyfriars-law.co.uk>",
+        "recipient": "Daniel Whitcombe <dwhitcombe@whitcombeandco.co.uk>",
+        "sent_date": "2024-10-08",
+        "subject": "RE: Ashdown Joinery Ltd v Fenwick Interiors Ltd - Claim No. K40BS118 - proposed directions",
+        "message_id": "<CA+8f2Lp0q7Xm@mail.greyfriars-law.co.uk>",
+        "in_reply_to": "<20241004093311.5521@whitcombeandco.co.uk>"
+      },
+      "notes": "Email with quoted earlier message below. Distractors: quoted email's From/Sent 04 October 2024 09:33/Subject without 'RE:'; court notice 26 September 2024; deadlines 15 November 2024, 1 November 2024, 17 January 2025, 3 March 2025, 18 October 2024; claim no. K40BS118; SRA No.; Cc line."
+    },
+    {
+      "file": "society_managing_committee_minutes.txt",
+      "type": "unknown",
+      "subtype": null,
+      "fields": {
+        "title": "MINUTES OF THE MEETING OF THE MANAGING COMMITTEE HELD ON SUNDAY, 11th AUGUST 2024 AT 11.00 A.M. IN THE SOCIETY OFFICE",
+        "document_date": "2024-08-11",
+        "parties": null,
+        "jurisdiction": "IN-MH",
+        "issuing_authority": "Neelkanth Heights Co-operative Housing Society Ltd.",
+        "document_identifiers": null,
+        "language": "en"
+      },
+      "notes": "Housing-society committee minutes: outside the taxonomy. Lures: mentions a leave and licence of Flat B-1203 (do not classify as agreement), Section 101 of the Maharashtra Co-operative Societies Act, 1960 (not a statute), quotation amounts, society Regn. No. Distractor dates: previous meeting 14th July 2024, SGM 8th September 2024, next meeting 15th September 2024, arrears as on 31st July 2024."
+    }
+  ]
+}
