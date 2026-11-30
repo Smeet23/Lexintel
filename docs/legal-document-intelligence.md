@@ -1,6 +1,6 @@
 # Legal document intelligence: schema-driven metadata extraction
 
-Status: proposed architecture; initial milestone 1 registry and profile binding implemented.
+Status: long-term reference. Version 1 is specified in [metadata-extraction-plan.md](metadata-extraction-plan.md) and is implemented; see [metadata-eval.md](metadata-eval.md) for measured results.
 
 ## Objective
 
@@ -146,7 +146,14 @@ Initial engineering targets, not measured results: family macro F1 ≥95%, type 
 
 ## Current implementation
 
-The initial Python registry is in `apps/api/src/lexintel_ingest/metadata/registry.py`. It defines inherited schema fields, value categories, cardinality, evidence requirements, preferred sections and exclusions. `bind_schema` annotates newly parsed artifacts with `profile.metadata_schema` and marks fields outside the existing extractor as `not_evaluated`; legacy `profile.type` and extracted values are preserved. Registered schemas are not yet new classifier labels. Future subtype definitions, runtime typed value validation, model extraction and benchmark measurements remain pending.
+Version 1 is implemented as specified in [metadata-extraction-plan.md](metadata-extraction-plan.md):
+- 12 document types plus `unknown`;
+- factual fields only;
+- a scored rule classifier with model fallback;
+- model extraction, with each value checked against a verbatim quote;
+- corrections, re-extraction, filters and a backfill command.
+
+Semantic fields (findings, reasoning, obligations), bundle splitting and cross-document relationships remain roadmap items.
 
 ## Roadmap
 

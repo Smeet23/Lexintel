@@ -1,6 +1,6 @@
 # Metadata extraction: review and final implementation plan
 
-Status: agreed scope for v1. This narrows `legal-document-intelligence.md`, which stays as the long-term reference.
+Status: implemented. Results are in [metadata-eval.md](metadata-eval.md). This plan narrows `legal-document-intelligence.md`, which stays as the long-term reference.
 
 ## 1. Review of the proposed design
 
@@ -125,7 +125,7 @@ flowchart TD
 ## 6. Storage and API
 
 - **No new tables in v1.** Everything lives in `parsed_documents.artifact` (JSONB).
-  - Add an expression index on `profile.type` and the primary `document_date` for filters.
+  - Filters query the JSONB directly. Matters are small, so no index was added; add an expression index on `profile.type` and `document_date` if a matter grows to thousands of documents.
 - **Corrections:** a corrected field gets `method: "user"`, keeps the original value in `previous`, and records `corrected_at`.
   - Re-extraction never overwrites `method: "user"` fields.
 - **Endpoints:**
@@ -146,19 +146,13 @@ flowchart TD
 
 ## 8. Evaluation
 
-The gold set lives at `apps/api/tests/fixtures/metadata_gold/` as `{file, type, subtype, fields{key: value}}`.
+As built, the labels live in `apps/api/benchmarks/fixtures/metadata/` (`dev.json`, `heldout.json`). They differ from the original plan in three ways:
 
-| Source | Count | Labels |
-| --- | --- | --- |
-| Gujarat corpus | 49 acts / notifications | `type`, title, date and department come almost free from `gujarat_index.csv`; check by hand |
-| Existing test matters | 2 (complaint, trust) | Hand-label |
-| Indian judgments and orders (Supreme Court / Gujarat HC, public) | 15 | Hand-label court, case number, judges, date, disposition |
-| Agreements (CUAD samples plus Indian lease/NDA templates) | 10 | Hand-label |
-| Affidavits, legal notices, writ petitions (public samples) | 10 | Hand-label |
+- **Gujarat corpus:** its download manifest was not kept, so `gujarat_index.csv` cannot be matched to the files. Those 49 PDFs are scored only on whether they are classified as an act/rules or a notification.
+- **Development set:** 4 public Supreme Court judgments, the 2 test matters and 4 existing benchmark fixtures, all hand-labelled.
+- **Held-out set:** 26 synthetic Indian, US and UK documents across all 12 types plus `unknown`. A separate author wrote them without seeing the extraction code.
 
-- **Metrics:** reported per type and per field: type accuracy and confusion matrix, field precision / recall / exact-match, quote verification rate, `unknown` rate, Codex calls, and seconds per document.
-- **Runs:** (a) the current regex, (b) new rules only, (c) rules + Codex. These are written to `docs/metadata-eval.md`, and regressions run in tests from the rules-only path.
-- **Targets** are set after run (a). The only fixed requirement is **100% of stored spans resolving to the exact page text**.
+Results and caveats are in [metadata-eval.md](metadata-eval.md).
 
 ## 9. Build order
 

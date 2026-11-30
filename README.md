@@ -4,7 +4,7 @@ Legal document analysis organized by matter. The ingestion pipeline converts mat
 
 ## Architecture
 
-See the [legal document intelligence design](docs/legal-document-intelligence.md) for the metadata taxonomy, extraction schemas, evidence verification, and implementation roadmap.
+The [metadata extraction plan](docs/metadata-extraction-plan.md) describes what is built: the document types, the fields for each type, and how they are extracted and verified. The longer-term [legal document intelligence design](docs/legal-document-intelligence.md) covers the research and later phases.
 
 ## Repository layout
 
@@ -137,3 +137,55 @@ Omit `--only` to run both suites, or use `--only oracle`. The runner removes
 the conversations it creates and reports fact support, retrieval, citation
 validity, abstention, latency, and local token counts. See the
 [grounded-answer benchmark](apps/api/benchmarks/ANSWERS.md) for the first scored run.
+
+## Document metadata
+
+Each parsed document gets a type and a fixed set of fields for that type (for
+example court, case number, judges, decision date and disposition for a judgment;
+rent, deposit and lock-in for a lease; number, department and parent act for a
+notification). The definitions live in one registry,
+`apps/api/src/lexintel_ingest/metadata/registry.py`, which the classifier, the
+model prompt, the API (`GET /schemas`) and the frontend all read.
+
+Extraction runs in two stages:
+
+1. **Rules**, inside the parser: a scored classifier and per-type patterns. They
+   need no network and always run.
+2. **Model**, in the worker after parsing: when the rules are unsure of the type, the
+   Codex answer service classifies the document. It then proposes the remaining
+   fields from the opening, closing and most relevant passages. Every proposed
+   value must quote the document. The quote is located in the page text and stored
+   as evidence; values without a matching quote are dropped. A model value never
+   replaces a rule value or a user correction; a disagreement is marked
+   `conflicting`.
+
+If the answer service is not running, documents still finish, with rule fields only
+and `extraction.status = "partial"`. Set `LEXINTEL_METADATA_MODEL=0` to skip the
+model stage, or `LEXINTEL_METADATA_TIMEOUT` (seconds, default 240) to change its
+time limit. Expect roughly 30 to 90 seconds of model time per document.
+
+In the **Documents** tab, a **Details** view shows the fields with links to their
+source passages. You can correct a value or the document type there. A type change
+rebuilds the document's sections and re-indexes it. **Re-extract** runs the model
+again and keeps corrected fields. The document list can be filtered by type and
+party; the API also accepts `date_from` and `date_to`.
+
+For an existing database, re-apply `retrieval.sql` (see above) so that metadata
+edits do not trigger passage re-indexing. Then backfill documents parsed before this
+feature. This uses the stored pages, not a new parse:
+
+```bash
+docker compose exec worker python -m lexintel_ingest.metadata.backfill --dry-run
+docker compose exec worker python -m lexintel_ingest.metadata.backfill          # rules only
+docker compose exec worker python -m lexintel_ingest.metadata.backfill --model  # also call Codex
+```
+
+Measure classification and extraction against the labelled sets
+(see [metadata evaluation](docs/metadata-eval.md)):
+
+```bash
+cd apps/api
+PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split all
+PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split heldout --model http://127.0.0.1:8002
+```
+
