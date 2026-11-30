@@ -311,6 +311,24 @@ class ArtifactServiceTests(unittest.TestCase):
         self.assertEqual(merged["profile"]["metadata"]["property_address"]["value"], "Ahmedabad")
 
 
+class BackfillTests(unittest.TestCase):
+    def test_refresh_keeps_user_type_and_fields_and_reports_unchanged_chunks(self):
+        from lexintel_ingest.metadata.backfill import refresh
+
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "lease.txt"
+            source.write_text(LEASE)
+            artifact = parse_document(source, "txt", Path(folder) / "out")
+        fresh, changed = refresh(artifact)
+        self.assertFalse(changed)
+        self.assertEqual(fresh["profile"]["metadata"]["rent"]["value"]["amount"], 25000)
+        corrected, _ = apply_corrections(artifact, document_type="correspondence", fields=None)
+        corrected, _ = apply_corrections(corrected, fields={"subject": "Flat 4"})
+        fresh, changed = refresh(corrected)
+        self.assertEqual(fresh["profile"]["type"], "correspondence")
+        self.assertEqual(fresh["profile"]["metadata"]["subject"]["value"], "Flat 4")
+
+
 class LocatorTests(unittest.TestCase):
     def test_quotes_match_across_line_breaks_and_quote_styles(self):
         pages = [page("The Licensee shall pay\nthe “deposit” of Rs. 5,000 with-\nin seven days.")]
