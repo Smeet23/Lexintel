@@ -331,6 +331,19 @@ class BackfillTests(unittest.TestCase):
         self.assertEqual(fresh["profile"]["metadata"]["subject"]["value"], "Flat 4")
 
 
+class PassageTests(unittest.TestCase):
+    def test_long_single_page_keeps_opening_and_closing(self):
+        from lexintel_ingest.metadata.extractor import CONTEXT_CHARACTERS, _passages
+
+        body = "\n\n".join(f"Clause {n}. " + "The parties agree. " * 60 for n in range(200))
+        text = "LEASE AGREEMENT\n\n" + body + "\n\nSigned on 5 March 2024 by the Lessor."
+        passages = _passages([page(text)], resolve_fields("agreement"))
+        joined = "".join(text for _, _, text in passages)
+        self.assertIn("LEASE AGREEMENT", joined)
+        self.assertIn("Signed on 5 March 2024", joined)
+        self.assertLessEqual(len(joined), CONTEXT_CHARACTERS)
+
+
 class LocatorTests(unittest.TestCase):
     def test_quotes_match_across_line_breaks_and_quote_styles(self):
         pages = [page("The Licensee shall pay\nthe “deposit” of Rs. 5,000 with-\nin seven days.")]

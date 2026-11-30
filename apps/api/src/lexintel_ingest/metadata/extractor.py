@@ -78,11 +78,10 @@ def _passages(pages, fields, budget=CONTEXT_CHARACTERS):
     chosen = [i for i, (number, _) in enumerate(pieces) if number <= 2 or number in last_pages]
     used = sum(len(pieces[i][1]) for i in chosen)
     if used > budget:
-        # Long opening pages: keep the beginning and the end of the document.
-        head = [i for i in chosen if pieces[i][0] <= 2]
-        tail = [i for i in chosen if pieces[i][0] > 2]
+        # Long pages (or one long text file): keep the beginning and the end of the document.
+        head, tail = chosen[:8], [i for i in chosen[-6:] if i not in chosen[:8]]
         chosen, used = [], 0
-        for i in head[:8] + tail[-6:]:
+        for i in head + tail:
             if used + len(pieces[i][1]) <= budget:
                 chosen.append(i)
                 used += len(pieces[i][1])
