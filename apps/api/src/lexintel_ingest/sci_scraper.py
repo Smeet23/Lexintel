@@ -12,6 +12,11 @@ because the viewer endpoint does not reliably return a document.
 The search form is protected by a CAPTCHA that the site's own JavaScript bypasses when
 ``sci_auto_submit=1`` is sent, so the scraper sends the same flag. The form nonce and
 signature are read from the page markup, which is server rendered.
+
+Downloaded PDFs are written to ``--out`` on local disk. When Cloudflare R2 credentials are
+present in the environment (see :mod:`lexintel_ingest.storage`), each PDF is also uploaded
+to the bucket under ``R2_PREFIX`` and the manifest is uploaded next to it. An object that
+already exists in R2 is not downloaded again. Pass ``--no-r2`` to keep a run local-only.
 """
 
 from __future__ import annotations
@@ -26,8 +31,11 @@ from pathlib import Path
 import re
 import time
 from typing import Iterator, Sequence
+from urllib.parse import urlsplit
 
 import httpx
+
+from .storage import R2Config, R2Storage, StorageError, describe, load_storage, object_key
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +95,9 @@ class ScrapeStats:
     downloaded: int = 0
     skipped: int = 0
     failed: int = 0
+    uploaded: int = 0
+    upload_skipped: int = 0
+    upload_failed: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -270,13 +281,24 @@ def _judgment_date(links: Sequence[tuple[str, str]]) -> date | None:
 
 
 def _is_pdf_link(link: str) -> bool:
-    return link.lower().endswith(".pdf") and PDF_HOST in link and "/pdfdate/" not in link
+    try:
+        url = urlsplit(link)
+        return (
+            url.scheme == "https"
+            and url.hostname == PDF_HOST
+            and url.path.lower().endswith(".pdf")
+            and "/pdfdate/" not in url.path
+        )
+    except ValueError:
+        return False
 
 
 def split_window(start: date, end: date, max_days: int = MAX_WINDOW_DAYS) -> Iterator[tuple[date, date]]:
     """Yield inclusive ``(from, to)`` windows of at most ``max_days`` days."""
     if end < start:
         raise ValueError("end date must not be before start date")
+    if max_days < 1:
+        raise ValueError("max_days must be positive")
     cursor = start
     while cursor <= end:
         window_end = min(cursor + timedelta(days=max_days - 1), end)
@@ -297,6 +319,7 @@ class JudgmentScraper:
         retries: int = 4,
         timeout: float = 60.0,
         politeness_delay: float = 1.0,
+        storage: R2Storage | None = None,
     ) -> None:
         self._client = client or httpx.Client(
             timeout=timeout,
@@ -306,6 +329,7 @@ class JudgmentScraper:
         self._retries = retries
         self._politeness_delay = politeness_delay
         self._form_fields: dict[str, str] | None = None
+        self.storage = storage
 
     def close(self) -> None:
         if self._client is not None:
@@ -327,7 +351,9 @@ class JudgmentScraper:
                 last_error = error
                 logger.warning("GET %s failed (%s), attempt %s", url, error, attempt + 1)
             else:
-                if response.status_code < 500:
+                if response.status_code < 500 and response.status_code != 429:
+                    if response.status_code >= 400:
+                        raise ScrapeError(f"GET {url} returned HTTP {response.status_code}")
                     return response
                 last_error = ScrapeError(f"GET {url} returned {response.status_code}")
                 logger.warning("GET %s returned %s, attempt %s", url, response.status_code, attempt + 1)
@@ -348,6 +374,8 @@ class JudgmentScraper:
 
     def search(self, from_date: date, to_date: date) -> list[Judgment]:
         """Search judgments delivered between two dates (at most 31 days inclusive)."""
+        if to_date < from_date:
+            raise ValueError("end date must not be before start date")
         if (to_date - from_date).days >= MAX_WINDOW_DAYS:
             raise ValueError(f"search window must be shorter than {MAX_WINDOW_DAYS} days")
         payload = self._form()
@@ -369,7 +397,9 @@ class JudgmentScraper:
                 last_error = error
                 logger.warning("Search failed (%s), attempt %s", error, attempt + 1)
             else:
-                if response.status_code < 500:
+                if response.status_code < 500 and response.status_code != 429:
+                    if response.status_code >= 400:
+                        raise ScrapeError(f"Search returned HTTP {response.status_code}")
                     return self._parse_response(response)
                 last_error = ScrapeError(f"Search returned HTTP {response.status_code}")
                 logger.warning("Search returned %s, attempt %s", response.status_code, attempt + 1)
@@ -382,11 +412,17 @@ class JudgmentScraper:
             body = response.json()
         except ValueError as error:
             raise ScrapeError(f"Search returned invalid JSON: {error}") from error
+        if not isinstance(body, dict):
+            raise ScrapeError("Search returned an invalid response object")
         if not body.get("success"):
             message = body.get("data") or body.get("message") or "Unknown error"
             raise ScrapeError(f"Search failed: {message}")
         data = body.get("data") or {}
+        if not isinstance(data, dict):
+            raise ScrapeError("Search returned invalid result data")
         html = data.get("resultsHtml") or ""
+        if not isinstance(html, str):
+            raise ScrapeError("Search returned invalid result HTML")
         return parse_results(html)
 
     def iter_judgments(
@@ -409,13 +445,24 @@ class JudgmentScraper:
             time.sleep(self._politeness_delay)
 
     def download(self, judgment: Judgment, directory: Path, stats: ScrapeStats | None = None) -> Path | None:
-        """Download the judgment PDF, returning its path or ``None`` when it already exists."""
+        """Download the judgment PDF, returning its local path, or ``None`` when nothing was written.
+
+        The file is written to ``directory`` on disk and, when R2 storage is configured,
+        uploaded under the court's filename. When the object already exists in R2 but not on
+        disk, the download is skipped and ``None`` is returned so R2 acts as the durable
+        copy without re-fetching from the court. A file already on disk is uploaded to R2
+        if the bucket is missing it.
+        """
         directory.mkdir(parents=True, exist_ok=True)
         target = _target_path(judgment, directory)
         if target.exists() and target.stat().st_size > 0:
             if stats is not None:
                 stats.skipped += 1
+            if self.storage is not None:
+                self._upload_if_missing(target.read_bytes(), target.name, stats)
             return target
+        if self.storage is not None and self._object_exists(target.name, stats):
+            return None
         url = judgment.pdf_urls[0]
         try:
             response = self._get(url)
@@ -437,7 +484,59 @@ class JudgmentScraper:
         partial.replace(target)
         if stats is not None:
             stats.downloaded += 1
+        if self.storage is not None:
+            self._upload_if_missing(response.content, target.name, stats)
         return target
+
+    def _object_exists(self, filename: str, stats: ScrapeStats | None) -> bool:
+        """Return whether ``filename`` is already stored in R2."""
+        assert self.storage is not None
+        key = object_key(filename, self.storage.config.prefix)
+        try:
+            if not self.storage.exists(key):
+                return False
+        except StorageError as error:
+            self._record_upload_error(key, error, stats)
+            return False
+        if stats is not None:
+            stats.upload_skipped += 1
+        logger.debug("Skipping %s: already in R2", key)
+        return True
+
+    def _upload_if_missing(self, data: bytes, filename: str, stats: ScrapeStats | None) -> None:
+        """Upload ``data`` to R2 unless an object with that key already exists."""
+        assert self.storage is not None
+        key = object_key(filename, self.storage.config.prefix)
+        try:
+            if self.storage.exists(key):
+                if stats is not None:
+                    stats.upload_skipped += 1
+                return
+            self.storage.upload(key, data)
+        except StorageError as error:
+            self._record_upload_error(key, error, stats)
+            return
+        if stats is not None:
+            stats.uploaded += 1
+        logger.debug("Uploaded %s", key)
+
+    def _record_upload_error(self, key: str, error: Exception, stats: ScrapeStats | None) -> None:
+        if stats is not None:
+            stats.upload_failed += 1
+            stats.errors.append(f"{key}: {error}")
+        logger.error("R2 upload failed for %s: %s", key, error)
+
+    def _upload_manifest(self, manifest: Path, stats: ScrapeStats) -> None:
+        """Upload the written manifest JSON next to the PDFs in R2."""
+        assert self.storage is not None
+        key = object_key(manifest.name, self.storage.config.prefix)
+        try:
+            self.storage.upload(key, manifest.read_bytes(), content_type="application/json")
+        except StorageError as error:
+            self._record_upload_error(key, error, stats)
+            return
+        stats.uploaded += 1
+        logger.info("Uploaded manifest to %s", key)
 
     def scrape(
         self,
@@ -468,20 +567,83 @@ class JudgmentScraper:
                         "from_date": start.isoformat(),
                         "to_date": end.isoformat(),
                         "scraped_at": datetime.now(timezone.utc).isoformat(),
-                        "judgments": [judgment.to_dict() for judgment in judgments],
+                        "storage": self._manifest_storage_description(),
+                        "judgments": [self._manifest_entry(judgment) for judgment in judgments],
                     },
                     ensure_ascii=False,
                     indent=2,
                 ),
                 encoding="utf-8",
             )
+            if self.storage is not None:
+                self._upload_manifest(manifest, stats)
         return judgments, stats
+
+    def _manifest_entry(self, judgment: Judgment) -> dict:
+        """Serialize a judgment, adding its R2 location when storage is configured."""
+        entry = judgment.to_dict()
+        if self.storage is None:
+            return entry
+        key = object_key(_target_name(judgment), self.storage.config.prefix)
+        entry["r2_key"] = key
+        entry["r2_url"] = self.storage.public_url(key)
+        return entry
+
+    def _manifest_storage_description(self) -> dict:
+        """Describe where this run's PDFs live so the manifest is self-explanatory."""
+        if self.storage is None:
+            return {"kind": "local"}
+        config = self.storage.config
+        return {
+            "kind": "r2",
+            "bucket": config.bucket,
+            "prefix": config.prefix,
+            "endpoint": config.resolved_endpoint,
+        }
+
+    def sync_directory(self, directory: Path, stats: ScrapeStats | None = None, dry_run: bool = False) -> int:
+        """Upload every PDF already on disk in ``directory`` to R2, skipping objects that exist.
+
+        Returns the number of objects uploaded. Requires R2 storage; raises
+        ``StorageError`` when the scraper was built without it so a sync is never a
+        silent no-op.
+        """
+        if self.storage is None:
+            raise StorageError("R2 is not configured; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET")
+        stats = stats if stats is not None else ScrapeStats()
+        uploaded = 0
+        for path in sorted(directory.glob("*.pdf")):
+            key = object_key(path.name, self.storage.config.prefix)
+            if path.stat().st_size == 0:
+                stats.skipped += 1
+                continue
+            try:
+                if self.storage.exists(key):
+                    stats.upload_skipped += 1
+                    continue
+                if dry_run:
+                    stats.uploaded += 1
+                    uploaded += 1
+                    logger.info("[dry-run] would upload %s", key)
+                    continue
+                self.storage.upload(key, path.read_bytes())
+            except StorageError as error:
+                self._record_upload_error(key, error, stats)
+                continue
+            stats.uploaded += 1
+            uploaded += 1
+            logger.info("Uploaded %s", key)
+        return uploaded
+
+
+def _target_name(judgment: Judgment) -> str:
+    """Return the on-disk and R2 object name, taken from the court's PDF filename."""
+    filename = urlsplit(judgment.pdf_urls[0]).path.rsplit("/", 1)[-1]
+    return re.sub(r"[^A-Za-z0-9._-]", "_", filename)
 
 
 def _target_path(judgment: Judgment, directory: Path) -> Path:
-    filename = judgment.pdf_urls[0].rsplit("/", 1)[-1]
-    safe = re.sub(r"[^A-Za-z0-9._-]", "_", filename)
-    return directory / safe
+    return directory / _target_name(judgment)
 
 
 def _parse_period(value: str) -> date:
@@ -494,19 +656,48 @@ def _parse_period(value: str) -> date:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the scraper from the command line."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--from", dest="from_date", required=True, type=_parse_period, help="Start date (DD-MM-YYYY)")
-    parser.add_argument("--to", dest="to_date", required=True, type=_parse_period, help="End date (DD-MM-YYYY)")
+    parser.add_argument("--from", dest="from_date", type=_parse_period, help="Start date (DD-MM-YYYY)")
+    parser.add_argument("--to", dest="to_date", type=_parse_period, help="End date (DD-MM-YYYY)")
     parser.add_argument("--out", type=Path, default=Path("judgments"), help="Directory for downloaded PDFs")
     parser.add_argument("--manifest", type=Path, help="Write judgment metadata to this JSON file")
     parser.add_argument("--no-pdf", action="store_true", help="Only collect metadata, do not download PDFs")
     parser.add_argument("--delay", type=float, default=1.0, help="Seconds to wait between search windows")
+    parser.add_argument(
+        "--no-r2",
+        action="store_true",
+        help="Keep PDFs on local disk even when R2 credentials are configured",
+    )
+    parser.add_argument(
+        "--sync",
+        type=Path,
+        metavar="DIR",
+        help="Upload the PDFs already on disk in DIR to R2 instead of scraping; needs R2 credentials",
+    )
+    parser.add_argument("--dry-run", action="store_true", help="With --sync, report what would be uploaded without writing")
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
     args = parser.parse_args(argv)
+    if args.delay < 0:
+        parser.error("--delay must be non-negative")
+    if args.dry_run and args.sync is None:
+        parser.error("--dry-run requires --sync")
 
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
 
+    if args.sync is not None:
+        return _run_sync(args, parser)
+
+    if args.from_date is None or args.to_date is None:
+        parser.error("--from and --to are required unless --sync is used")
+
     try:
-        with JudgmentScraper(politeness_delay=args.delay) as scraper:
+        storage = None if args.no_r2 else load_storage()
+    except StorageError as error:
+        parser.exit(1, f"{error}\n")
+    if storage is not None:
+        logger.info("Storing PDFs on R2 at %s", describe(storage.config))
+
+    try:
+        with JudgmentScraper(politeness_delay=args.delay, storage=storage) as scraper:
             judgments, stats = scraper.scrape(
                 args.from_date,
                 args.to_date,
@@ -518,16 +709,49 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.exit(1, f"{error}\n")
 
     logger.info(
-        "Finished: %s windows, %s judgments, %s downloaded, %s skipped, %s failed",
+        "Finished: %s windows, %s judgments, %s downloaded, %s skipped, %s failed, %s uploaded, %s already in R2, %s upload failures",
         stats.windows,
         len(judgments),
         stats.downloaded,
         stats.skipped,
         stats.failed,
+        stats.uploaded,
+        stats.upload_skipped,
+        stats.upload_failed,
     )
     for message in stats.errors:
         logger.error("%s", message)
-    return 1 if stats.errors and not judgments else 0
+    return 1 if stats.errors else 0
+
+
+def _run_sync(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    """Upload a local directory of PDFs to R2 without contacting the court."""
+    if args.no_r2:
+        parser.error("--no-r2 cannot be combined with --sync")
+    if not args.sync.is_dir():
+        parser.error(f"--sync directory does not exist: {args.sync}")
+    try:
+        storage = load_storage()
+    except StorageError as error:
+        parser.exit(1, f"{error}\n")
+    if storage is None:
+        parser.exit(1, "R2 is not configured; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET\n")
+    logger.info("Syncing %s to R2 at %s%s", args.sync, describe(storage.config), " (dry run)" if args.dry_run else "")
+
+    stats = ScrapeStats()
+    with JudgmentScraper(storage=storage) as scraper:
+        uploaded = scraper.sync_directory(args.sync, stats, dry_run=args.dry_run)
+
+    logger.info(
+        "Finished: %s uploaded, %s already in R2, %s skipped, %s upload failures",
+        uploaded,
+        stats.upload_skipped,
+        stats.skipped,
+        stats.upload_failed,
+    )
+    for message in stats.errors:
+        logger.error("%s", message)
+    return 1 if stats.upload_failed else 0
 
 
 if __name__ == "__main__":

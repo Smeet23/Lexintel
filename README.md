@@ -29,7 +29,8 @@ pnpm install
 | `pnpm lint` / `pnpm check-types` | Lint and type-check the frontend                                                       |
 | `pnpm test`                      | Backend fast test suite through `uv`                                                   |
 | `pnpm cli -- <file.pdf>`         | Run the local PDF inspector                                                            |
-| `pnpm scrape --from 01-01-2024 --to 31-01-2024 --out judgments` | Download Supreme Court of India judgments by date |
+| `pnpm scrape --from 01-01-2024 --to 31-01-2024 --out judgments` | Download Supreme Court of India judgments by date, mirrored to R2 when configured |
+| `pnpm scrape --sync judgments`                             | Upload already-downloaded PDFs to R2 without re-scraping                           |
 
 The backend keeps its own Python toolchain (`uv`, `pyproject.toml`, `uv.lock`) inside `apps/api`. Its `package.json` only wraps the common `uv` commands so Turborepo can schedule them.
 
@@ -78,6 +79,41 @@ pnpm scrape --from 01-01-2024 --to 31-01-2024 --no-pdf
 PDFs are written to `--out` named after the court's own filename, and re-running skips files already on disk. The script runs from `apps/api`, so a relative `--out` or `--manifest` resolves there: `--out judgments` writes to `apps/api/judgments/`, which git ignores. `--manifest` records the diary number, case number, parties, advocates, bench, judgment date, and source URL for every judgment as JSON.
 
 The service allows at most 31 days per search, so longer periods are split into consecutive windows. The form nonce is read from the page markup, and the CAPTCHA is bypassed with the same `sci_auto_submit` flag the site's own JavaScript sends. `robots.txt` allows the `/wp-admin/admin-ajax.php` endpoint the service uses. Only direct PDF links are followed; the HTML viewer links in the results return a database error instead of a document.
+
+### Store scraped PDFs on Cloudflare R2
+
+When R2 credentials are in the environment, every downloaded PDF is also uploaded to the bucket and the manifest is uploaded next to it. Objects are keyed as `{R2_PREFIX}/{filename}` using the court's own filename, so a file downloaded by a scrape and one uploaded later with `--sync` land on the same key. A PDF that already exists in R2 is not downloaded again. Without credentials the scraper stays local-only, exactly as before.
+
+| Variable                | Required | Purpose                                                                         |
+| ----------------------- | -------- | ------------------------------------------------------------------------------- |
+| `R2_ACCOUNT_ID`         | Yes      | Cloudflare account ID; builds the `<account>.r2.cloudflarestorage.com` endpoint |
+| `R2_ACCESS_KEY_ID`      | Yes      | R2 access key ID from an S3-compatible API token                                |
+| `R2_SECRET_ACCESS_KEY`  | Yes      | R2 secret access key                                                            |
+| `R2_BUCKET`             | Yes      | Bucket name                                                                     |
+| `R2_PREFIX`             | No       | Key prefix, for example `judgments/sci`. Slashes are normalised                 |
+| `R2_ENDPOINT_URL`       | No       | Overrides the endpoint, for a local S3 emulator such as MinIO                   |
+| `R2_PUBLIC_BASE_URL`    | No       | When set, each manifest entry gets an `r2_url` for its PDF                      |
+
+The four required variables must be set together. A partially configured environment stops the run with a message naming the missing variable instead of silently writing to disk. Put them in an ignored `.env` (see `.env.example`) or export them in the shell.
+
+```bash
+# Scrape and mirror to R2
+R2_ACCOUNT_ID=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… R2_BUCKET=lexintel-judgments R2_PREFIX=judgments \
+  pnpm scrape --from 01-01-2024 --to 31-03-2024 --out judgments --manifest judgments/index.json
+
+# Upload PDFs already on disk (for example a directory scraped before R2 was configured) without re-scraping
+pnpm scrape --sync judgments
+
+# Report what --sync would upload without writing anything
+pnpm scrape --sync judgments --dry-run
+
+# Keep a run local even when R2 is configured
+pnpm scrape --from 01-01-2024 --to 31-01-2024 --no-r2
+```
+
+`--sync` uploads every `*.pdf` directly inside the directory, skips empty files and objects already in the bucket, and never contacts the court. It needs R2 credentials and exits non-zero when any upload fails. Scrape runs count uploads separately (`uploaded`, `already in R2`, `upload failures`) from downloads, and an R2 failure never discards the local copy. The manifest's `storage` block records whether the run targeted `local` or `r2`, with the bucket, prefix, and endpoint.
+
+Scrape runs also exit non-zero if any search window, PDF download, or R2 upload fails, including partial failures. Re-run the same date range to retry missing objects. HTTP 429 and server errors are retried with exponential backoff. `--dry-run` requires `--sync`; it cannot be used for a scrape. Use a dated manifest name for each batch to keep separate runs from replacing the same R2 manifest.
 
 ## Embedding cost
 
