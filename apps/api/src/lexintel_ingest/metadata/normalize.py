@@ -139,6 +139,12 @@ def detect_language(text):
     return "en" if latin / len(letters) > .6 else None
 
 
+def has_number(identifier):
+    """Whether a case or document number is actually filled in (not 'No. ____ of 2024')."""
+    stripped = re.sub(r"(?:\bof\b|/)\s*(?:19|20)\d\d\b|\b(?:19|20)\d\d\s*:", "", identifier or "", flags=re.I)
+    return bool(re.search(r"\d", stripped))
+
+
 def normalize_value(value_type, raw, *, day_first=None):
     """Typed value for a raw string, or None if it cannot be normalized."""
     raw = (raw or "").strip()

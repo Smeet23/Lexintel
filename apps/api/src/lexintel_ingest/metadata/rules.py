@@ -7,7 +7,7 @@ of text it was read from.
 import re
 
 from ..structure import _field, _lines, _span
-from .normalize import DATE_PATTERN, detect_language, jurisdiction_from, normalize_value, parse_date, parse_money
+from .normalize import DATE_PATTERN, detect_language, has_number, jurisdiction_from, normalize_value, parse_date, parse_money
 from .registry import primary_date
 
 DATE = DATE_PATTERN
@@ -31,6 +31,8 @@ CASE_LINE = re.compile(
     r"(?:\s+(?:of|OF)\s+\d{4}|/\d{4})?)\s*$",
     re.M,
 )
+ADDRESS = re.compile(r"\b\d{3}\s?\d{3}\b|\b(?:road|marg|nagar|street|lane|colony|society|floor|flat|sector|plot|"
+                     r"r/o|residing|resident|aged|district|taluka|tal\.|dist\.|pin)\b|^(?:through|represented by)\b", re.I)
 US_DOCKET = re.compile(r"^\s*(?P<value>No\.\s+\d{1,2}-\d{1,6}|Case No\.?\s*[\w:.-]+)\s*$", re.M)
 STATUTE = re.compile(
     r"\b(?:(?:Section|Sections|Sec\.|S\.|u/s\.?|Article|Articles|Order|Rule|Rules)\s+[\dA-Z()]+[A-Z]?"
@@ -96,8 +98,8 @@ def _clean_name(raw):
 def _court_fields(fields, pages, day_first):
     first = _opening(pages)
     _set(fields, "court", _first(first, COURT_LINE.pattern, lambda raw: re.sub(r"\s+", " ", raw).strip(" ,.")))
-    numbers = _all(first, CASE_LINE.pattern, flags=re.I | re.M, limit=8,
-                   key=lambda value: re.sub(r"\W", "", value).casefold())
+    numbers = _all(first, CASE_LINE.pattern, lambda raw: (value := re.sub(r"\s+", " ", raw).strip(" ,;:.")) if has_number(raw) else None,
+                   flags=re.I | re.M, limit=8, key=lambda value: re.sub(r"\W", "", value).casefold())
     if numbers is None:
         numbers = _all(first, US_DOCKET.pattern, flags=re.M, limit=4)
     # Replace the legacy capture, which also accepts captions whose number is left blank.
@@ -120,6 +122,8 @@ def _court_parties(pages):
             limit = title.start()
         for match in pattern.finditer(page.text, 0, limit):
             name = re.sub(r"\s+", " ", match["name"]).strip(" ,.:;…")
+            if ADDRESS.search(name):
+                continue
             letters = [c for c in name if c.isalpha()]
             leader = bool(re.search(r"[.…_]", match["sep"]))
             if not letters or (sum(c.isupper() for c in letters) / len(letters) < .6 and not leader):
@@ -214,7 +218,7 @@ def _relief(pages):
             text = page.text[start:stop_at].strip()
             if len(text) < 8:
                 continue
-            first_sentence = re.split(r"(?<=[;.])\s", text, maxsplit=1)[0][:240].strip()
+            first_sentence = re.split(r"(?<!\bRs)(?<!\bNo)(?<!\bDr)(?<!\bMr)(?<!\bSmt)(?<![A-Z])(?<=[;.])\s(?=[A-Z(])|;\s", text, maxsplit=1)[0][:240].strip()
             items.append(re.sub(r"\s+", " ", first_sentence).strip(" ;"))
             local = page.text.find(first_sentence[:40], start)
             sources.append(_span(page, local, local + min(len(first_sentence), stop_at - local)))
@@ -339,7 +343,7 @@ def extract_rule_fields(profile, pages):
         _set(fields, "commencement_date", _first(pages[:4], rf"\b(?:shall )?come into force on\s+(?:the\s+)?(?P<value>{DATE})", to_date))
         _set(fields, "territorial_extent", _first(pages[:4], r"\b(?:It|They|These rules) extends? to\s+(?P<value>[^.\n]{3,80})"))
     if kind == "notification":
-        _set(fields, "notification_number", _first(_opening(pages), r"^\s*(?:NOTIFICATION\s+|CIRCULAR\s+|RESOLUTION\s+)?No\.?\s*[:.\-]?\s*(?P<value>(?!.*\bAct\b)[A-Z0-9][\w./()\-: ]{3,90}?)\s*$"))
+        _set(fields, "notification_number", _first(_opening(pages), r"^\s*(?:NOTIFICATION\s+|CIRCULAR\s+|RESOLUTION\s+)?No(?:\.|\s*:|\s+(?=[A-Z0-9]))\s*[:.\-]?\s*(?P<value>(?!.*\bAct\b)[A-Z0-9][\w./()\-: ]{3,90}?)\s*$"))
         _set(fields, "department", _first(_opening(pages), r"^\s*(?P<value>[A-Z][A-Za-z &,]{2,70}?\s(?:Department|DEPARTMENT)|(?:Ministry|MINISTRY) of [A-Za-z ,&]{3,60})\s*[.,]?\s*$"))
         dated = rf"^\s*(?:Dated?|Date)\s*[:.,\-]?\s*(?:the\s+)?(?P<value>{DATE})|\b(?:Sachivalaya|Gandhinagar|New Delhi)\s*,?\s*(?:dated\s+)?(?:the\s+)?(?P<value2>{DATE})"
         hit = _first(_opening(pages), dated.replace("(?P<value2>", "(?:"), to_date) or _first(

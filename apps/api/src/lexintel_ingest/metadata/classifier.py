@@ -59,7 +59,7 @@ SIGNALS = (
     _s("pleading", r"^WRITTEN STATEMENT\b", 4, "title", "written_statement"),
     _s("pleading", r"^(?:MEMO(?:RANDUM)? OF (?:CIVIL |CRIMINAL |FIRST |SECOND )?APPEAL|APPEAL (?:UNDER|AGAINST)\b|SPECIAL LEAVE PETITION(?!\s*\(?[A-Z/. ]*\)?\s*NO))", 4, "title", "appeal"),
     _s("pleading", r"^(?:INTERLOCUTORY |MISC(?:ELLANEOUS|\.)? |CIVIL |CRIMINAL )?APPLICATION\s+(?:UNDER|FOR|SEEKING|ON BEHALF)\b", 4, "title", "application"),
-    _s("pleading", r"^PETITION(?:$|\s+(?:FOR|TO|UNDER)\b)", 4, "title"),
+    _s("pleading", r"^(?:[A-Z]+\s+){0,3}(?:PETITION|APPLICATION)\s+(?:FILED\s+)?(?:FOR|TO|UNDER|U/S|SEEKING)\b|^PETITION$", 4, "title"),
     _s("pleading", r"^ANSWER(?:$|\s+(?:AND|TO)\b)", 4, "title", "written_statement"),
     _s("pleading", r"\bMOST RESPECTFULLY SHOWETH\b|\bTHE HUMBLE (?:PETITION|APPLICATION|APPEAL) OF\b", 4, "body"),
     _s("pleading", r"\b(?:it is|petitioner|applicant|appellant|plaintiff|complainant)s?\b[^.\n]{0,40}\b(?:therefore\s+)?(?:most\s+)?(?:humbly|respectfully)\s+prayed?\b", 3, "body"),
@@ -75,8 +75,9 @@ SIGNALS = (
     _s("affidavit", r"^\s*DEPONENT\s*$", 2, "body"),
     _s("affidavit", r"\bthe deponent\b|\bI,\s+[A-Z][^,\n]{2,60},\s+(?:aged|son of|daughter of|wife of|s/o|d/o|w/o)\b", 1, "opening"),
     # Contracts
-    _s("agreement", r"\b(?:AGREEMENT|CONTRACT)$|^(?:LEASE|LICEN[CS]E) DEED\b|\bLEAVE AND LICEN[CS]E\b|^MEMORANDUM OF UNDERSTANDING\b|^DEED OF (?:LEASE|SALE|GIFT|MORTGAGE|PARTNERSHIP)\b", 4, "title"),
-    _s("agreement", r"^(?:LETTER OF APPOINTMENT|APPOINTMENT LETTER|OFFER (?:CUM APPOINTMENT )?LETTER|EMPLOYMENT (?:LETTER|OFFER))\b", 4, "title", "employment"),
+    _s("agreement", r"^(?:THE\s+)?(?:[A-Z][\w&,\-]*\s+){0,6}(?:AGREEMENT|CONTRACT)$|^(?:LEASE|LICEN[CS]E) DEED\b|^LEAVE AND LICEN[CS]E(?:\s+AGREEMENT)?$|^MEMORANDUM OF UNDERSTANDING\b|^DEED OF (?:LEASE|SALE|GIFT|MORTGAGE|PARTNERSHIP)\b", 4, "title"),
+    _s("agreement", r"^(?:LETTER OF APPOINTMENT|APPOINTMENT LETTER|APPOINTMENT ORDER|OFFER (?:CUM APPOINTMENT )?LETTER|OFFER OF (?:EMPLOYMENT|APPOINTMENT)|EMPLOYMENT (?:LETTER|OFFER))\b", 5, "title", "employment"),
+    _s("agreement", r"^(?:Sub|Subject|Re)\s*[:.\-].*\b(?:offer of (?:employment|appointment)|letter of appointment|appointment as)\b", 5, "opening", "employment"),
     _s("agreement", r"\bTHIS\s+(?:[A-Z][A-Za-z\- ]{0,40}\s+)?(?:AGREEMENT|CONTRACT|DEED|LEASE)\b[^.\n]{0,40}\b(?:is|was)?\s*(?:made|entered|executed)\b", 3, "top"),
     _s("agreement", r"\bBY AND BETWEEN\b|\bentered into (?:by and )?between\b", 2, "top"),
     _s("agreement", r"\bIN WITNESS WHEREOF\b", 2, "body"),
@@ -109,7 +110,8 @@ SIGNALS = (
     _s("notification", r"\bhereby (?:notif(?:y|ies)|appoints?|directs?|specif(?:y|ies)|rescinds?|supersedes?)\b", 1, "body"),
     # Correspondence
     _s("legal_notice", r"^(?:LEGAL\s+NOTICE|DEMAND\s+NOTICE|STATUTORY\s+NOTICE|NOTICE\s+UNDER\s+SECTION|NOTICE\s+U/S|REPLY\s+TO\s+(?:THE\s+)?(?:LEGAL\s+)?NOTICE|(?:LEGAL\s+)?NOTICE\s+OF\s+DEMAND)\b", 6, "title"),
-    _s("legal_notice", r"\b(?:under|upon|on)\s+(?:the\s+)?(?:instructions?|authority)\s+(?:from|of)\b[^.\n]{0,40}\bmy client\b|\bmy client\b[^.\n]{0,80}\b(?:instructed|states?)\b", 3, "body"),
+    _s("legal_notice", r"\b(?:under|upon|on)\s+(?:the\s+)?(?:instructions?|authority)\s+(?:from|of)\b[^.\n]{0,40}\bmy clients?\b|\bmy clients?\b[^.\n]{0,80}\b(?:instructed|states?|denies|submits)\b", 4, "body"),
+    _s("legal_notice", r"^(?:Sub|Subject|Re)\s*[:.\-].*\b(?:legal notice|your (?:legal )?notice|notice dated|demand notice|reply to)\b", 4, "opening"),
     _s("legal_notice", r"\byou are hereby (?:called upon|requested|directed)\b", 3, "body"),
     _s("legal_notice", r"\b(?:REGD\.?|REGISTERED)\s+(?:POST|A\.?D\.?)|\bSPEED POST\b", 1, "opening"),
     _s("correspondence", r"^(?:Subject|Sub|Re)\s*[:.-]", 2, "opening"),
@@ -117,6 +119,8 @@ SIGNALS = (
     _s("correspondence", r"^Dear\s+(?:Sir|Madam|Mr|Ms|Mrs|Dr|[A-Z][a-z]+)", 2, "opening"),
     _s("correspondence", r"^\s*(?:Yours\s+(?:faithfully|sincerely|truly)|Sincerely|Regards|Best regards)\b", 2, "body"),
     _s("correspondence", r"^Message-ID\s*:", 3, "opening"),
+    # Documents outside the taxonomy: a strong title here sends the document to the model.
+    _s("unknown", r"^MINUTES OF\b|^(?:TAX\s+)?INVOICE\b|^RECEIPT\b|^(?:BANK\s+)?STATEMENT OF ACCOUNTS?\b|^AGENDA\b", 6, "title"),
     # Transcripts
     _s("transcript", r"\bDEPOSITION\b|\bTRANSCRIPT OF (?:PROCEEDINGS|HEARING|TESTIMONY)\b|\bEVIDENCE OF\s+(?:P\.?W|D\.?W)\.?\s*\d", 5, "title"),
     _s("transcript", r"\bEXAMINATION[- ]IN[- ]CHIEF\b|\bCROSS[- ]EXAMINATION\b", 2, "body"),
@@ -230,7 +234,7 @@ def classify_rules(pages, blocks=()):
         for kind, (position, _, _) in first_title.items():
             if position == top_position:
                 scores[kind] += 2
-    scores.pop("unknown")
+    outside = scores.pop("unknown")
     for general, specific in SPECIALIZATIONS.items():
         general_title = first_title.get(general, (10**6,))[0]
         for kind in specific:
@@ -240,6 +244,8 @@ def classify_rules(pages, blocks=()):
     (best, top), (runner_up, second) = ranked[0], ranked[1]
     confident = top >= CONFIDENT_SCORE and top - second >= CONFIDENT_MARGIN
     kind = best if top >= MINIMUM_SCORE else "unknown"
+    if outside and first_title.get("unknown", (10**6,))[0] <= min((p for p, _, _ in first_title.values()), default=10**6):
+        kind, confident = "unknown", False
     subtype = _subtype(kind, subtype_votes[kind], first_title.get(kind), pages) if kind != "unknown" else None
     title = first_title.get(kind) or (min(first_title.values(), key=lambda item: item[0]) if first_title else None)
     return {

@@ -13,7 +13,7 @@ import httpx
 
 from ..structure import _field
 from . import stamp
-from .normalize import jurisdiction_from, normalize_value
+from .normalize import has_number, jurisdiction_from, normalize_value
 from .registry import REGISTRY, SUBTYPE_SCHEMAS, TYPES, resolve_fields
 from .rules import _india, derive_document_date
 from .verify import Locator
@@ -218,7 +218,7 @@ def _verified_items(field, items, locator, passages, day_first):
                 continue
         else:
             value = normalize_value(field.value_type, raw, day_first=day_first)
-        if value is None:
+        if value is None or (field.key == "case_number" and not has_number(str(value))):
             rejected += 1
             continue
         page, start, end = located
