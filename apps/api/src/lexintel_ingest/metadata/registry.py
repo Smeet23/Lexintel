@@ -1,198 +1,284 @@
-"""Versioned extraction contracts, independent of any extraction provider."""
-from dataclasses import dataclass
+"""Versioned extraction contracts: the document types LexIntel recognizes and the fields each one carries.
+
+The registry is the single source of truth. The classifier may only emit types listed in
+TYPES, the model prompt and output schema are generated from these definitions, and the
+API serves them to the frontend.
+"""
+from dataclasses import asdict, dataclass
 from enum import StrEnum
 from types import MappingProxyType
+
+SCHEMA_VERSION = 2
 
 
 class ValueType(StrEnum):
     TEXT = "text"
     DATE = "date"
-    ENTITY = "entity"
+    PARTY = "party"          # {"name", "role"}
+    PERSON = "person"        # a name
     IDENTIFIER = "identifier"
-    REFERENCE = "reference"
-    MONEY = "money"
-    EVENT = "event"
-    DURATION = "duration"
-    STATEMENT = "statement"
+    REFERENCE = "reference"  # a cited document, act, order or provision
+    MONEY = "money"          # {"amount", "currency"}
+    DURATION = "duration"    # {"value", "unit"}
+    LABEL = "label"          # one of Field.choices
+
+
+class Status(StrEnum):
+    FOUND = "found"
+    NOT_FOUND = "not_found"
+    AMBIGUOUS = "ambiguous"
+    CONFLICTING = "conflicting"
+    CONDITIONAL = "conditional"
+    UNREADABLE = "unreadable"
+    NOT_APPLICABLE = "not_applicable"
 
 
 @dataclass(frozen=True)
 class Field:
     key: str
+    label: str
     description: str
     value_type: ValueType = ValueType.TEXT
     multiple: bool = False
-    preferred_sections: tuple[str, ...] = ()
     exclusions: tuple[str, ...] = ()
-    evidence_required: bool = True
-    semantic: bool = False
+    choices: tuple[str, ...] = ()
+    group: str = "identity"
+
+    def as_dict(self):
+        return asdict(self)
 
 
 @dataclass(frozen=True)
 class Schema:
     key: str
+    label: str
     family: str
     fields: tuple[Field, ...]
     parent: str | None = None
-    version: int = 1
-
-
-def f(key, description, value_type=ValueType.TEXT, *, multiple=False, sections=(), exclusions=(), semantic=False):
-    return Field(key, description, value_type, multiple, sections, exclusions, True, semantic)
+    subtypes: tuple[str, ...] = ()
+    primary_date: str | None = None
 
 
 T = ValueType
-COMMON = Schema("common", "other", (
-    f("title", "Title of the primary document, not an incorporated document", sections=("header",)),
-    f("language", "Language of the document text"),
-    f("jurisdiction", "Jurisdiction of the primary document; not merely a referenced jurisdiction"),
-    f("document_identifiers", "Identifiers assigned to this document", T.IDENTIFIER, multiple=True),
-    f("parties", "Named parties and their roles in this document", T.ENTITY, multiple=True),
-    f("issuing_authority", "Authority responsible for issuing this document", T.ENTITY),
-    f("document_dates", "Dates with explicitly identified event roles", T.EVENT, multiple=True),
-    f("referenced_documents", "Other documents explicitly referenced", T.REFERENCE, multiple=True),
-    f("document_version", "Version or revision label explicitly stated"),
-))
-COURT = Schema("court_document", "court_filing", (
-    f("case_number", "Identifiers of the current proceedings", T.IDENTIFIER, multiple=True, sections=("caption",), exclusions=("cited cases",)),
-    f("court", "Court hearing or deciding the current proceedings", sections=("caption",)),
-    f("neutral_citation", "Neutral citation assigned to this document", T.IDENTIFIER, multiple=True, exclusions=("cited decisions",)),
-    f("counsel", "Advocates and represented parties", T.ENTITY, multiple=True),
-    f("statutory_references", "Statutes and provisions explicitly invoked", T.REFERENCE, multiple=True),
-), "common")
-JUDGMENT = Schema("judgment", "judicial_decision", (
-    f("case_title", "Caption of the current case", sections=("caption",)),
-    f("court_level", "Level of the deciding court"),
-    f("bench", "Named bench of the court"),
-    f("judges", "Judges deciding the current case", T.ENTITY, multiple=True, sections=("coram", "signature")),
-    f("judgment_author", "Author of the current judicial opinion", T.ENTITY),
-    f("decision_date", "Date the current court delivered this decision", T.DATE, sections=("preamble", "signature"), exclusions=("cited judgments", "hearing dates", "challenged orders")),
-    f("reserved_date", "Date the decision was reserved", T.DATE),
-    f("hearing_dates", "Dates of hearings in the current proceedings", T.DATE, multiple=True),
-    f("connected_cases", "Proceedings heard together", T.REFERENCE, multiple=True),
-    f("lower_court_decisions", "Decisions under review", T.REFERENCE, multiple=True),
-    f("cited_precedents", "Other judicial decisions cited", T.REFERENCE, multiple=True),
-    f("disposition", "Actual outcome of the current proceeding", T.STATEMENT, sections=("conclusion",), semantic=True),
-    f("directions", "Operative directions issued by the court", T.STATEMENT, multiple=True, semantic=True),
-    f("issues", "Issues addressed by the court", T.STATEMENT, multiple=True, semantic=True),
-    f("findings", "Findings made by the court, not party submissions", T.STATEMENT, multiple=True, semantic=True),
-    f("arguments", "Attributed party submissions", T.STATEMENT, multiple=True, semantic=True),
-    f("reasoning", "Reasons expressed by the deciding court", T.STATEMENT, multiple=True, semantic=True),
-), "court_document")
-AGREEMENT = Schema("agreement", "contract", (
-    f("agreement_date", "Date of the current agreement", T.DATE, sections=("recitals",)),
-    f("effective_date", "Date this agreement becomes effective, if explicit", T.DATE),
-    f("expiration_date", "Explicit expiration date, not a calculated date", T.DATE),
-    f("signature_dates", "Dates stated alongside signatures", T.DATE, multiple=True),
-    f("signatories", "People signing and their capacities", T.ENTITY, multiple=True),
-    f("governing_law", "Law expressly governing the agreement", sections=("governing_law",)),
-    f("forum", "Agreed dispute forum", sections=("dispute_resolution",)),
-    f("consideration", "Express monetary consideration", T.MONEY, multiple=True),
-    f("term", "Stated duration of the agreement", T.DURATION),
-    f("renewal", "Renewal conditions", T.STATEMENT, semantic=True),
-    f("termination", "Termination grounds and notice requirements", T.STATEMENT, multiple=True, semantic=True),
-    f("payment_schedule", "Payment amounts, timing and conditions", T.STATEMENT, multiple=True, semantic=True),
-    f("obligations", "Obligated party, action and stated conditions", T.STATEMENT, multiple=True, semantic=True),
-    f("dispute_resolution", "Agreed dispute process", T.STATEMENT, semantic=True),
-    f("confidentiality", "Express confidentiality terms", T.STATEMENT, multiple=True, semantic=True),
-    f("indemnity", "Express indemnities", T.STATEMENT, multiple=True, semantic=True),
-    f("liability", "Express liability terms", T.STATEMENT, multiple=True, semantic=True),
-    f("defined_terms", "Terms explicitly defined", multiple=True),
-), "common")
-FILING = Schema("pleading", "court_filing", (
-    f("filing_date", "Filing date of this document", T.DATE),
-    f("cause_of_action", "Cause of action asserted by the filing party", T.STATEMENT, semantic=True),
-    f("allegations", "Claims attributed to the filing party, not established findings", T.STATEMENT, multiple=True, semantic=True),
-    f("relief_requested", "Relief requested rather than granted", T.STATEMENT, multiple=True, semantic=True),
-    f("interim_relief_requested", "Interim relief requested", T.STATEMENT, multiple=True, semantic=True),
-    f("impugned_orders", "Orders challenged in the filing", T.REFERENCE, multiple=True),
-    f("annexures", "Explicit annexure references", T.REFERENCE, multiple=True),
-    f("patent_numbers", "Patent identifiers cited in the filing", T.IDENTIFIER, multiple=True),
-), "court_document")
-STATUTE = Schema("statute", "legislation", (
-    f("short_title", "Official short title"), f("long_title", "Official long title"),
-    f("instrument_number", "Number assigned to this instrument", T.IDENTIFIER),
-    f("instrument_year", "Year of this instrument"),
-    f("enactment_date", "Explicit enactment date", T.DATE),
-    f("assent_date", "Explicit assent date", T.DATE),
-    f("publication_date", "Explicit publication date", T.DATE),
-    f("commencement_date", "Explicit commencement date", T.DATE),
-    f("territorial_extent", "Express territorial extent"),
-    f("defined_terms", "Explicit statutory definitions", multiple=True),
-    f("amendments", "Instruments explicitly amended", T.REFERENCE, multiple=True),
-    f("repeals", "Instruments explicitly repealed", T.REFERENCE, multiple=True),
-), "common")
-CORRESPONDENCE = Schema("correspondence", "correspondence", (
-    f("sender", "Sender as stated"), f("recipient", "Recipient as stated"),
-    f("sent_date", "Original date header, not a quoted message date"),
-    f("message_id", "Message identifier", T.IDENTIFIER), f("in_reply_to", "Reply identifier", T.IDENTIFIER),
-    f("subject", "Subject of correspondence"),
-), "common")
 
-_SCHEMAS = (COMMON, COURT, JUDGMENT, AGREEMENT, FILING, STATUTE, CORRESPONDENCE,
-    Schema("court_order", "judicial_decision", (), "judgment"),
-    Schema("motion", "court_filing", (), "pleading"),
-    Schema("amendment", "amendment", (f("amended_agreement", "Agreement being amended", T.REFERENCE),), "agreement"),
-    Schema("trust", "estate_and_trust", (), "agreement"),
-    Schema("transcript", "supporting_evidence", (f("session_date", "Date of recorded session", T.DATE),), "court_document"),
-    Schema("notification", "government_instrument", (
-        f("notification_number", "Identifier of this notification", T.IDENTIFIER), f("department", "Issuing department"),
-        f("publication_date", "Publication date", T.DATE), f("effective_date", "Explicit effective date", T.DATE),
-        f("gazette_reference", "Gazette identifier", T.REFERENCE), f("parent_act", "Enabling act", T.REFERENCE),
-        f("enabling_provisions", "Enabling statutory provisions", T.REFERENCE, multiple=True),
-        f("subject", "Notification subject"), f("affected_entities", "Entities explicitly affected", T.ENTITY, multiple=True),
-        f("instructions", "Operative instructions", T.STATEMENT, multiple=True, semantic=True),
-        f("superseded_instruments", "Instruments explicitly superseded", T.REFERENCE, multiple=True),
-    ), "common"),
-    Schema("affidavit", "sworn_statement", (
-        f("deponent", "Person making the sworn statement", T.ENTITY), f("deponent_role", "Capacity of deponent"),
-        f("case_number", "Associated case identifiers", T.IDENTIFIER, multiple=True),
-        f("sworn_statements", "Statements attributed to the deponent", T.STATEMENT, multiple=True, semantic=True),
-        f("verification", "Verification clause"), f("execution_place", "Place of execution"),
-        f("execution_date", "Date of execution", T.DATE), f("attesting_authority", "Attesting authority", T.ENTITY),
-        f("exhibits", "Referenced exhibits", T.REFERENCE, multiple=True),
-    ), "common"),
-    Schema("legal_notice", "correspondence", (
-        f("notice_date", "Date of this notice", T.DATE), f("represented_party", "Party on whose behalf notice is sent", T.ENTITY),
-        f("demands", "Demands asserted by sender", T.STATEMENT, multiple=True, semantic=True),
-        f("amount_demanded", "Explicit monetary demand", T.MONEY, multiple=True),
-        f("response_deadline", "Explicit deadline or response condition", T.STATEMENT),
-        f("allegations", "Allegations attributed to sender", T.STATEMENT, multiple=True, semantic=True),
-        f("statutory_references", "Cited legal provisions", T.REFERENCE, multiple=True),
-    ), "correspondence"),
-    Schema("lease", "contract", (
-        f("property_address", "Address of leased property"), f("monthly_rent", "Explicit monthly rent", T.MONEY),
-        f("security_deposit", "Express security deposit", T.MONEY), f("rent_escalation", "Stated escalation terms", T.STATEMENT, semantic=True),
-    ), "agreement"),
-    Schema("nda", "contract", (
-        f("disclosure_purpose", "Stated purpose of disclosure"), f("confidential_information", "Definition of confidential information"),
-        f("confidentiality_period", "Stated confidentiality duration", T.DURATION),
-    ), "agreement"),
-    Schema("writ_petition", "court_filing", (), "pleading"),
-    Schema("unknown", "other", (), "common"),
-)
+
+def f(key, label, description, value_type=T.TEXT, *, multiple=False, exclusions=(), choices=(), group="identity"):
+    return Field(key, label, description, value_type, multiple, tuple(exclusions), tuple(choices), group)
+
+
+# Reused definitions keep keys and wording identical wherever a field appears.
+COURT = f("court", "Court", "Court in which the current proceeding is pending or was decided",
+          exclusions=("courts named only in cited cases or lower-court history",), group="court")
+CASE_NUMBER = f("case_number", "Case number", "Number of the current proceeding as written in the caption or title",
+                T.IDENTIFIER, multiple=True,
+                exclusions=("case numbers of cited judgments", "numbers of impugned or lower-court orders"), group="court")
+STATUTES_CITED = f("statutes_cited", "Statutes cited", "Acts, rules and provisions invoked, e.g. 'Section 138 of the Negotiable Instruments Act, 1881'",
+                   T.REFERENCE, multiple=True, group="references")
+SENDER = f("sender", "Sender", "Person or firm that sent this communication", T.PERSON, group="parties")
+RECIPIENT = f("recipient", "Recipient", "Person or entity it is addressed to", T.PERSON, group="parties")
+SUBJECT = f("subject", "Subject", "Subject line or stated subject")
+
+COMMON = Schema("common", "Common", "other", (
+    f("title", "Title", "Title of this document as printed, not of an attached or quoted document"),
+    f("document_date", "Document date", "Primary date of this document; filled from the type's main date field", T.DATE, group="dates"),
+    f("parties", "Parties", "Named parties to this document or proceeding, each with their role", T.PARTY, multiple=True, group="parties"),
+    f("jurisdiction", "Jurisdiction", "Country code of the court or authority, optionally with state, e.g. IN, IN-GJ, US",
+      exclusions=("jurisdictions merely mentioned",)),
+    f("issuing_authority", "Issuing authority", "Court, ministry, department or firm that issued the document", T.PERSON),
+    f("document_identifiers", "Identifiers", "Reference numbers assigned to this document itself", T.IDENTIFIER, multiple=True),
+    f("language", "Language", "Language of the document text as an ISO 639-1 code"),
+))
+
+JUDGMENT = Schema("judgment", "Judgment / order", "judicial_decision", (
+    COURT, CASE_NUMBER,
+    f("case_title", "Case title", "Cause title of the current case, e.g. 'A v. B'", group="court"),
+    f("neutral_citation", "Neutral citation", "Neutral citation assigned to this decision", T.IDENTIFIER, multiple=True,
+      exclusions=("citations of other decisions",), group="court"),
+    f("judges", "Judges", "Judges on the bench deciding this case", T.PERSON, multiple=True,
+      exclusions=("judges of lower courts or cited cases",), group="court"),
+    f("decision_date", "Decision date", "Date this decision was pronounced or delivered", T.DATE,
+      exclusions=("dates of cited judgments", "hearing or reserved dates", "dates of impugned orders"), group="dates"),
+    f("counsel", "Counsel", "Advocates appearing, with the side they represent", T.PERSON, multiple=True, group="parties"),
+    f("disposition", "Disposition", "Final outcome of the current proceeding", T.LABEL,
+      choices=("allowed", "dismissed", "partly_allowed", "disposed", "remanded", "other"), group="outcome"),
+    f("lower_court_decisions", "Decisions under challenge", "Orders or judgments of lower courts under review",
+      T.REFERENCE, multiple=True, group="references"),
+    STATUTES_CITED,
+), "common", ("judgment", "order"), "decision_date")
+
+PLEADING = Schema("pleading", "Court filing", "court_filing", (
+    COURT, CASE_NUMBER,
+    f("filing_date", "Filing date", "Date this filing was filed, or the date at its end", T.DATE, group="dates"),
+    f("relief_sought", "Relief sought", "Each prayer or relief requested, quoted briefly", multiple=True,
+      exclusions=("relief granted by a court",), group="outcome"),
+    f("impugned_orders", "Impugned orders", "Orders or decisions challenged by this filing", T.REFERENCE, multiple=True, group="references"),
+    STATUTES_CITED,
+    f("annexures", "Annexures", "Annexures or exhibits referenced, e.g. 'Annexure P-1'", T.REFERENCE, multiple=True, group="references"),
+    f("patent_numbers", "Patent numbers", "Patent numbers asserted", T.IDENTIFIER, multiple=True, group="references"),
+), "common", ("writ_petition", "plaint", "complaint", "written_statement", "appeal", "application"), "filing_date")
+
+MOTION = Schema("motion", "Motion / brief", "court_filing", (), "pleading", (), "filing_date")
+
+AFFIDAVIT = Schema("affidavit", "Affidavit", "sworn_statement", (
+    f("deponent", "Deponent", "Person making the sworn statement", T.PERSON, group="parties"),
+    f("deponent_role", "Deponent role", "Capacity in which the deponent swears, e.g. petitioner, director", group="parties"),
+    CASE_NUMBER, COURT,
+    f("execution_date", "Execution date", "Date the affidavit was sworn or affirmed", T.DATE, group="dates"),
+    f("execution_place", "Place", "Place where it was sworn", group="dates"),
+    f("attesting_authority", "Attested by", "Notary or oath commissioner who attested it", T.PERSON, group="parties"),
+    f("exhibits", "Exhibits", "Exhibits or annexures referred to", T.REFERENCE, multiple=True, group="references"),
+), "common", (), "execution_date")
+
+AGREEMENT = Schema("agreement", "Agreement", "contract", (
+    f("agreement_date", "Agreement date", "Date this agreement was made or executed", T.DATE,
+      exclusions=("dates of earlier agreements referred to",), group="dates"),
+    f("effective_date", "Effective date", "Date the agreement takes effect, if stated", T.DATE, group="dates"),
+    f("expiration_date", "Expiry date", "Explicit expiry date; not a calculated one", T.DATE, group="dates"),
+    f("signature_dates", "Signature dates", "Dates written beside signatures", T.DATE, multiple=True, group="dates"),
+    f("term", "Term", "Stated duration of the agreement", T.DURATION, group="terms"),
+    f("signatories", "Signatories", "People who sign, with their capacity", T.PERSON, multiple=True, group="parties"),
+    f("governing_law", "Governing law", "Law expressly chosen to govern the agreement", group="terms"),
+    f("forum", "Forum", "Courts or arbitration seat agreed for disputes", group="terms"),
+    f("consideration", "Consideration", "Price, fee or other monetary consideration", T.MONEY, multiple=True, group="terms"),
+    f("defined_terms", "Defined terms", "Terms given an express definition", multiple=True, group="terms"),
+), "common", ("lease", "nda", "service", "employment", "loan"), "agreement_date")
+
+LEASE = Schema("lease", "Lease / licence", "contract", (
+    f("property_address", "Property", "Address of the premises let or licensed", group="terms"),
+    f("rent", "Rent / licence fee", "Periodic rent or licence fee", T.MONEY, group="terms"),
+    f("security_deposit", "Security deposit", "Refundable security deposit", T.MONEY, group="terms"),
+    f("lock_in_period", "Lock-in period", "Period during which neither party may terminate", T.DURATION, group="terms"),
+), "agreement")
+NDA = Schema("nda", "Non-disclosure agreement", "contract", (
+    f("confidentiality_period", "Confidentiality period", "How long the confidentiality obligations last", T.DURATION, group="terms"),
+    f("disclosure_purpose", "Purpose", "Purpose for which information is disclosed", group="terms"),
+), "agreement")
+EMPLOYMENT = Schema("employment", "Employment agreement", "contract", (
+    f("designation", "Designation", "Job title or designation of the employee", group="terms"),
+    f("compensation", "Compensation", "Salary or CTC", T.MONEY, group="terms"),
+    f("notice_period", "Notice period", "Notice required to end employment", T.DURATION, group="terms"),
+), "agreement")
+LOAN = Schema("loan", "Loan agreement", "contract", (
+    f("principal", "Principal", "Loan amount", T.MONEY, group="terms"),
+    f("interest_rate", "Interest rate", "Stated rate of interest", group="terms"),
+    f("security", "Security", "Collateral or security for the loan", group="terms"),
+), "agreement")
+
+AMENDMENT = Schema("amendment", "Amendment / addendum", "amendment", (
+    f("amended_agreement", "Amends", "Agreement this document amends", T.REFERENCE, group="references"),
+), "agreement", (), "agreement_date")
+TRUST = Schema("trust", "Trust deed / will", "estate_and_trust", (), "agreement", ("trust_deed", "will"), "agreement_date")
+
+STATUTE = Schema("statute", "Act / rules", "legislation", (
+    f("short_title", "Short title", "Official short title of the instrument"),
+    f("act_number", "Act number", "Number of the act or rules, e.g. 'Act No. 12 of 1961'", T.IDENTIFIER),
+    f("act_year", "Year", "Year of the instrument"),
+    f("enactment_date", "Enacted", "Date of enactment, assent or first publication as stated", T.DATE, group="dates"),
+    f("commencement_date", "In force from", "Date it comes into force, if stated", T.DATE, group="dates"),
+    f("territorial_extent", "Extent", "Territory the instrument extends to"),
+    f("amends", "Amends", "Instruments this one amends", T.REFERENCE, multiple=True, group="references"),
+    f("repeals", "Repeals", "Instruments this one repeals", T.REFERENCE, multiple=True, group="references"),
+), "common", ("act", "rules", "regulation"), "enactment_date")
+
+NOTIFICATION = Schema("notification", "Notification / circular", "government_instrument", (
+    f("notification_number", "Notification no.", "Number of this notification or circular", T.IDENTIFIER,
+      exclusions=("numbers of notifications it supersedes or refers to",)),
+    f("department", "Department", "Issuing department or ministry", group="parties"),
+    f("notification_date", "Dated", "Date of this notification", T.DATE,
+      exclusions=("dates of superseded or referenced notifications",), group="dates"),
+    f("effective_date", "Effective from", "Date it takes effect, if stated", T.DATE, group="dates"),
+    f("parent_act", "Parent act", "Act under which it is issued", T.REFERENCE, group="references"),
+    f("enabling_provisions", "Powers used", "Provisions conferring the power exercised", T.REFERENCE, multiple=True, group="references"),
+    f("gazette_reference", "Gazette", "Gazette in which it is published", T.REFERENCE, group="references"),
+    SUBJECT,
+    f("supersedes", "Supersedes", "Notifications or orders it supersedes or rescinds", T.REFERENCE, multiple=True, group="references"),
+), "common", ("notification", "circular", "resolution"), "notification_date")
+
+LEGAL_NOTICE = Schema("legal_notice", "Legal notice", "correspondence", (
+    SENDER, RECIPIENT,
+    f("on_behalf_of", "On behalf of", "Client on whose instructions the notice is sent", T.PERSON, group="parties"),
+    f("notice_date", "Notice date", "Date of this notice", T.DATE, group="dates"),
+    SUBJECT,
+    f("amount_demanded", "Amount demanded", "Sum demanded from the recipient", T.MONEY, group="terms"),
+    f("response_deadline", "Deadline", "Time given to comply or reply, e.g. '15 days of receipt'", group="terms"),
+    STATUTES_CITED,
+), "common", (), "notice_date")
+
+CORRESPONDENCE = Schema("correspondence", "Letter / email", "correspondence", (
+    SENDER, RECIPIENT,
+    f("sent_date", "Sent", "Date of this message, not of a quoted earlier message", T.DATE, group="dates"),
+    SUBJECT,
+    f("message_id", "Message-ID", "Message identifier header", T.IDENTIFIER),
+    f("in_reply_to", "In reply to", "Identifier of the message replied to", T.IDENTIFIER),
+), "common", ("letter", "email"), "sent_date")
+
+TRANSCRIPT = Schema("transcript", "Transcript", "supporting_evidence", (
+    COURT, CASE_NUMBER,
+    f("session_date", "Session date", "Date of the recorded session", T.DATE, group="dates"),
+    f("witness", "Witness", "Witnesses examined", T.PERSON, multiple=True, group="parties"),
+), "common", (), "session_date")
+
+UNKNOWN = Schema("unknown", "Unclassified", "other", (), "common")
+
+_SCHEMAS = (COMMON, JUDGMENT, PLEADING, MOTION, AFFIDAVIT, AGREEMENT, LEASE, NDA, EMPLOYMENT, LOAN,
+            AMENDMENT, TRUST, STATUTE, NOTIFICATION, LEGAL_NOTICE, CORRESPONDENCE, TRANSCRIPT, UNKNOWN)
 REGISTRY = MappingProxyType({schema.key: schema for schema in _SCHEMAS})
 if len(REGISTRY) != len(_SCHEMAS):
     raise ValueError("Duplicate schema keys")
 
+# Types the classifier can emit, in display order.
+TYPES = ("judgment", "pleading", "motion", "affidavit", "agreement", "amendment", "trust", "statute",
+         "notification", "legal_notice", "correspondence", "transcript", "unknown")
+SUBTYPE_SCHEMAS = {"lease", "nda", "employment", "loan"}
 
-def resolve_fields(key: str) -> tuple[Field, ...]:
-    """Resolve inherited fields in stable order; reject cycles and duplicate keys."""
+
+def resolve_fields(key: str, subtype: str | None = None) -> tuple[Field, ...]:
+    """Fields for a type (and optional subtype) in stable order, inherited from the parent chain."""
+    if key not in TYPES:
+        key = "unknown"
+    start = subtype if subtype in SUBTYPE_SCHEMAS and REGISTRY[subtype].parent == key else key
+    chain, cursor = [], start
+    while cursor is not None:
+        if cursor in chain:
+            raise ValueError(f"Schema inheritance cycle: {cursor}")
+        chain.append(cursor)
+        cursor = REGISTRY[cursor].parent
     fields = {}
-    chain = []
-    while key is not None:
-        if key in chain:
-            raise ValueError(f"Schema inheritance cycle: {key}")
-        chain.append(key)
-        key = REGISTRY[key].parent
-    for key in reversed(chain):
-        for field in REGISTRY[key].fields:
-            if field.key in fields:
-                raise ValueError(f"Duplicate inherited field: {field.key}")
+    for name in reversed(chain):
+        for field in REGISTRY[name].fields:
+            if field.key in fields and fields[field.key] != field:
+                raise ValueError(f"Conflicting definition of inherited field: {field.key}")
             fields[field.key] = field
     return tuple(fields.values())
 
 
+def primary_date(key: str) -> str | None:
+    while key is not None:
+        schema = REGISTRY[key if key in REGISTRY else "unknown"]
+        if schema.primary_date:
+            return schema.primary_date
+        key = schema.parent
+    return None
+
+
+def describe(key: str) -> dict:
+    """JSON description of a type for API clients."""
+    schema = REGISTRY[key]
+    return {
+        "key": key, "label": schema.label, "family": schema.family, "version": SCHEMA_VERSION,
+        "subtypes": list(schema.subtypes), "primary_date": primary_date(key),
+        "fields": [field.as_dict() for field in resolve_fields(key)],
+        "subtype_fields": {
+            subtype: [field.as_dict() for field in REGISTRY[subtype].fields]
+            for subtype in schema.subtypes if subtype in SUBTYPE_SCHEMAS
+        },
+    }
+
+
 # Validate contracts at import rather than discovering invalid definitions during a job.
-for _key in REGISTRY:
+for _key in TYPES:
     resolve_fields(_key)
+    for _subtype in REGISTRY[_key].subtypes:
+        resolve_fields(_key, _subtype)
+if any(REGISTRY[s].parent not in TYPES for s in SUBTYPE_SCHEMAS):
+    raise ValueError("Subtype schemas must extend a classifier type")
