@@ -6,6 +6,7 @@ Pages are not parsed again. User corrections (type and fields) are kept. A docum
 changes gets new sections and passages and is queued for indexing again.
 """
 from argparse import ArgumentParser
+import json
 import logging
 
 from psycopg.types.json import Jsonb
@@ -38,6 +39,7 @@ def refresh(artifact):
     corrected = {key: value for key, value in profile["metadata"].items() if value.get("method") == "user"}
     rebuilt["profile"]["metadata"].update(corrected)
     rebuilt["profile"]["suggested_type"] = profile.get("suggested_type")
+    rebuilt = json.loads(json.dumps(rebuilt))  # Stored artifacts hold lists where fresh ones hold tuples.
     return rebuilt, rebuilt["chunks"] != artifact["chunks"]
 
 
