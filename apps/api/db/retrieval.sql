@@ -23,8 +23,13 @@ END;
 $$;
 
 DROP TRIGGER IF EXISTS parsed_documents_lexical ON parsed_documents;
-CREATE TRIGGER parsed_documents_lexical AFTER INSERT OR UPDATE OF artifact ON parsed_documents
+CREATE TRIGGER parsed_documents_lexical AFTER INSERT ON parsed_documents
     FOR EACH ROW EXECUTE FUNCTION refresh_lexical_passages();
+-- Metadata corrections rewrite the artifact without touching its passages; only re-index changed chunks.
+DROP TRIGGER IF EXISTS parsed_documents_lexical_update ON parsed_documents;
+CREATE TRIGGER parsed_documents_lexical_update AFTER UPDATE OF artifact ON parsed_documents
+    FOR EACH ROW WHEN (OLD.artifact -> 'chunks' IS DISTINCT FROM NEW.artifact -> 'chunks')
+    EXECUTE FUNCTION refresh_lexical_passages();
 
 INSERT INTO lexical_passages (document_id, matter_id, ordinal, search_text)
 SELECT p.document_id, d.matter_id, entry.ordinal - 1, entry.chunk ->> 'search_text'

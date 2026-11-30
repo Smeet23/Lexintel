@@ -19,6 +19,9 @@ class Settings:
     answer_url: str = os.getenv("LEXINTEL_ANSWER_URL", "")
     answer_timeout: float = float(os.getenv("LEXINTEL_ANSWER_TIMEOUT", "60"))
     ranker_url: str = os.getenv("LEXINTEL_RANKER_URL", "")
+    # Metadata extraction calls the answer service once or twice per document while it is parsed.
+    metadata_model: bool = os.getenv("LEXINTEL_METADATA_MODEL", "1") == "1"
+    metadata_timeout: float = float(os.getenv("LEXINTEL_METADATA_TIMEOUT", "240"))
 
 
 def embedding_key() -> str:

@@ -22,6 +22,7 @@ CODEX = os.getenv("LEXINTEL_CODEX_BIN", "codex")
 MODEL = os.getenv("LEXINTEL_CODEX_MODEL", "")
 EFFORT = os.getenv("LEXINTEL_CODEX_EFFORT", "low")
 TIMEOUT = float(os.getenv("LEXINTEL_CODEX_TIMEOUT", "120"))
+STRUCTURED_TIMEOUT = float(os.getenv("LEXINTEL_CODEX_STRUCTURED_TIMEOUT", "240"))
 SLOTS = BoundedSemaphore(int(os.getenv("LEXINTEL_CODEX_CONCURRENCY", "2")))
 SCHEMA = {
     "type": "object",
@@ -76,11 +77,26 @@ def health():
     return {"ready": shutil.which(CODEX) is not None, "backend": "codex"}
 
 
+class StructuredRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=200_000)
+    schema_: dict = Field(alias="schema")
+
+
 @app.post("/generate")
 def generate(request: GenerateRequest):
+    return _run(_prompt(request.messages), SCHEMA)
+
+
+@app.post("/structured")
+def structured(request: StructuredRequest):
+    """One JSON object conforming to the caller's schema, used for metadata extraction."""
+    return _run(PREAMBLE + request.prompt, request.schema_, timeout=STRUCTURED_TIMEOUT)
+
+
+def _run(prompt, output_schema, timeout=None):
     with SLOTS, TemporaryDirectory(prefix="lexintel-codex-") as work:
         schema, output = Path(work, "schema.json"), Path(work, "answer.json")
-        schema.write_text(json.dumps(SCHEMA))
+        schema.write_text(json.dumps(output_schema))
         command = [
             CODEX, "exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config",
             "-c", f"model_reasoning_effort={EFFORT}", "--output-schema", str(schema), "-o", str(output),
@@ -90,8 +106,8 @@ def generate(request: GenerateRequest):
             command[2:2] = ["-m", MODEL]
         started = perf_counter()
         try:
-            run = subprocess.run(command, input=_prompt(request.messages), capture_output=True, text=True,
-                                 timeout=TIMEOUT, cwd=work)
+            run = subprocess.run(command, input=prompt, capture_output=True, text=True,
+                                 timeout=timeout or TIMEOUT, cwd=work)
         except subprocess.TimeoutExpired:
             raise HTTPException(504, "Codex timed out")
         log = run.stdout + run.stderr

@@ -22,6 +22,8 @@ from psycopg.types.json import Jsonb
 from .config import embedding_key, settings
 from .db import connection
 from .embeddings import Embedder, EmbeddingFailure, MAX_BATCH_ITEMS, MAX_INPUT_BYTES, MODEL, OpenRouterEmbedder
+from .metadata.extractor import AnswerServiceModel
+from .metadata.service import enrich
 
 logger = logging.getLogger(__name__)
 
@@ -166,6 +168,23 @@ def _get_artifact(job):
             "SELECT artifact FROM parsed_documents WHERE document_id = %s", (job.document_id,)
         ).fetchone()
     return row["artifact"] if row else None
+
+
+def metadata_model():
+    """The structured model used for metadata, or None when it is disabled or not configured."""
+    if not settings.answer_url or not settings.metadata_model:
+        return None
+    return AnswerServiceModel(settings.answer_url, timeout=settings.metadata_timeout)
+
+
+def _enrich(artifact, lost):
+    model = metadata_model()
+    if model is None:
+        return artifact
+    artifact, _ = enrich(artifact, model)
+    if lost.is_set():
+        raise LeaseLost
+    return artifact
 
 
 def _save_artifact(job, artifact, directory):
@@ -319,7 +338,8 @@ def run_once(embedder: Embedder | None = None) -> bool:
         if artifact is None:
             with TemporaryDirectory(prefix=".parse-", dir=settings.storage) as raw_directory:
                 directory = Path(raw_directory)
-                artifact = _save_artifact(job, _run_parser(job, directory, lost), directory)
+                parsed = _enrich(_run_parser(job, directory, lost), lost)
+                artifact = _save_artifact(job, parsed, directory)
         if embedder is not None:
             _index(job, artifact, embedder, lost)
         else:
