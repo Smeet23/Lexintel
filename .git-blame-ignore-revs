@@ -1,0 +1,5 @@
+# Bulk formatting commits; skip them in git blame (git config blame.ignoreRevsFile .git-blame-ignore-revs)
+# style(api): apply ruff format and lint fixes
+a7b33ba7f901ee31f84fef80262118323b80bb46
+# style(web): apply prettier
+ac898bd56d84dba5e6fd87e33578e81af2834951

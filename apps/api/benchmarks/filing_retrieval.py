@@ -1,22 +1,21 @@
 """Compare filing and passage labels using the live local indexes in read-only mode."""
 
 import argparse
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
+from dataclasses import dataclass
+from pathlib import Path
 from time import perf_counter
 from uuid import UUID
 
 from huggingface_hub import snapshot_download
 
-from lexintel_ingest.db import connection
-from lexintel_ingest.local_embeddings import LocalEmbeddings
-from lexintel_ingest.local_reranker import LocalReranker
-from lexintel_ingest.rank_service import EMBEDDING_MODEL, MODEL_FILES, RERANKER_MODEL, hybrid_candidates
-from lexintel_ingest.retrieval import CANDIDATE_LIMIT, source_pages
+from lexintel.db import connection
+from lexintel.ranking.embeddings import LocalEmbeddings
+from lexintel.ranking.reranker import LocalReranker
+from lexintel.ranking.service import EMBEDDING_MODEL, MODEL_FILES, RERANKER_MODEL, hybrid_candidates
+from lexintel.search.retrieval import CANDIDATE_LIMIT, source_pages
 from retrieval import is_gold, label_sources, latency, score
-
 
 SCOPED_LIMIT = 8
 
@@ -53,7 +52,7 @@ def identify_filing(document):
     if re.search(r"\b(?:appendix|appendices|exhibits|docket excerpts)\b", name):
         # Multi-filing packets require a page range for each component.
         return Filing()
-    for kind, pattern in (
+    for _kind, pattern in (
         ("instructions", r"jury (?:instructions|charge)|final charge to the jury"),
         ("verdict", r"jury verdict|special verdict form"),
         ("judgment", r"final judgment"),
@@ -131,7 +130,8 @@ def filing_bonus(filing, intent):
 
 def scoped_ids(filings, intent):
     return [
-        identifier for identifier, filing in filings.items()
+        identifier
+        for identifier, filing in filings.items()
         if filing.kind in intent.kinds
         and (not intent.court or filing.court == intent.court)
         and (not intent.year or filing.year == intent.year)
@@ -173,13 +173,11 @@ def passage_role(passage, filing, page_roles):
             return "requested_disposition"
         return "submission"
     if filing.kind in {"opinion", "judgment", "order"}:
-        if (
-            re.search(r"\b(?:conclusion|court disposition)\b", section)
-            or re.search(
-                r"\b(?:judgment is hereby entered|it is (?:so ordered|ordered accordingly)|"
-                r"motions? (?:is|are) denied|we (?:hold|conclude|therefore reverse)|"
-                r"are hereby quashed|judgment is reversed)\b", body
-            )
+        if re.search(r"\b(?:conclusion|court disposition)\b", section) or re.search(
+            r"\b(?:judgment is hereby entered|it is (?:so ordered|ordered accordingly)|"
+            r"motions? (?:is|are) denied|we (?:hold|conclude|therefore reverse)|"
+            r"are hereby quashed|judgment is reversed)\b",
+            body,
         ):
             return "holding" if filing.kind == "opinion" else "disposition"
         if re.search(r"\b(?:submissions|arguments)\b", section):
@@ -199,7 +197,8 @@ def passage_bonus(role, intent):
 
 def document_rows(conn, matter):
     return {
-        row["id"]: row for row in conn.execute(
+        row["id"]: row
+        for row in conn.execute(
             """
             SELECT d.id, d.name, d.sha256,
                    a.artifact #>> '{profile,type}' AS type,
@@ -208,7 +207,8 @@ def document_rows(conn, matter):
                     FROM jsonb_array_elements(a.artifact->'pages') WITH ORDINALITY AS pages(p,n)), '[]') AS pages
             FROM documents d JOIN parsed_documents a ON a.document_id = d.id
             WHERE d.matter_id = %s
-            """, (matter,),
+            """,
+            (matter,),
         )
     }
 
@@ -217,9 +217,9 @@ def gold_sources(corpus, questions):
     result = {}
     for question in questions:
         inherited = {key: value for key, value in question.items() if key != "literal"}
-        acceptable = label_sources(corpus, [question, *[
-            inherited | alternate for alternate in question.get("alternates", [])
-        ]])
+        acceptable = label_sources(
+            corpus, [question, *[inherited | alternate for alternate in question.get("alternates", [])]]
+        )
         for item in acceptable:
             if literal := item.get("literal"):
                 text = corpus[item["document"]]["pages"][item["page"] - 1]["text"]
@@ -238,7 +238,8 @@ def identify_indexed_evidence(conn, keys, labels):
         SELECT p.document_id, p.ordinal, a.artifact -> 'chunks' -> p.ordinal AS passage
         FROM lexical_passages p JOIN parsed_documents a USING (document_id)
         WHERE p.document_id = ANY(%s::uuid[])
-        """, (list(keys),),
+        """,
+        (list(keys),),
     ):
         key = keys[row["document_id"]]
         indexed[key].append(row | {"document_key": key})
@@ -255,10 +256,16 @@ def attach_ranking_metadata(ranked, keys, filings, page_roles, intent):
         filing = filings[identifier]
         role = passage_role(row["passage"], filing, page_roles[identifier])
         weight = filing_bonus(filing, intent) - position
-        evaluated.append(row | {
-            "document_key": keys.get(identifier, str(identifier)), "filing": filing.kind, "role": role,
-            "metadata_score": weight, "role_score": weight + passage_bonus(role, intent),
-        })
+        evaluated.append(
+            row
+            | {
+                "document_key": keys.get(identifier, str(identifier)),
+                "filing": filing.kind,
+                "role": role,
+                "metadata_score": weight,
+                "role_score": weight + passage_bonus(role, intent),
+            }
+        )
     return evaluated
 
 
@@ -286,7 +293,8 @@ def evaluate(conn, matter, suite, embedder, reranker):
         SELECT count(*) AS passages, count(v.embedding) AS indexed
         FROM lexical_passages p LEFT JOIN local_passage_vectors v USING (document_id, ordinal)
         WHERE p.matter_id = %s
-        """, (matter,),
+        """,
+        (matter,),
     ).fetchone()
     if not coverage["passages"] or coverage["passages"] != coverage["indexed"]:
         raise ValueError("The selected matter needs its complete local passage index.")
@@ -345,8 +353,10 @@ def evaluate(conn, matter, suite, embedder, reranker):
         measured["evidence_in_candidate_pool"] = with_evidence
         results[key] = measured
     return {
-        "documents": len(documents), "passages": coverage["passages"],
-        "questions_with_indexed_evidence": sum(indexed.values()), "variants": results,
+        "documents": len(documents),
+        "passages": coverage["passages"],
+        "questions_with_indexed_evidence": sum(indexed.values()),
+        "variants": results,
     }
 
 

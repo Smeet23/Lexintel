@@ -1,5 +1,5 @@
 [project]
-name = "lexintel-ingestion"
+name = "lexintel-api"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -11,11 +11,23 @@ dependencies = [
     "uvicorn>=0.34,<1",
 ]
 
+[project.scripts]
+lexintel-inspect = "lexintel.parsing.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9.17,<0.10"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "lexintel"
+
 [tool.uv]
-package = false
 
 [dependency-groups]
-dev = ["reportlab>=4,<5"]
+dev = [
+    "reportlab>=4,<5",
+    "ruff>=0.17.6",
+]
 parser = [
     "docling-slim[standard]==2.151.1",
     "python-docx==1.2.0",
@@ -35,3 +47,22 @@ explicit = true
 [tool.uv.sources]
 torch = [{index = "pytorch-cpu", marker = "sys_platform == 'linux'"}]
 torchvision = [{index = "pytorch-cpu", marker = "sys_platform == 'linux'"}]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "TID"]
+ignore = ["E501"]  # the formatter owns line length
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares request parameters as call defaults.
+extend-immutable-calls = ["fastapi.File", "fastapi.Form", "fastapi.Query", "fastapi.Depends"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["SIM117"]  # nested context managers read better than one long `with` in tests

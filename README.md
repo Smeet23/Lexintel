@@ -4,7 +4,7 @@ Legal document analysis organized by matter. The ingestion pipeline converts mat
 
 ## Architecture
 
-The [metadata extraction plan](docs/metadata-extraction-plan.md) describes what is built: the document types, the fields for each type, and how they are extracted and verified. The longer-term [legal document intelligence design](docs/legal-document-intelligence.md) covers the research and later phases.
+[docs/architecture.md](docs/architecture.md) maps the services, the code layout and the rules that keep it organized. The [metadata extraction plan](docs/metadata-extraction-plan.md) describes what is built: the document types, the fields for each type, and how they are extracted and verified. The longer-term [legal document intelligence design](docs/legal-document-intelligence.md) covers the research and later phases.
 
 ## Repository layout
 
@@ -12,8 +12,8 @@ A Turborepo monorepo managed with pnpm workspaces. Turborepo schedules the tasks
 
 | Path                  | Contents                                                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web`            | Next.js frontend (`@lexintel/web`), source grouped under `src/`                                                                      |
-| `apps/api`            | FastAPI service, ingestion worker, ranking service, database image, and tests (`@lexintel/api`), Python package grouped under `src/` |
+| `apps/web`            | Next.js frontend (`@lexintel/web`): pages in `src/app`, code by feature in `src/features`, generated API types in `src/lib/api`       |
+| `apps/api`            | FastAPI service, ingestion worker, ranking service, migrations and tests (`@lexintel/api`); the `lexintel` package is in `src/`       |
 | `apps/api/benchmarks` | Retrieval benchmarks and fixtures                                                                                                    |
 | `test_cases/`         | Sample matters for manual testing                                                                                                    |
 
@@ -29,9 +29,13 @@ pnpm install
 | `pnpm dev:web`                   | Start only the Next.js dev server in `apps/web`                                        |
 | `pnpm dev:api`                   | Run only the API locally with reload (needs a reachable database, for example Compose) |
 | `pnpm dev:worker`                | Run the ingestion worker locally (needs a reachable database)                          |
+| `pnpm dev:answer`                | Run the Codex answer service on the host at port 8002 (needs `codex login`)            |
 | `pnpm build`                     | Production build of the frontend                                                       |
-| `pnpm lint` / `pnpm check-types` | Lint and type-check the frontend                                                       |
+| `pnpm lint` / `pnpm check-types` | Lint both apps (ruff, ESLint) and type-check the frontend                              |
+| `pnpm format` / `pnpm format:check` | Format both apps (ruff, Prettier), or check that they are formatted                 |
 | `pnpm test`                      | Backend fast test suite through `uv`                                                   |
+| `pnpm db:migrate`                | Apply pending database migrations (Compose does this on start)                         |
+| `pnpm gen:api`                   | Regenerate the frontend's API types after changing a backend route or response model   |
 | `pnpm cli -- <file.pdf>`         | Run the local PDF inspector                                                            |
 | `pnpm scrape --from 01-01-2024 --to 31-01-2024 --out judgments` | Download Supreme Court of India judgments by date, mirrored to R2 when configured |
 | `pnpm scrape --sync judgments`                             | Upload already-downloaded PDFs to R2 without re-scraping                           |
@@ -45,7 +49,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Docker starts FastAPI, the ingestion worker, and PostgreSQL with pgvector and BM25. The API listens at `http://localhost:8000` and exposes interactive API documentation at `/docs`. The frontend can run with `pnpm dev` from the repository root. It uses the local API by default. The Compose stack is for local development and uses a loopback API binding.
+Docker starts PostgreSQL with pgvector and BM25, applies pending database migrations (the one-shot `migrate` service), then starts FastAPI, the ingestion worker, and the local ranking service. The API listens at `http://localhost:8000` and exposes interactive API documentation at `/docs`. The frontend can run with `pnpm dev` from the repository root. It uses the local API by default. The Compose stack is for local development and uses a loopback API binding.
 
 ```bash
 curl -fsS http://localhost:8000/health
@@ -68,9 +72,19 @@ Visit the matter's Documents tab or use these API routes with the IDs returned f
 | `GET /matters/{matter}/chunks?document_id={document}` | Parsed chunks, including when indexing is paused                                   |
 | `POST /matters/{matter}/documents/{document}/retry`   | Requeue an eligible job using any existing parse and completed embedding batches   |
 
+## Database migrations
+
+The schema lives in numbered SQL files in `apps/api/src/lexintel/db/migrations/`. Compose applies pending ones on every start, before the API, worker and ranking service. A `schema_migrations` table records what has been applied. Outside Compose:
+
+```bash
+pnpm db:migrate        # uses DATABASE_URL
+```
+
+To change the schema, add the next numbered file (`0002_<what>.sql`); never edit a file that has been applied. Databases created before migrations existed accept the baseline (`0001_baseline.sql`) as a no-op, because every statement in it is idempotent.
+
 ## Download Supreme Court judgments
 
-`apps/api/src/lexintel_ingest/sci_scraper.py` downloads judgments from the Supreme Court's public [Judgment Date](https://www.sci.gov.in/judgements-judgement-date/) service. It is a command line tool, not part of the ingestion worker.
+`apps/api/src/lexintel/scraper/sci.py` downloads judgments from the Supreme Court's public [Judgment Date](https://www.sci.gov.in/judgements-judgement-date/) service. It is a command line tool, not part of the ingestion worker.
 
 ```bash
 # Metadata and PDFs for a period (max 31 day search windows are split automatically)
@@ -130,7 +144,7 @@ Indexing uses Voyage 4 Large at 1,024 dimensions. The worker batches distinct se
 Run the fast checks from the repository root:
 
 ```bash
-npm run test
+pnpm test
 ```
 
 Run the integration suite against a separate Docker project. It exercises the real database, job worker, Docling, Tesseract, and LibreOffice with simulated embeddings.
@@ -138,26 +152,21 @@ Run the integration suite against a separate Docker project. It exercises the re
 ```bash
 docker compose -p lexintel-test run --rm --build --user root -T \
   -e LEXINTEL_INTEGRATION_TESTS=1 -e LEXINTEL_PAID_INDEXING=0 \
-  -v "$PWD/apps/api/tests:/tests:ro" worker \
-  sh -c 'uv sync --locked --group parser && python -m unittest discover -s /tests -v'
+  -v "$PWD/apps/api/tests:/tests:ro" -v "$PWD/apps/api/benchmarks:/app/benchmarks:ro" worker \
+  sh -c 'uv sync --locked --group parser --group storage && python -m unittest discover -s /tests -v'
 ```
 
 The local native PDF inspector is also available without starting services:
 
 ```bash
-npm run cli -- /absolute/path/to/document.pdf
+pnpm cli -- /absolute/path/to/document.pdf
 ```
 
 ## Search uploaded evidence
 
 The **Ask AI** tab searches passages from the selected matter with PostgreSQL BM25 and local E5 embeddings, then reranks the combined candidates with local MiniLM. The Docker ranking service downloads public model weights on first start and indexes parsed passages in the background. Search falls back to BM25 while the service is unavailable, busy, or indexing that matter. It shows ranked passages, source pages, and links to the originals or rendered previews. Searches use no provider tokens. Saved chats are scoped to the matter.
 
-For an existing Compose database, apply the retrieval migrations before starting the updated API. The first command backfills BM25 passages. The ranking service fills the local vector table automatically.
-
-```bash
-docker compose exec -T db psql -v ON_ERROR_STOP=1 --single-transaction -U lexintel -f - < apps/api/db/retrieval.sql
-docker compose exec -T db psql -v ON_ERROR_STOP=1 --single-transaction -U lexintel -f - < apps/api/db/local-ranking.sql
-```
+The ranking service fills the local vector table automatically.
 
 The [held-out retrieval benchmark](apps/api/benchmarks/HELDOUT.md) includes the scored comparison and reproduction commands. Set `LEXINTEL_RANKER_URL=` when starting Compose to use BM25 only.
 
@@ -183,7 +192,7 @@ Evaluate against the real API (with the benchmark matters already ingested):
 
 ```bash
 cd apps/api
-PYTHONPATH=src uv run --locked python benchmarks/answer_eval.py --only heldout --output results.json
+uv run --locked python benchmarks/answer_eval.py --only heldout --output results.json
 ```
 
 Omit `--only` to run both suites, or use `--only oracle`. The runner removes
@@ -197,7 +206,7 @@ Each parsed document gets a type and a fixed set of fields for that type (for
 example court, case number, judges, decision date and disposition for a judgment;
 rent, deposit and lock-in for a lease; number, department and parent act for a
 notification). The definitions live in one registry,
-`apps/api/src/lexintel_ingest/metadata/registry.py`, which the classifier, the
+`apps/api/src/lexintel/metadata/registry.py`, which the classifier, the
 model prompt, the API (`GET /schemas`) and the frontend all read.
 
 Extraction runs in two stages:
@@ -223,14 +232,13 @@ rebuilds the document's sections and re-indexes it. **Re-extract** runs the mode
 again and keeps corrected fields. The document list can be filtered by type and
 party; the API also accepts `date_from` and `date_to`.
 
-For an existing database, re-apply `retrieval.sql` (see above) so that metadata
-edits do not trigger passage re-indexing. Then backfill documents parsed before this
-feature. This uses the stored pages, not a new parse:
+To add metadata to documents parsed before this feature, backfill them. This uses the
+stored pages, not a new parse:
 
 ```bash
-docker compose exec worker python -m lexintel_ingest.metadata.backfill --dry-run
-docker compose exec worker python -m lexintel_ingest.metadata.backfill          # rules only
-docker compose exec worker python -m lexintel_ingest.metadata.backfill --model  # also call Codex
+docker compose exec worker python -m lexintel.metadata.backfill --dry-run
+docker compose exec worker python -m lexintel.metadata.backfill          # rules only
+docker compose exec worker python -m lexintel.metadata.backfill --model  # also call Codex
 ```
 
 Measure classification and extraction against the labelled sets
@@ -238,7 +246,7 @@ Measure classification and extraction against the labelled sets
 
 ```bash
 cd apps/api
-PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split all
-PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split heldout --model http://127.0.0.1:8002
+uv run --locked python benchmarks/metadata_eval.py --split all
+uv run --locked python benchmarks/metadata_eval.py --split heldout --model http://127.0.0.1:8002
 ```
 

@@ -3,24 +3,17 @@
 import React from "react"
 import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
-import {
-  Briefcase,
-  Zap,
-  AlertCircle,
-  FolderOpen,
-  ArrowRight,
-  Loader2,
-} from "lucide-react"
-import AppLayout from "@/layouts/AppLayout"
-import StatsCard from "@/components/StatsCard"
-import PageHeader from "@/components/PageHeader"
-import DataTable from "@/components/DataTable"
+import { Briefcase, Zap, AlertCircle, FolderOpen, ArrowRight, Loader2 } from "lucide-react"
+import AppLayout from "@/components/layout/AppLayout"
+import StatsCard from "@/components/common/StatsCard"
+import PageHeader from "@/components/common/PageHeader"
+import DataTable from "@/components/common/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatRelativeTime } from "@/lib/utils"
-import { useMatters } from "@/hooks/use-matters"
-import type { MatterResponse } from "@/lib/api-services"
-import ErrorState from "@/components/ErrorState"
+import { useMatters } from "@/features/matters/hooks"
+import type { Matter } from "@/lib/api/types"
+import ErrorState from "@/components/common/ErrorState"
 
 function mapStatus(status: string): "active" | "review" | "closed" {
   if (status === "ready") return "active"
@@ -44,22 +37,26 @@ export default function DashboardPage() {
 
   const recentMatters = (matters || []).slice(0, 5)
 
-  const activeCount = matters?.filter(m => m.status === "ready").length
-  const processingCount = matters?.filter(m => m.status === "processing").length
+  const activeCount = matters?.filter((m) => m.status === "ready").length
+  const processingCount = matters?.filter((m) => m.status === "processing").length
   const totalMatters = matters?.length
 
   const stats = [
     { title: "Active Matters", value: isError ? "—" : String(activeCount ?? 0), icon: Briefcase },
     { title: "Processing", value: isError ? "—" : String(processingCount ?? 0), icon: Zap },
     { title: "Total Matters", value: isError ? "—" : String(totalMatters ?? 0), icon: FolderOpen },
-    { title: "Error", value: isError ? "—" : String(matters?.filter(m => m.status === "error").length ?? 0), icon: AlertCircle },
+    {
+      title: "Error",
+      value: isError ? "—" : String(matters?.filter((m) => m.status === "error").length ?? 0),
+      icon: AlertCircle,
+    },
   ]
 
   const matterColumns = [
     {
       key: "title",
       header: "Matter",
-      render: (item: MatterResponse) => (
+      render: (item: Matter) => (
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface">
             <Briefcase className="h-4 w-4 text-muted" />
@@ -74,17 +71,27 @@ export default function DashboardPage() {
     {
       key: "status",
       header: "Status",
-      render: (item: MatterResponse) => (
+      render: (item: Matter) => (
         <Badge variant={mapStatus(item.status)}>
-          {item.status === "ready" ? "Ready" : item.status === "processing" ? "Processing" : item.status === "cancelled" ? "Cancelled" : item.status === "error" ? "Error" : item.status}
+          {item.status === "ready"
+            ? "Ready"
+            : item.status === "processing"
+              ? "Processing"
+              : item.status === "cancelled"
+                ? "Cancelled"
+                : item.status === "error"
+                  ? "Error"
+                  : item.status}
         </Badge>
       ),
     },
     {
       key: "lastActivity",
       header: "Last Activity",
-      render: (item: MatterResponse) => (
-        <span className="text-[13px] text-muted">{item.updated_at ? formatRelativeTime(item.updated_at) : formatRelativeTime(item.created_at)}</span>
+      render: (item: Matter) => (
+        <span className="text-[13px] text-muted">
+          {item.updated_at ? formatRelativeTime(item.updated_at) : formatRelativeTime(item.created_at)}
+        </span>
       ),
     },
   ]
@@ -116,13 +123,13 @@ export default function DashboardPage() {
         ))}
       </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+      <div>
         {/* Recent Matters */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-2 bg-white rounded-xl border border-border shadow-elevated"
+          className="bg-white rounded-xl border border-border shadow-elevated"
         >
           <div className="flex items-center justify-between px-6 py-5 border-b border-border">
             <h3 className="font-display text-[16px] text-foreground">Recent Matters</h3>
@@ -157,25 +164,6 @@ export default function DashboardPage() {
               onRowClick={(item) => router.push(`/matters/${item.id}`)}
             />
           )}
-        </motion.div>
-
-        {/* Activity Feed */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-          className="bg-white rounded-xl border border-border shadow-elevated"
-        >
-          <div className="px-6 py-5 border-b border-border">
-            <h3 className="font-display text-[16px] text-foreground">Activity</h3>
-          </div>
-          <div className="px-6 py-8 text-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface mx-auto mb-3">
-              <Briefcase className="h-4 w-4 text-muted" />
-            </div>
-            <p className="text-sm font-medium text-foreground">No recent activity</p>
-            <p className="text-xs text-muted mt-1">Activity from your matters will appear here.</p>
-          </div>
         </motion.div>
       </div>
     </AppLayout>

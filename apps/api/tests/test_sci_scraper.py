@@ -3,23 +3,23 @@ import os
 import tempfile
 import unittest
 from datetime import date
+from itertools import pairwise
 from pathlib import Path
 from unittest import mock
 
 import botocore.exceptions
 
-from lexintel_ingest.sci_scraper import (
+from lexintel.scraper.r2 import R2Config, StorageError, load_dotenv, load_storage, object_key
+from lexintel.scraper.sci import (
     Judgment,
     JudgmentScraper,
     ScrapeError,
     ScrapeStats,
-    _parse_date,
     main,
+    parse_date,
     parse_results,
     split_window,
 )
-from lexintel_ingest.storage import R2Config, StorageError, load_dotenv, load_storage, object_key
-
 
 RESULTS = """
 <div class="distTableContent">
@@ -68,12 +68,14 @@ class SplitWindowTests(unittest.TestCase):
         self.assertEqual(windows[-1], (date(2024, 3, 3), date(2024, 3, 31)))
         # Every window fits the service limit of 31 inclusive days.
         self.assertTrue(all((end - start).days + 1 <= 31 for start, end in windows))
-        for (_, previous_end), (next_start, _) in zip(windows, windows[1:]):
+        for (_, previous_end), (next_start, _) in pairwise(windows):
             self.assertEqual((next_start - previous_end).days, 1)
 
     def test_single_day_and_exact_limit_do_not_split(self):
         self.assertEqual(list(split_window(date(2024, 5, 5), date(2024, 5, 5))), [(date(2024, 5, 5), date(2024, 5, 5))])
-        self.assertEqual(list(split_window(date(2024, 5, 1), date(2024, 5, 31))), [(date(2024, 5, 1), date(2024, 5, 31))])
+        self.assertEqual(
+            list(split_window(date(2024, 5, 1), date(2024, 5, 31))), [(date(2024, 5, 1), date(2024, 5, 31))]
+        )
 
     def test_rejects_reversed_period(self):
         with self.assertRaises(ValueError):
@@ -117,12 +119,12 @@ class ParseResultsTests(unittest.TestCase):
 
 class DateParsingTests(unittest.TestCase):
     def test_reads_both_label_formats(self):
-        self.assertEqual(_parse_date("06-11-2026(English)"), date(2026, 11, 6))
-        self.assertEqual(_parse_date("Judgement 06-Nov-2026"), date(2026, 11, 6))
+        self.assertEqual(parse_date("06-11-2026(English)"), date(2026, 11, 6))
+        self.assertEqual(parse_date("Judgement 06-Nov-2026"), date(2026, 11, 6))
 
     def test_returns_none_for_unparseable_text(self):
-        self.assertIsNone(_parse_date("2026 INSC 1204(English)"))
-        self.assertIsNone(_parse_date("31-02-2026"))
+        self.assertIsNone(parse_date("2026 INSC 1204(English)"))
+        self.assertIsNone(parse_date("31-02-2026"))
 
 
 class _StubResponse:
@@ -194,9 +196,8 @@ class ScraperTests(unittest.TestCase):
         self.assertEqual(payload["_form_signature"], "sig")
 
     def test_search_rejects_window_at_or_over_the_limit(self):
-        with JudgmentScraper(client=_StubClient(FORM_PAGE, [])) as scraper:
-            with self.assertRaises(ValueError):
-                scraper.search(date(2026, 1, 1), date(2026, 2, 1))
+        with JudgmentScraper(client=_StubClient(FORM_PAGE, [])) as scraper, self.assertRaises(ValueError):
+            scraper.search(date(2026, 1, 1), date(2026, 2, 1))
 
     def test_search_accepts_a_full_31_day_window(self):
         client = _StubClient(FORM_PAGE, [success_response(RESULTS)])
@@ -206,16 +207,14 @@ class ScraperTests(unittest.TestCase):
 
     def test_missing_nonce_is_reported_once(self):
         client = _StubClient("<html><body>No form here</body></html>", [])
-        with JudgmentScraper(client=client) as scraper:
-            with self.assertRaises(ScrapeError):
-                scraper.search(date(2026, 11, 5), date(2026, 11, 6))
+        with JudgmentScraper(client=client) as scraper, self.assertRaises(ScrapeError):
+            scraper.search(date(2026, 11, 5), date(2026, 11, 6))
 
     def test_service_failure_is_raised_as_scrape_error(self):
         failure = _StubResponse({"success": False, "data": '{"message":"Nonce Verification Failed."}'})
         client = _StubClient(FORM_PAGE, [failure])
-        with JudgmentScraper(client=client) as scraper:
-            with self.assertRaises(ScrapeError):
-                scraper.search(date(2026, 11, 5), date(2026, 11, 6))
+        with JudgmentScraper(client=client) as scraper, self.assertRaises(ScrapeError):
+            scraper.search(date(2026, 11, 5), date(2026, 11, 6))
 
     def test_download_skips_existing_file_and_writes_pdf(self):
         judgment = Judgment(
@@ -264,10 +263,9 @@ class ScraperTests(unittest.TestCase):
         client = _StubClient(FORM_PAGE, [not_pdf])
         client.get = lambda url, **kwargs: not_pdf  # type: ignore[method-assign]
 
-        with tempfile.TemporaryDirectory() as tmp:
-            with JudgmentScraper(client=client) as scraper:
-                self.assertIsNone(scraper.download(judgment, Path(tmp)))
-                self.assertEqual(list(Path(tmp).iterdir()), [])
+        with tempfile.TemporaryDirectory() as tmp, JudgmentScraper(client=client) as scraper:
+            self.assertIsNone(scraper.download(judgment, Path(tmp)))
+            self.assertEqual(list(Path(tmp).iterdir()), [])
 
 
 def _pdf_judgment(name: str = "x.pdf") -> Judgment:
@@ -352,8 +350,10 @@ class ObjectKeyTests(unittest.TestCase):
 
 class R2ConfigTests(unittest.TestCase):
     def test_returns_none_when_nothing_is_configured(self):
-        with tempfile.TemporaryDirectory() as cwd, mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
-            Path, "cwd", return_value=Path(cwd)
+        with (
+            tempfile.TemporaryDirectory() as cwd,
+            mock.patch.dict(os.environ, {}, clear=True),
+            mock.patch.object(Path, "cwd", return_value=Path(cwd)),
         ):
             self.assertIsNone(R2Config.from_env())
 
@@ -374,9 +374,8 @@ class R2ConfigTests(unittest.TestCase):
 
     def test_partial_configuration_is_an_error(self):
         env = {"R2_ACCOUNT_ID": "acct", "R2_BUCKET": "bucket"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            with self.assertRaises(StorageError) as caught:
-                R2Config.from_env()
+        with mock.patch.dict(os.environ, env, clear=True), self.assertRaises(StorageError) as caught:
+            R2Config.from_env()
         self.assertIn("R2_ACCESS_KEY_ID", str(caught.exception))
 
 
@@ -388,7 +387,7 @@ class DotEnvTests(unittest.TestCase):
                 "# comment\n"
                 "\n"
                 "R2_ACCOUNT_ID=acct\n"
-                "export R2_BUCKET=\"quoted-bucket\"\n"
+                'export R2_BUCKET="quoted-bucket"\n'
                 "R2_PREFIX='judgments/sci'\n"
                 "R2_SECRET_ACCESS_KEY=s3cr3t=with=equals\n"
                 "NOT_AN_ASSIGNMENT\n"
@@ -421,9 +420,11 @@ class DotEnvTests(unittest.TestCase):
             (Path(tmp) / ".env").write_text(
                 "R2_ACCOUNT_ID=acct\nR2_ACCESS_KEY_ID=key\nR2_SECRET_ACCESS_KEY=secret\nR2_BUCKET=bucket\n"
             )
-            with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
-                Path, "cwd", return_value=Path(tmp)
-            ), mock.patch("lexintel_ingest.storage.boto3.client") as client:
+            with (
+                mock.patch.dict(os.environ, {}, clear=True),
+                mock.patch.object(Path, "cwd", return_value=Path(tmp)),
+                mock.patch("lexintel.scraper.r2.boto3.client") as client,
+            ):
                 storage = load_storage()
             self.assertIsNotNone(storage)
             assert storage is not None
@@ -438,7 +439,7 @@ class DotEnvTests(unittest.TestCase):
 
 
 def _r2_storage(fake: _FakeS3, prefix: str = "judgments"):
-    from lexintel_ingest.storage import R2Storage
+    from lexintel.scraper.r2 import R2Storage
 
     config = R2Config(
         account_id="acct",
@@ -519,9 +520,8 @@ class DownloadWithR2Tests(unittest.TestCase):
         client = _StubClient(FORM_PAGE, [])
         client.get = lambda url, **kwargs: _pdf_response()  # type: ignore[method-assign]
         stats = ScrapeStats()
-        with tempfile.TemporaryDirectory() as tmp:
-            with JudgmentScraper(client=client) as scraper:
-                scraper.download(_pdf_judgment(), Path(tmp), stats)
+        with tempfile.TemporaryDirectory() as tmp, JudgmentScraper(client=client) as scraper:
+            scraper.download(_pdf_judgment(), Path(tmp), stats)
         self.assertEqual(stats.uploaded, 0)
         self.assertEqual(stats.upload_skipped, 0)
 
@@ -535,17 +535,13 @@ class ScrapeWithR2Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = Path(tmp) / "index.json"
             with JudgmentScraper(client=client, storage=_r2_storage(fake), politeness_delay=0) as scraper:
-                judgments, stats = scraper.scrape(
-                    date(2026, 11, 5), date(2026, 11, 6), Path(tmp), manifest=manifest
-                )
+                judgments, stats = scraper.scrape(date(2026, 11, 5), date(2026, 11, 6), Path(tmp), manifest=manifest)
             self.assertEqual(len(judgments), 2)
             payload = json.loads(manifest.read_text())
             self.assertEqual(payload["storage"]["kind"], "r2")
             self.assertEqual(payload["storage"]["prefix"], "judgments")
             first = payload["judgments"][0]
-            self.assertEqual(
-                first["r2_key"], "judgments/531_2025_14_1501_76171_Judgement_06-Nov-2026.pdf"
-            )
+            self.assertEqual(first["r2_key"], "judgments/531_2025_14_1501_76171_Judgement_06-Nov-2026.pdf")
             self.assertEqual(
                 first["r2_url"],
                 "https://files.example.com/judgments/531_2025_14_1501_76171_Judgement_06-Nov-2026.pdf",
@@ -604,7 +600,7 @@ class SyncDirectoryTests(unittest.TestCase):
 class MainTests(unittest.TestCase):
     def test_partial_upload_failure_returns_nonzero(self):
         stats = ScrapeStats(upload_failed=1, errors=["upload failed"])
-        with mock.patch("lexintel_ingest.sci_scraper.JudgmentScraper") as scraper:
+        with mock.patch("lexintel.scraper.sci.JudgmentScraper") as scraper:
             scraper.return_value.__enter__.return_value.scrape.return_value = ([_pdf_judgment()], stats)
             self.assertEqual(main(["--from", "27-11-2026", "--to", "27-11-2026", "--no-r2"]), 1)
 
@@ -617,11 +613,13 @@ class MainTests(unittest.TestCase):
             main([])
 
     def test_sync_without_r2_configuration_exits_with_error(self):
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
-            Path, "cwd", return_value=Path(tmp)
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.dict(os.environ, {}, clear=True),
+            mock.patch.object(Path, "cwd", return_value=Path(tmp)),
+            self.assertRaises(SystemExit) as caught,
         ):
-            with self.assertRaises(SystemExit) as caught:
-                main(["--sync", tmp])
+            main(["--sync", tmp])
         self.assertNotEqual(caught.exception.code, 0)
 
     def test_sync_uploads_directory(self):
@@ -633,18 +631,24 @@ class MainTests(unittest.TestCase):
             "R2_BUCKET": "bucket",
             "R2_PREFIX": "judgments",
         }
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, env, clear=True), mock.patch.object(
-            Path, "cwd", return_value=Path(tmp)
-        ), mock.patch("lexintel_ingest.storage.boto3.client", return_value=fake):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.dict(os.environ, env, clear=True),
+            mock.patch.object(Path, "cwd", return_value=Path(tmp)),
+            mock.patch("lexintel.scraper.r2.boto3.client", return_value=fake),
+        ):
             Path(tmp, "a.pdf").write_bytes(b"%PDF-a")
             self.assertEqual(main(["--sync", tmp]), 0)
         self.assertEqual(fake.puts, ["judgments/a.pdf"])
 
     def test_sync_reads_r2_settings_from_dotenv_in_cwd(self):
         fake = _FakeS3()
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
-            Path, "cwd", return_value=Path(tmp)
-        ), mock.patch("lexintel_ingest.storage.boto3.client", return_value=fake):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.dict(os.environ, {}, clear=True),
+            mock.patch.object(Path, "cwd", return_value=Path(tmp)),
+            mock.patch("lexintel.scraper.r2.boto3.client", return_value=fake),
+        ):
             (Path(tmp) / ".env").write_text(
                 "R2_ACCOUNT_ID=acct\nR2_ACCESS_KEY_ID=key\nR2_SECRET_ACCESS_KEY=secret\nR2_BUCKET=bucket\nR2_PREFIX=judgments\n"
             )
@@ -656,12 +660,9 @@ class MainTests(unittest.TestCase):
 class ReliabilityTests(unittest.TestCase):
     def test_r2_api_error_is_wrapped(self):
         fake = _FakeS3()
-        error = botocore.exceptions.ClientError(
-            {"Error": {"Code": "AccessDenied", "Message": "Denied"}}, "PutObject"
-        )
-        with mock.patch.object(fake, "put_object", side_effect=error):
-            with self.assertRaises(StorageError):
-                _r2_storage(fake).upload("judgments/x.pdf", b"%PDF-test")
+        error = botocore.exceptions.ClientError({"Error": {"Code": "AccessDenied", "Message": "Denied"}}, "PutObject")
+        with mock.patch.object(fake, "put_object", side_effect=error), self.assertRaises(StorageError):
+            _r2_storage(fake).upload("judgments/x.pdf", b"%PDF-test")
 
     def test_rejects_lookalike_pdf_host(self):
         self.assertEqual(parse_results(RESULTS.replace("api.sci.gov.in/", "api.sci.gov.in.evil.test/")), [])
@@ -672,7 +673,7 @@ class ReliabilityTests(unittest.TestCase):
 
     def test_rate_limit_is_retried(self):
         client = _StubClient(FORM_PAGE, [_StubResponse({}, 429), success_response(RESULTS)])
-        with mock.patch("lexintel_ingest.sci_scraper.time.sleep"), JudgmentScraper(client=client) as scraper:
+        with mock.patch("lexintel.scraper.sci.time.sleep"), JudgmentScraper(client=client) as scraper:
             self.assertEqual(len(scraper.search(date(2026, 11, 1), date(2026, 11, 2))), 2)
 
     def test_invalid_json_shape_is_reported(self):

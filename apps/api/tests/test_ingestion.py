@@ -3,8 +3,9 @@ from uuid import uuid4
 
 import httpx
 
-from lexintel_ingest.embeddings import DIMENSIONS, EmbeddingFailure, OpenRouterEmbedder
-from lexintel_ingest.worker import Job, _index
+from lexintel.ingestion.embeddings import DIMENSIONS, EmbeddingFailure, OpenRouterEmbedder
+from lexintel.ingestion.indexing import index_chunks
+from lexintel.ingestion.jobs import Job
 
 
 class EmbeddingProtocolTests(unittest.TestCase):
@@ -13,11 +14,13 @@ class EmbeddingProtocolTests(unittest.TestCase):
 
         def respond(request):
             seen.append(request.read())
-            return httpx.Response(200, json={
-                "data": [{"index": 1, "embedding": [1] * DIMENSIONS},
-                         {"index": 0, "embedding": [2] * DIMENSIONS}],
-                "usage": {"prompt_tokens": 7},
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "data": [{"index": 1, "embedding": [1] * DIMENSIONS}, {"index": 0, "embedding": [2] * DIMENSIONS}],
+                    "usage": {"prompt_tokens": 7},
+                },
+            )
 
         with httpx.Client(base_url="https://provider.test", transport=httpx.MockTransport(respond)) as client:
             result = OpenRouterEmbedder(client).embed(["First", "Second"])
@@ -39,5 +42,5 @@ class BudgetTests(unittest.TestCase):
         job = Job(uuid4(), uuid4(), uuid4(), 1, "large.txt", "txt", "large.txt", "hash")
         chunk = {"search_text": "x" * 2_000_001}
         with self.assertRaises(EmbeddingFailure) as raised:
-            _index(job, {"chunks": [chunk]}, None, None)
+            index_chunks(job, {"chunks": [chunk]}, None, None)
         self.assertEqual(raised.exception.code, "embedding_input_limit")
