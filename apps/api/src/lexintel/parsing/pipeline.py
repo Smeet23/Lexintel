@@ -6,12 +6,12 @@ from argparse import ArgumentParser
 from pathlib import Path
 from zipfile import ZipFile
 
-from lexintel.layout import extract_layout
 from lexintel.metadata import stamp
 from lexintel.metadata.rules import extract_rule_fields
-from lexintel.native_pdf import Page
-from lexintel.pdf_pages import load_pdf
-from lexintel.structure import build_structure, classify, extract_metadata, extract_references
+from lexintel.parsing.layout import extract_layout
+from lexintel.parsing.native_pdf import Page
+from lexintel.parsing.pdf_pages import load_pdf
+from lexintel.parsing.structure import build_structure, classify, extract_metadata, extract_references
 
 
 class ParseError(Exception):

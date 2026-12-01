@@ -8,7 +8,7 @@ from lexintel.metadata import stamp
 from lexintel.metadata.extractor import ModelError, StructuredModel, extract_with_model
 from lexintel.metadata.registry import REGISTRY, TYPES, ValueType, describe, resolve_fields
 from lexintel.metadata.rules import derive_document_date
-from lexintel.structure import _field
+from lexintel.parsing.structure import _field
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def enrich(artifact, model: StructuredModel):
 
     Returns the (possibly rebuilt) artifact and whether its chunks changed.
     """
-    from lexintel.pipeline import pages_from_artifact, rebuild
+    from lexintel.parsing.pipeline import pages_from_artifact, rebuild
 
     pages, _ = pages_from_artifact(artifact)
     profile = artifact["profile"]
@@ -106,7 +106,7 @@ def _single(field, value):
 
 def apply_corrections(artifact, *, document_type=None, subtype=None, fields=None):
     """Apply user corrections. Returns (artifact, chunks_changed)."""
-    from lexintel.pipeline import rebuild
+    from lexintel.parsing.pipeline import rebuild
 
     changed = False
     profile = artifact["profile"]

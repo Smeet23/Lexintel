@@ -12,7 +12,7 @@ import pypdfium2 as pdfium
 from pypdfium2 import raw
 
 from lexintel.config import settings
-from lexintel.native_pdf import Page, Rectangle, enclose, read_page
+from lexintel.parsing.native_pdf import Page, Rectangle, enclose, read_page
 
 
 def _intersection(a: Rectangle, b: Rectangle) -> float:

@@ -22,8 +22,8 @@ from urllib.request import Request, urlopen
 from lexintel.metadata import stamp
 from lexintel.metadata.extractor import AnswerServiceModel, ModelError, extract_with_model
 from lexintel.metadata.rules import extract_rule_fields
-from lexintel.pipeline import _text_page
-from lexintel.structure import classify, extract_metadata
+from lexintel.parsing.pipeline import _text_page
+from lexintel.parsing.structure import classify, extract_metadata
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -35,7 +35,7 @@ GUJARAT = Path(os.getenv("LEXINTEL_GUJARAT_CORPUS", REPO.parent / "gujarat-legal
 def load_pages(path):
     if path.suffix == ".txt":
         return [_text_page(path)]
-    from lexintel.pdf_pages import load_pdf
+    from lexintel.parsing.pdf_pages import load_pdf
 
     try:
         pages, _, _ = load_pdf(path)

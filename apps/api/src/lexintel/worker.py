@@ -133,7 +133,7 @@ def _run_parser(job, directory: Path, lost: Event):
         if key not in {"OPENROUTER_API_KEY", "OPENROUTER_API_KEY_FILE", "DATABASE_URL"}
     }
     task = subprocess.Popen(
-        [sys.executable, "-m", "lexintel.pipeline", str(path), job.file_type, str(directory)],
+        [sys.executable, "-m", "lexintel.parsing.pipeline", str(path), job.file_type, str(directory)],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         env=parser_environment,

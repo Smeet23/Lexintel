@@ -15,9 +15,9 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from lexintel.native_pdf import Page
+from lexintel.parsing.native_pdf import Page
+from lexintel.parsing.structure import build_structure
 from lexintel.retrieval import CANDIDATE_LIMIT, rank_passages, reciprocal_rank_fusion, source_pages
-from lexintel.structure import build_structure
 
 HERE = Path(__file__).resolve().parent
 TOP_K = 5

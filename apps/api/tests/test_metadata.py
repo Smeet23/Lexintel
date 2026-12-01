@@ -9,9 +9,9 @@ from lexintel.metadata.normalize import jurisdiction_from, parse_date, parse_dur
 from lexintel.metadata.rules import extract_rule_fields
 from lexintel.metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata
 from lexintel.metadata.verify import Locator
-from lexintel.native_pdf import Page
-from lexintel.pipeline import parse_document
-from lexintel.structure import classify, extract_metadata
+from lexintel.parsing.native_pdf import Page
+from lexintel.parsing.pipeline import parse_document
+from lexintel.parsing.structure import classify, extract_metadata
 
 
 def page(text, number=1):

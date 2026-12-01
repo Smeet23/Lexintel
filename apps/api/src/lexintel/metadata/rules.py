@@ -17,7 +17,7 @@ from lexintel.metadata.normalize import (
     parse_money,
 )
 from lexintel.metadata.registry import primary_date
-from lexintel.structure import _field, _lines, _span
+from lexintel.parsing.structure import _field, _lines, _span
 
 DATE = DATE_PATTERN
 MONEY = r"(?:Rs\.?|₹|INR|USD|US\$|\$)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:/-|lakhs?|lacs?|crores?|million))?"

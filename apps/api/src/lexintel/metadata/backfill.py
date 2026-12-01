@@ -16,7 +16,7 @@ from lexintel.config import settings
 from lexintel.db import connection
 from lexintel.metadata.extractor import AnswerServiceModel
 from lexintel.metadata.service import enrich
-from lexintel.pipeline import ParseError, assemble, pages_from_artifact
+from lexintel.parsing.pipeline import ParseError, assemble, pages_from_artifact
 
 logger = logging.getLogger(__name__)
 

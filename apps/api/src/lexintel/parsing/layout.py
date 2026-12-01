@@ -6,7 +6,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from lexintel.config import settings
-from lexintel.native_pdf import Page, Rectangle
+from lexintel.parsing.native_pdf import Page, Rectangle
 
 
 def text_key(text: str) -> str:

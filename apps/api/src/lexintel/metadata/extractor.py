@@ -17,7 +17,7 @@ from lexintel.metadata.normalize import has_number, jurisdiction_from, normalize
 from lexintel.metadata.registry import REGISTRY, TYPES, resolve_fields
 from lexintel.metadata.rules import _india, derive_document_date
 from lexintel.metadata.verify import Locator
-from lexintel.structure import _field
+from lexintel.parsing.structure import _field
 
 PASSAGE_CHARACTERS = 1500
 CONTEXT_CHARACTERS = 28000

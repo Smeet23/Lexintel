@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from reportlab.pdfgen.canvas import Canvas
 
-from lexintel.native_pdf import inspect_pdf
+from lexintel.parsing.native_pdf import inspect_pdf
 
 
 class NativePdfTests(unittest.TestCase):
@@ -52,7 +52,7 @@ class NativePdfTests(unittest.TestCase):
             self.assertEqual(len(document.provisions[1].spans), 1)
 
             result = subprocess.run(
-                [sys.executable, "-m", "lexintel", str(path)],
+                [sys.executable, "-m", "lexintel.parsing.cli", str(path)],
                 check=True,
                 capture_output=True,
                 text=True,
