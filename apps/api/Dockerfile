@@ -12,7 +12,7 @@ RUN useradd --create-home --uid 10001 lexintel && install -d -o lexintel -g lexi
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-editable
 USER lexintel
-CMD ["uvicorn", "lexintel.api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "lexintel.http.app:app", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM base AS parser-tools
 RUN <<'INSTALL'

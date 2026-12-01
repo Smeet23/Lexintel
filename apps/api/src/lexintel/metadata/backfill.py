@@ -10,10 +10,10 @@ import json
 import logging
 from argparse import ArgumentParser
 
-from psycopg.types.json import Jsonb
-
 from lexintel.config import settings
 from lexintel.db import connection
+from lexintel.documents.queries import get_artifact
+from lexintel.metadata import queries
 from lexintel.metadata.extractor import AnswerServiceModel
 from lexintel.metadata.service import enrich
 from lexintel.parsing.pipeline import ParseError, assemble, pages_from_artifact
@@ -61,19 +61,11 @@ def main():
     if args.model and not settings.answer_url:
         raise SystemExit("LEXINTEL_ANSWER_URL is not set")
     with connection() as conn:
-        # Documents still being processed are left to the worker.
-        query = """SELECT p.document_id, d.name FROM parsed_documents p JOIN documents d ON d.id = p.document_id
-                   JOIN ingestion_jobs j ON j.document_id = d.id
-                   WHERE j.status NOT IN ('queued', 'parsing', 'indexing', 'retrying')"""
-        rows = conn.execute(
-            query + (" AND d.matter_id = %s" if args.matter else ""), (args.matter,) if args.matter else ()
-        ).fetchall()
+        rows = queries.parsed_documents_at_rest(conn, args.matter)
     changed_types = 0
     for row in rows:
         with connection() as conn:
-            artifact = conn.execute(
-                "SELECT artifact FROM parsed_documents WHERE document_id = %s", (row["document_id"],)
-            ).fetchone()["artifact"]
+            artifact = get_artifact(conn, row["document_id"])
         before = artifact["profile"]["type"]
         try:
             updated, chunks_changed = refresh(artifact)
@@ -89,17 +81,9 @@ def main():
         if args.dry_run:
             continue
         with connection() as conn:
-            conn.execute(
-                "UPDATE parsed_documents SET artifact = %s WHERE document_id = %s", (Jsonb(updated), row["document_id"])
-            )
+            queries.save_artifact(conn, row["document_id"], updated)
             if chunks_changed:
-                conn.execute("DELETE FROM document_chunks WHERE document_id = %s", (row["document_id"],))
-                conn.execute(
-                    """UPDATE ingestion_jobs SET status = 'queued', attempts = 0, available_at = now(),
-                       lease_token = NULL, lease_until = NULL, error_code = NULL, error_detail = NULL, updated_at = now()
-                       WHERE document_id = %s AND status NOT IN ('queued', 'parsing', 'indexing', 'retrying')""",
-                    (row["document_id"],),
-                )
+                queries.requeue_for_index(conn, row["document_id"], skip_active=True)
     logger.info("%d documents, %d changed type%s", len(rows), changed_types, " (dry run)" if args.dry_run else "")
 
 

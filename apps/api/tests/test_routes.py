@@ -6,7 +6,7 @@ Regenerate the snapshot with: python -m tests.test_routes
 import unittest
 from pathlib import Path
 
-from lexintel.api import app
+from lexintel.http.app import app
 
 SNAPSHOT = Path(__file__).with_name("routes.txt")
 

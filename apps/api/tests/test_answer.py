@@ -7,8 +7,8 @@ from uuid import uuid4
 import httpx
 from benchmarks.answer_eval import fact_supported, score, summarize
 
-from lexintel import chat
-from lexintel.answer import ABSTENTION, build_prompt, parse_output, render, verify
+from lexintel.chat import generation, queries, service
+from lexintel.chat.grounding import ABSTENTION, build_prompt, parse_output, render, verify
 
 
 def passage(text, name):
@@ -20,6 +20,9 @@ def passage(text, name):
         "document_id": name,
         "source_spans": [{"page_number": 2, "text": text, "start": 100}],
     }
+
+
+SETTINGS = SimpleNamespace(answer_url="http://local", answer_timeout=60)
 
 
 class AnswerTests(unittest.TestCase):
@@ -130,14 +133,15 @@ class AnswerTests(unittest.TestCase):
         conn = MagicMock()
         conn.execute.return_value.fetchone.return_value = {"id": uuid4()}
         with (
-            patch.object(chat, "connection") as connection,
-            patch.object(chat, "search_passages", return_value=([{}], "bm25")),
-            patch.object(chat, "serialize_source", return_value=self.passages[0]),
-            patch.object(chat, "settings", SimpleNamespace(answer_url="http://local", answer_timeout=60)),
-            patch.object(chat.httpx.Client, "post", side_effect=httpx.ConnectError("unreachable")),
+            patch.object(service, "connection") as connection,
+            patch.object(service, "search_passages", return_value=([{}], "bm25")),
+            patch.object(service, "serialize_source", return_value=self.passages[0]),
+            patch.object(service, "settings", SETTINGS),
+            patch.object(generation, "settings", SETTINGS),
+            patch.object(generation.httpx.Client, "post", side_effect=httpx.ConnectError("unreachable")),
         ):
             connection.return_value.__enter__.return_value = conn
-            body = chat.ask(uuid4(), chat.AskRequest(question="How much?"))
+            body = service.ask(uuid4(), "How much?")
         self.assertEqual(body["answer_status"], "error")
         self.assertEqual(body["answer"], "1 matching passage from this matter.")
         self.assertEqual(body["sources"], self.passages[:1])
@@ -154,23 +158,24 @@ class AnswerTests(unittest.TestCase):
         }
         response = httpx.Response(200, json=payload, request=httpx.Request("POST", "http://local/generate"))
         with (
-            patch.object(chat, "connection") as connection,
-            patch.object(chat, "search_passages", return_value=([{}], "bm25")),
-            patch.object(chat, "serialize_source", return_value=self.passages[0]),
-            patch.object(chat, "settings", SimpleNamespace(answer_url="http://local", answer_timeout=60)),
-            patch.object(chat.httpx.Client, "post", return_value=response),
+            patch.object(service, "connection") as connection,
+            patch.object(service, "search_passages", return_value=([{}], "bm25")),
+            patch.object(service, "serialize_source", return_value=self.passages[0]),
+            patch.object(service, "settings", SETTINGS),
+            patch.object(generation, "settings", SETTINGS),
+            patch.object(generation.httpx.Client, "post", return_value=response),
         ):
             connection.return_value.__enter__.return_value = conn
-            body = chat.ask(uuid4(), chat.AskRequest(question="How much?"))
+            body = service.ask(uuid4(), "How much?")
         self.assertEqual(body["answer_status"], "answered")
         self.assertEqual(body["answer"], "The fee is fifty dollars. [1]")
         self.assertEqual((body["model"], body["tokens_used"], body["local_tokens"]), ("local-test", 0, 120))
         stored = conn.execute.call_args.args[1][-1].obj
-        restored = chat._restore_query({"citations": stored})
+        restored = queries.restore_query({"citations": stored})
         self.assertEqual(restored["citations"], body["sources"])
         self.assertEqual(restored["verified_citations"], body["citations"])
         self.assertEqual(restored["answer_status"], "answered")
-        self.assertEqual(chat._restore_query({"citations": body["sources"]})["citations"], body["sources"])
+        self.assertEqual(queries.restore_query({"citations": body["sources"]})["citations"], body["sources"])
 
 
 class FactTests(unittest.TestCase):

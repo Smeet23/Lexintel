@@ -12,6 +12,7 @@ from typing import Protocol
 
 import httpx
 
+from lexintel.config import settings
 from lexintel.metadata import stamp
 from lexintel.metadata.normalize import has_number, jurisdiction_from, normalize_value
 from lexintel.metadata.registry import REGISTRY, TYPES, resolve_fields
@@ -62,6 +63,13 @@ class AnswerServiceModel:
             return json.loads(body["text"])
         except (KeyError, TypeError, ValueError) as error:
             raise ModelError("invalid_model_output") from error
+
+
+def default_model() -> AnswerServiceModel | None:
+    """The structured model used for metadata, or None when it is disabled or not configured."""
+    if not settings.answer_url or not settings.metadata_model:
+        return None
+    return AnswerServiceModel(settings.answer_url, timeout=settings.metadata_timeout)
 
 
 def _passages(pages, fields, budget=CONTEXT_CHARACTERS):

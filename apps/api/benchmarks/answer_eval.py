@@ -9,7 +9,7 @@ from time import perf_counter
 
 import httpx
 
-from lexintel.answer import normalize
+from lexintel.chat.grounding import normalize
 
 
 def fact_supported(evidence, quote):

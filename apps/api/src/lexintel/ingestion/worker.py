@@ -30,7 +30,7 @@ from lexintel.ingestion.embeddings import (
     EmbeddingFailure,
     OpenRouterEmbedder,
 )
-from lexintel.metadata.extractor import AnswerServiceModel
+from lexintel.metadata import extractor
 from lexintel.metadata.service import enrich
 
 logger = logging.getLogger(__name__)
@@ -177,15 +177,8 @@ def _get_artifact(job):
     return row["artifact"] if row else None
 
 
-def metadata_model():
-    """The structured model used for metadata, or None when it is disabled or not configured."""
-    if not settings.answer_url or not settings.metadata_model:
-        return None
-    return AnswerServiceModel(settings.answer_url, timeout=settings.metadata_timeout)
-
-
 def _enrich(artifact, lost):
-    model = metadata_model()
+    model = extractor.default_model()
     if model is None:
         return artifact
     artifact, _ = enrich(artifact, model)

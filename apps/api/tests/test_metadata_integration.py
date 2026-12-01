@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from lexintel.api import app
 from lexintel.db import connection
+from lexintel.http.app import app
 from lexintel.ingestion.worker import run_once
 from lexintel.metadata import resolve_fields
 from test_integration import OfflineEmbedder
@@ -70,7 +70,7 @@ class MetadataIntegrationTests(unittest.TestCase):
 
     def _process(self, model):
         with (
-            patch("lexintel.ingestion.worker.metadata_model", return_value=model),
+            patch("lexintel.metadata.extractor.default_model", return_value=model),
             patch("lexintel.ingestion.worker.embedding_key", return_value=""),
         ):
             while run_once(OfflineEmbedder()):
@@ -144,7 +144,7 @@ class MetadataIntegrationTests(unittest.TestCase):
         self.assertEqual(bad.status_code, 422)
 
         # A type correction rebuilds the document and queues it for indexing again.
-        with patch("lexintel.api.settings") as api_settings:
+        with patch("lexintel.metadata.routes.settings") as api_settings:
             api_settings.answer_url = ""
             response = self.api.patch(
                 f"/matters/{matter}/documents/{minutes['id']}/metadata",
@@ -171,8 +171,8 @@ class MetadataIntegrationTests(unittest.TestCase):
         ]
         rerun_model = ScriptedModel([rerun_reply])
         with (
-            patch("lexintel.api.settings") as api_settings,
-            patch("lexintel.ingestion.worker.metadata_model", return_value=rerun_model),
+            patch("lexintel.metadata.routes.settings") as api_settings,
+            patch("lexintel.metadata.extractor.default_model", return_value=rerun_model),
         ):
             api_settings.answer_url, api_settings.metadata_model = "http://model", True
             response = self.api.post(f"/matters/{matter}/documents/{notice['id']}/metadata/rerun")

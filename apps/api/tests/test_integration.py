@@ -13,8 +13,8 @@ from PIL import Image, ImageDraw, ImageFont
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
-from lexintel.api import app
 from lexintel.db import connection
+from lexintel.http.app import app
 from lexintel.ingestion.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
 from lexintel.ingestion.worker import claim_job, run_once
 from lexintel.ranking.service import _index_batch
