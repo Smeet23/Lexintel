@@ -20,7 +20,6 @@ import time
 
 from lexintel_ingest.metadata import stamp
 from lexintel_ingest.metadata.extractor import AnswerServiceModel, ModelError, extract_with_model
-from lexintel_ingest.metadata.registry import resolve_fields
 from lexintel_ingest.metadata.rules import extract_rule_fields
 from lexintel_ingest.pipeline import _text_page
 from lexintel_ingest.structure import classify, extract_metadata

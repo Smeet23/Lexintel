@@ -25,12 +25,11 @@ file from its working directory (``apps/api`` when run through ``pnpm scrape``) 
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import logging
 import os
 from pathlib import Path, PurePosixPath
-from typing import Any, Iterable, Iterator
+from typing import Any
 
 try:
     import boto3
@@ -179,64 +178,11 @@ class R2Storage:
             raise StorageError(f"Unable to check {key}: {error}") from error
         return True
 
-    def existing_keys(self, prefix: str = "") -> set[str]:
-        """Return every key under ``prefix`` with one paginated listing.
-
-        Cheaper than calling :meth:`exists` per object: a sync over thousands of
-        PDFs costs a handful of ``GET``s instead of one ``HEAD`` per file.
-        """
-        try:
-            return set(self.iter_keys(prefix))
-        except (ClientError, BotoCoreError, OSError) as error:
-            raise StorageError(f"Unable to list {self._config.bucket}/{prefix}: {error}") from error
-
-    def upload_many(
-        self,
-        items: Iterable[tuple[str, bytes]],
-        content_type: str = "application/pdf",
-        concurrency: int = 8,
-    ) -> tuple[list[str], list[tuple[str, StorageError]]]:
-        """Upload ``(key, data)`` pairs in parallel.
-
-        Returns ``(uploaded, failed)`` where ``failed`` holds ``(key, error)`` pairs.
-        Input order is preserved in both results. boto3 clients are thread-safe, so
-        the work is spread over a thread pool; each thread still waits on the
-        network, which is where the time goes.
-        """
-        if content_type not in ("application/pdf", "application/json"):
-            raise ValueError(f"unsupported content type: {content_type}")
-        items = list(items)
-        if not items:
-            return [], []
-        workers = max(1, min(concurrency, len(items)))
-        uploaded: list[str] = []
-        failed: list[tuple[str, StorageError]] = []
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = {pool.submit(self.upload, key, data, content_type): key for key, data in items}
-            for future in futures:
-                key = futures[future]
-                try:
-                    uploaded.append(future.result())
-                except StorageError as error:
-                    failed.append((key, error))
-        return uploaded, failed
-
     def public_url(self, key: str) -> str:
         """Return a public URL for ``key`` when a public base URL is configured."""
         if not self._config.public_base_url:
             return ""
         return f"{self._config.public_base_url}/{key}"
-
-    def iter_keys(self, prefix: str | None = None) -> Iterator[str]:
-        """Yield every key in the bucket under ``prefix`` (the configured prefix by default)."""
-        prefix = self._config.prefix if prefix is None else prefix
-        paginator = self._client.get_paginator("list_objects_v2")
-        for page in paginator.paginate(Bucket=self._config.bucket, Prefix=prefix):
-            contents = page.get("Contents", [])
-            for item in contents:
-                key = item.get("Key", "")
-                if key:
-                    yield key
 
 
 def load_dotenv(path: Path | None = None) -> int:

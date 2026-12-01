@@ -243,7 +243,7 @@ def classify_rules(pages, blocks=()):
             if kind in first_title and first_title[kind][0] <= general_title:
                 scores[kind] = max(scores[kind], scores[general] + CONFIDENT_MARGIN)
     ranked = sorted(scores.items(), key=lambda item: (-item[1], TYPES.index(item[0])))
-    (best, top), (runner_up, second) = ranked[0], ranked[1]
+    (best, top), (_, second) = ranked[0], ranked[1]
     confident = top >= CONFIDENT_SCORE and top - second >= CONFIDENT_MARGIN
     if first_title:
         # The first heading names the primary document; attachments (a verifying affidavit, an annexed

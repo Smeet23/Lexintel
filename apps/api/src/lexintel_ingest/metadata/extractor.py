@@ -14,7 +14,7 @@ import httpx
 from ..structure import _field
 from . import stamp
 from .normalize import has_number, jurisdiction_from, normalize_value
-from .registry import REGISTRY, SUBTYPE_SCHEMAS, TYPES, resolve_fields
+from .registry import REGISTRY, TYPES, resolve_fields
 from .rules import _india, derive_document_date
 from .verify import Locator
 
@@ -314,6 +314,3 @@ def extract_with_model(profile, pages, model, *, classify=True):
     stamp(profile, status="complete", model=model.name)
     return changed
 
-
-def schema_subtypes(kind):
-    return [s for s in REGISTRY[kind].subtypes if s in SUBTYPE_SCHEMAS]

@@ -98,7 +98,7 @@ def _clean_name(raw):
 def _court_fields(fields, pages, day_first):
     first = _opening(pages)
     _set(fields, "court", _first(first, COURT_LINE.pattern, lambda raw: re.sub(r"\s+", " ", raw).strip(" ,.")))
-    numbers = _all(first, CASE_LINE.pattern, lambda raw: (value := re.sub(r"\s+", " ", raw).strip(" ,;:.")) if has_number(raw) else None,
+    numbers = _all(first, CASE_LINE.pattern, lambda raw: re.sub(r"\s+", " ", raw).strip(" ,;:.") if has_number(raw) else None,
                    flags=re.I | re.M, limit=8, key=lambda value: re.sub(r"\W", "", value).casefold())
     if numbers is None:
         numbers = _all(first, US_DOCKET.pattern, flags=re.M, limit=4)

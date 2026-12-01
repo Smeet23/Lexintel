@@ -35,7 +35,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from .storage import R2Config, R2Storage, StorageError, describe, load_storage, object_key
+from .storage import R2Storage, StorageError, describe, load_storage, object_key
 
 logger = logging.getLogger(__name__)
 

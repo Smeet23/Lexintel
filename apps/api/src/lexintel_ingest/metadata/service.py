@@ -59,8 +59,6 @@ def merge_model_metadata(current, updated):
 
 
 def _typed(field, value):
-    from .normalize import parse_date
-
     if value is None:
         return None
     if field.multiple:
