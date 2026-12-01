@@ -1,4 +1,4 @@
-"""Run leased ingestion jobs, save parsed artifacts, and index validated chunks."""
+"""Run leased ingestion jobs: parse in a subprocess, extract metadata, save the artifact, index its passages."""
 
 import contextlib
 import json
@@ -9,127 +9,48 @@ import socket
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
-from uuid import UUID, uuid4
 
 import httpx
 import psycopg
-from psycopg.types.json import Jsonb
 
 from lexintel.config import embedding_key, settings
 from lexintel.db import connection
-from lexintel.ingestion.embeddings import (
-    MAX_BATCH_ITEMS,
-    MAX_INPUT_BYTES,
-    MODEL,
-    Embedder,
-    EmbeddingFailure,
-    OpenRouterEmbedder,
+from lexintel.documents.queries import get_artifact
+from lexintel.ingestion.embeddings import Embedder, EmbeddingFailure, OpenRouterEmbedder
+from lexintel.ingestion.indexing import index_chunks
+from lexintel.ingestion.jobs import (
+    Job,
+    LeaseLost,
+    await_key,
+    claim_job,
+    fail_job,
+    publish_artifact,
+    renew_lease,
+    require_lease,
 )
 from lexintel.metadata import extractor
 from lexintel.metadata.service import enrich
 
 logger = logging.getLogger(__name__)
 
-
-class LeaseLost(Exception):
-    pass
+__all__ = ["Job", "LeaseLost", "claim_job", "main", "run_once"]
 
 
-@dataclass(frozen=True)
-class Job:
-    id: UUID
-    document_id: UUID
-    token: UUID
-    attempts: int
-    name: str
-    file_type: str
-    original_path: str
-    sha256: str
-
-
-def claim_job() -> Job | None:
-    token = uuid4()
-    with connection() as conn:
-        conn.execute(
-            """
-            UPDATE ingestion_jobs SET status = 'failed', lease_token = NULL, lease_until = NULL,
-                error_code = 'attempts_exhausted', error_detail = 'Worker lease expired after the final attempt',
-                updated_at = now()
-            WHERE status IN ('parsing', 'indexing') AND lease_until < now() AND attempts >= %s
-            """,
-            (settings.max_attempts,),
-        )
-        row = conn.execute(
-            """
-            WITH candidate AS (
-                SELECT j.id, p.document_id IS NOT NULL AS already_parsed
-                FROM ingestion_jobs j LEFT JOIN parsed_documents p ON p.document_id = j.document_id
-                WHERE j.attempts < %s AND (
-                   (j.status IN ('queued', 'retrying') AND j.available_at <= now())
-                   OR (j.status IN ('parsing', 'indexing') AND j.lease_until < now())
-                )
-                ORDER BY j.available_at, j.created_at
-                LIMIT 1
-                FOR UPDATE OF j SKIP LOCKED
-            )
-            UPDATE ingestion_jobs j
-            SET status = CASE WHEN candidate.already_parsed THEN 'indexing' ELSE 'parsing' END,
-                lease_token = %s, lease_until = now() + (%s * interval '1 second'),
-                attempts = j.attempts + 1, error_code = NULL, error_detail = NULL, updated_at = now()
-            FROM candidate, documents d
-            WHERE j.id = candidate.id AND d.id = j.document_id
-            RETURNING j.id, j.document_id, j.lease_token AS token, j.attempts,
-                      d.name, d.file_type, d.original_path, d.sha256
-            """,
-            (settings.max_attempts, token, settings.lease_seconds),
-        ).fetchone()
-    return Job(**row) if row else None
-
-
-def _lease_parameters(job):
-    return job.id, job.token
-
-
-def _require_lease(conn, job) -> None:
-    # Use the same document-before-job lock order as deletion.
-    document = conn.execute("SELECT id FROM documents WHERE id = %s FOR KEY SHARE", (job.document_id,)).fetchone()
-    if document is None:
-        raise LeaseLost
-    row = conn.execute(
-        """
-        SELECT id FROM ingestion_jobs WHERE id = %s AND lease_token = %s
-            AND lease_until > now() FOR UPDATE
-        """,
-        _lease_parameters(job),
-    ).fetchone()
-    if row is None:
-        raise LeaseLost
-
-
-def _heartbeat(job, stop, lost):
+def _heartbeat(job: Job, stop: Event, lost: Event) -> None:
     while not stop.wait(15):
         try:
-            with connection() as conn:
-                cursor = conn.execute(
-                    """
-                    UPDATE ingestion_jobs SET lease_until = now() + (%s * interval '1 second')
-                    WHERE id = %s AND lease_token = %s AND lease_until > now()
-                    """,
-                    (settings.lease_seconds, *_lease_parameters(job)),
-                )
-                if not cursor.rowcount:
-                    lost.set()
-                    return
+            if not renew_lease(job):
+                lost.set()
+                return
         except psycopg.Error:
             logger.warning("Could not renew the ingestion lease for job %s", job.id)
 
 
-def _run_parser(job, directory: Path, lost: Event):
+def _run_parser(job: Job, directory: Path, lost: Event) -> dict:
     path = settings.storage / job.original_path
     with path.open("rb") as original:
         if sha256(original.read()).hexdigest() != job.sha256:
@@ -169,15 +90,7 @@ def _run_parser(job, directory: Path, lost: Event):
     return json.loads((directory / "artifact.json").read_text())
 
 
-def _get_artifact(job):
-    with connection() as conn:
-        row = conn.execute(
-            "SELECT artifact FROM parsed_documents WHERE document_id = %s", (job.document_id,)
-        ).fetchone()
-    return row["artifact"] if row else None
-
-
-def _enrich(artifact, lost):
+def _enrich(artifact: dict, lost: Event) -> dict:
     model = extractor.default_model()
     if model is None:
         return artifact
@@ -187,28 +100,18 @@ def _enrich(artifact, lost):
     return artifact
 
 
-def _save_artifact(job, artifact, directory):
+def _save_artifact(job: Job, artifact: dict, directory: Path) -> dict:
     temporary_preview = artifact.pop("preview_file")
     artifact["sha256"] = job.sha256
     artifact["filename"] = job.name
     preview_path = None
     try:
         with connection() as conn:
-            _require_lease(conn, job)
+            require_lease(conn, job)
             if temporary_preview:
                 preview_path = settings.storage / f"{job.document_id}.{job.token}.preview.pdf"
                 os.replace(directory / temporary_preview, preview_path)
-                conn.execute(
-                    "UPDATE documents SET preview_path = %s WHERE id = %s", (preview_path.name, job.document_id)
-                )
-            conn.execute(
-                "INSERT INTO parsed_documents (document_id, artifact) VALUES (%s, %s)",
-                (job.document_id, Jsonb(artifact)),
-            )
-            conn.execute(
-                "UPDATE ingestion_jobs SET status = 'indexing', updated_at = now() WHERE id = %s",
-                (job.id,),
-            )
+            publish_artifact(conn, job, artifact, preview_path.name if preview_path else None)
     except Exception:
         if preview_path:
             preview_path.unlink(missing_ok=True)
@@ -216,124 +119,8 @@ def _save_artifact(job, artifact, directory):
     return artifact
 
 
-def _await_key(job):
-    with connection() as conn:
-        _require_lease(conn, job)
-        conn.execute(
-            """
-            UPDATE ingestion_jobs SET status = 'awaiting_index', lease_token = NULL, lease_until = NULL,
-                error_code = 'embedding_key_missing',
-                error_detail = 'Parsed document is available. Enable paid indexing and add a key to publish vectors.',
-                updated_at = now()
-            WHERE id = %s
-            """,
-            (job.id,),
-        )
-
-
-def _cached_vectors(job):
-    with connection() as conn:
-        rows = conn.execute(
-            """
-            SELECT input_sha256, embedding::text AS vector
-            FROM embedding_cache WHERE document_id = %s AND model = %s
-            """,
-            (job.document_id, MODEL),
-        ).fetchall()
-    return {row["input_sha256"]: row["vector"] for row in rows}
-
-
-def _save_vectors(job, values, tokens):
-    with connection() as conn:
-        _require_lease(conn, job)
-        with conn.cursor() as cursor:
-            cursor.executemany(
-                """
-                INSERT INTO embedding_cache (document_id, model, input_sha256, embedding)
-                VALUES (%s, %s, %s, %s::vector)
-                ON CONFLICT DO NOTHING
-                """,
-                [(job.document_id, MODEL, key, vector) for key, vector in values.items()],
-            )
-        conn.execute(
-            """
-            UPDATE ingestion_jobs
-            SET embedding_requests = embedding_requests + 1, embedding_tokens = embedding_tokens + %s
-            WHERE id = %s
-            """,
-            (tokens, job.id),
-        )
-
-
-def _index(job, artifact, embedder: Embedder, lost):
-    chunks = artifact["chunks"]
-    keys = [sha256(chunk["search_text"].encode("utf-8")).hexdigest() for chunk in chunks]
-    unique = {key: chunk["search_text"] for key, chunk in zip(keys, chunks, strict=True)}
-    if sum(len(text.encode("utf-8")) for text in unique.values()) > MAX_INPUT_BYTES:
-        raise EmbeddingFailure("embedding_input_limit", "Document exceeds the embedding input budget")
-
-    cached = _cached_vectors(job)
-    remaining = [key for key in unique if key not in cached]
-    for start in range(0, len(remaining), MAX_BATCH_ITEMS):
-        if lost.is_set():
-            raise LeaseLost
-        batch = remaining[start : start + MAX_BATCH_ITEMS]
-        result = embedder.embed([unique[key] for key in batch])
-        values = {
-            key: json.dumps(vector, separators=(",", ":")) for key, vector in zip(batch, result.vectors, strict=True)
-        }
-        _save_vectors(job, values, result.input_tokens)
-        cached.update(values)
-
-    records = [
-        (
-            job.document_id,
-            ordinal,
-            chunk["kind"],
-            chunk["section_name"],
-            chunk["content"],
-            chunk["search_text"],
-            Jsonb(chunk["source_spans"]),
-            MODEL,
-            cached[key],
-        )
-        for ordinal, (key, chunk) in enumerate(zip(keys, chunks, strict=True))
-    ]
-    with connection() as conn:
-        _require_lease(conn, job)
-        with conn.cursor() as cursor:
-            cursor.executemany(
-                """
-                INSERT INTO document_chunks
-                    (document_id, ordinal, kind, section_name, content, search_text, source_spans, embedding_model, embedding)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::vector)
-                """,
-                records,
-            )
-        conn.execute(
-            """
-            UPDATE ingestion_jobs SET status = %s, lease_token = NULL, lease_until = NULL, updated_at = now()
-            WHERE id = %s
-            """,
-            ("ready_with_warnings" if artifact["warnings"] else "ready", job.id),
-        )
-        # After publication the search rows own these vectors. Retain the cache
-        # only while an unfinished indexing job can need its batches again.
-        conn.execute("DELETE FROM embedding_cache WHERE document_id = %s", (job.document_id,))
-
-
-def _fail(job, error):
-    with connection() as conn:
-        _require_lease(conn, job)
-        retry = error.retryable and job.attempts < settings.max_attempts
-        conn.execute(
-            """
-            UPDATE ingestion_jobs SET status = %s, error_code = %s, error_detail = %s, updated_at = now(),
-                available_at = now() + (%s * interval '1 second'), lease_token = NULL, lease_until = NULL
-            WHERE id = %s
-            """,
-            ("retrying" if retry else "failed", error.code, error.detail, 10 * 2 ** (job.attempts - 1), job.id),
-        )
+def _fail(job: Job, error: EmbeddingFailure) -> None:
+    fail_job(job, error.code, error.detail, retryable=error.retryable)
 
 
 def run_once(embedder: Embedder | None = None) -> bool:
@@ -344,14 +131,15 @@ def run_once(embedder: Embedder | None = None) -> bool:
     heartbeat = Thread(target=_heartbeat, args=(job, stopped, lost), daemon=True)
     heartbeat.start()
     try:
-        artifact = _get_artifact(job)
+        with connection() as conn:
+            artifact = get_artifact(conn, job.document_id)
         if artifact is None:
             with TemporaryDirectory(prefix=".parse-", dir=settings.storage) as raw_directory:
                 directory = Path(raw_directory)
                 parsed = _enrich(_run_parser(job, directory, lost), lost)
                 artifact = _save_artifact(job, parsed, directory)
         if embedder is not None:
-            _index(job, artifact, embedder, lost)
+            index_chunks(job, artifact, embedder, lost)
         else:
             try:
                 key = embedding_key()
@@ -363,9 +151,9 @@ def run_once(embedder: Embedder | None = None) -> bool:
                     headers={"Authorization": f"Bearer {key}"},
                     timeout=httpx.Timeout(45, connect=10),
                 ) as client:
-                    _index(job, artifact, OpenRouterEmbedder(client), lost)
+                    index_chunks(job, artifact, OpenRouterEmbedder(client), lost)
             else:
-                _await_key(job)
+                await_key(job)
     except LeaseLost:
         logger.info("Job %s was cancelled or its lease expired", job.id)
     except EmbeddingFailure as error:

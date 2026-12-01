@@ -251,7 +251,7 @@ class IngestionIntegrationTests(unittest.TestCase):
         self.assertEqual(self.api.post(retry_url).status_code, 202)
 
         provider = OfflineEmbedder(failure_on=2)
-        with patch("lexintel.ingestion.worker.MAX_BATCH_ITEMS", 1):
+        with patch("lexintel.ingestion.indexing.MAX_BATCH_ITEMS", 1):
             self.assertTrue(run_once(provider))
             self.assertEqual(self._documents(matter_id)["agreement.txt"]["ingestion_status"], "retrying")
             with connection() as conn:

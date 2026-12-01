@@ -4,7 +4,8 @@ from uuid import uuid4
 import httpx
 
 from lexintel.ingestion.embeddings import DIMENSIONS, EmbeddingFailure, OpenRouterEmbedder
-from lexintel.ingestion.worker import Job, _index
+from lexintel.ingestion.indexing import index_chunks
+from lexintel.ingestion.jobs import Job
 
 
 class EmbeddingProtocolTests(unittest.TestCase):
@@ -41,5 +42,5 @@ class BudgetTests(unittest.TestCase):
         job = Job(uuid4(), uuid4(), uuid4(), 1, "large.txt", "txt", "large.txt", "hash")
         chunk = {"search_text": "x" * 2_000_001}
         with self.assertRaises(EmbeddingFailure) as raised:
-            _index(job, {"chunks": [chunk]}, None, None)
+            index_chunks(job, {"chunks": [chunk]}, None, None)
         self.assertEqual(raised.exception.code, "embedding_input_limit")
