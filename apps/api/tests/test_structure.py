@@ -117,3 +117,43 @@ class JudgmentChunkTests(unittest.TestCase):
 
         self.assertEqual(len(paragraphs), 2)
         self.assertEqual(sum(chunk["content"].count(sentence) for chunk in paragraphs), 3)
+
+
+class SectionNameTests(unittest.TestCase):
+    def names(self, text):
+        document = page(text)
+        profile = capture_fields(classify([document], []), [document])
+        _, chunks = build_structure([document], profile, [])
+        return profile["type"], [chunk["section_name"] for chunk in chunks]
+
+    def test_numbered_pleading_paragraphs_are_named_by_number(self):
+        kind, names = self.names(
+            "IN THE UNITED STATES DISTRICT COURT\n"
+            "COMPLAINT\n"
+            "I. THE PARTIES\n"
+            "1. Plaintiff Acme Robotics Inc. is a Delaware corporation with its principal place of business in Austin.\n"
+            "2. Defendant Beta Automation LLC is a Texas company that sells workflow software nationwide.\n"
+        )
+        self.assertEqual(kind, "pleading")
+        self.assertEqual(names[-2:], ["I. THE PARTIES > Paragraph 1", "I. THE PARTIES > Paragraph 2"])
+
+    def test_clauses_use_their_caption_or_number_not_their_text(self):
+        _, names = self.names(
+            "MASTER SERVICES AGREEMENT\n"
+            "ARTICLE II PAYMENT\n"
+            "2.1 Fees. The Customer shall pay the fees set out in Schedule A within thirty days of each invoice.\n"
+            "2.2 The Customer shall reimburse reasonable travel expenses approved in writing in advance.\n"
+            "(a) economy airfare for flights shorter than six hours, booked at least fourteen days ahead;\n"
+        )
+        self.assertIn("ARTICLE II PAYMENT > 2.1 Fees", names)
+        self.assertIn("ARTICLE II PAYMENT > Clause 2.2", names)
+        self.assertIn("ARTICLE II PAYMENT > Clause 2.2 > Clause (a)", names)
+        self.assertTrue(all(len(name or "") <= 80 for name in names))
+
+    def test_long_headings_are_shortened(self):
+        heading = "ARTICLE I " + "DEFINITIONS AND INTERPRETATION OF CERTAIN TERMS USED IN THIS AGREEMENT " * 2
+        _, names = self.names(f"SERVICES AGREEMENT\n{heading.strip()}\nThe following terms apply throughout.\n")
+        named = [name for name in names if name]
+        self.assertTrue(named[0].startswith("ARTICLE I DEFINITIONS"))
+        self.assertEqual(len(named[0]), 80)
+        self.assertTrue(named[0].endswith("…"))

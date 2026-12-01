@@ -93,17 +93,40 @@ def _node_kind(node_type, line, document_type):
     return None
 
 
+SECTION_NAME_CHARACTERS = 80
+BODY_KINDS = {"clause", "subclause"}
+CAPTION = re.compile(r"^(?P<caption>[^.:;\n]{2,60}?)[.:](?:\s|$)")
+
+
+def _section_name(node):
+    """A short name for a section, used in citations and search text.
+
+    Numbered paragraphs, clauses and sub-clauses start with body text, so their first line is not a
+    title: they get their number, plus a caption when one leads the text ("2.1 Fees. The Client ...").
+    Headings keep their text, shortened if needed.
+    """
+    if node["kind"] == "numbered_paragraph":
+        return f"Paragraph {node['label']}"
+    heading = node["heading"]
+    if node["kind"] in BODY_KINDS and node["label"]:
+        rest = heading[heading.find(node["label"]) + len(node["label"]) :].lstrip(" .)")
+        caption = CAPTION.match(rest)
+        if caption and len(caption["caption"].split()) <= 6:
+            return f"{node['label']} {caption['caption'].strip()}"
+        return f"Clause {node['label']}"
+    if len(heading) <= SECTION_NAME_CHARACTERS:
+        return heading
+    return heading[: SECTION_NAME_CHARACTERS - 1].rstrip() + "…"
+
+
 def _chunk(pages, title, node_path, spans, *, judgment=False):
     sources = [source_span(pages[page_number - 1], start, end) for page_number, start, end in spans]
     content = "\n".join(span["text"] for span in sources)
     section_parts = []
     for node in node_path:
-        if judgment and node["kind"] == "numbered_paragraph":
-            if node["function"] == "court_disposition":
-                section_parts.append("Court disposition")
-            section_parts.append(f"Paragraph {node['label']}")
-        else:
-            section_parts.append(node["heading"])
+        if judgment and node["kind"] == "numbered_paragraph" and node["function"] == "court_disposition":
+            section_parts.append("Court disposition")
+        section_parts.append(_section_name(node))
     section = " > ".join(section_parts)
     return {
         "kind": node_path[-1]["kind"] if node_path else "text",
