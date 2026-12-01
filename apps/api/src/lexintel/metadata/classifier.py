@@ -6,7 +6,7 @@ the worker can ask the model, and a weak score falls back to ``unknown``.
 """
 
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 from lexintel.metadata.registry import TYPES
 from lexintel.parsing.text import make_field, source_span, text_lines
@@ -273,21 +273,6 @@ SUBTYPE_HINTS = {
 }
 
 
-def _lines(pages):
-    for page in pages:
-        offset = 0
-        for line in page.text.splitlines(keepends=True):
-            stripped = line.rstrip()
-            lead = len(stripped) - len(stripped.lstrip())
-            if stripped.strip():
-                yield page, offset + lead, offset + len(stripped), stripped.strip()
-            offset += len(line)
-
-
-def _span(page, start, end):
-    return asdict(page.span(start, end))
-
-
 def _title_like(text):
     words = text.split()
     letters = [c for c in text if c.isalpha()]
@@ -305,7 +290,7 @@ def _body_pages(pages):
 
 def classify_rules(pages, blocks=()):
     """Classify with rules only. Returns the classification record stored on the profile."""
-    opening = list(_lines(pages[:2]))[:OPENING_LINES]
+    opening = list(text_lines(pages[:2], trim=True))[:OPENING_LINES]
     title_candidates = [
         (block["text"].strip(), block["sources"])
         for block in blocks
@@ -314,7 +299,7 @@ def classify_rules(pages, blocks=()):
         and block["sources"][0]["page_number"] in {1, 2}
     ][:18]
     for index, (page, start, end, text) in enumerate(opening):
-        title_candidates.append((text, [_span(page, start, end)]))
+        title_candidates.append((text, [source_span(page, start, end)]))
         # Titles often wrap over two or three short lines.
         joined, last = text, end
         for page2, _start2, end2, text2 in opening[index + 1 : index + 3]:
@@ -326,7 +311,7 @@ def classify_rules(pages, blocks=()):
             ):
                 break
             joined, last = f"{joined} {text2}", end2
-            title_candidates.append((joined, [_span(page, start, last)]))
+            title_candidates.append((joined, [source_span(page, start, last)]))
     title_candidates = [(text, sources) for text, sources in title_candidates if _title_like(text)]
 
     scores = {kind: 0 for kind in TYPES}
@@ -350,18 +335,18 @@ def classify_rules(pages, blocks=()):
                 if signal.zone == "top"
                 else opening
                 if signal.zone == "opening"
-                else list(_lines(_body_pages(pages)))
+                else list(text_lines(_body_pages(pages), trim=True))
             )
             for page, start, _end, text in scope:
                 match = signal.pattern.search(text)
                 if match:
-                    hit = [_span(page, start + match.start(), start + match.end())]
+                    hit = [source_span(page, start + match.start(), start + match.end())]
                     break
             if hit is None and signal.pattern.flags & re.M:
                 for page in _body_pages(pages):
                     match = signal.pattern.search(page.text)
                     if match and match.end() > match.start():
-                        hit = [_span(page, match.start(), match.end())]
+                        hit = [source_span(page, match.start(), match.end())]
                         break
         if hit is None:
             continue

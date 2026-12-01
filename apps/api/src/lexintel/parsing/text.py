@@ -6,14 +6,18 @@ from dataclasses import asdict
 from datetime import date, datetime
 
 
-def text_lines(pages):
-    """Yield (page, start, end, text) for every non-blank line, with offsets into the page text."""
+def text_lines(pages, *, trim=False):
+    """Yield (page, start, end, text) for every non-blank line, with offsets into the page text.
+
+    `trim` also drops leading whitespace, moving `start` past it.
+    """
     for page in pages:
         offset = 0
         for line in page.text.splitlines(keepends=True):
-            end = offset + len(line.rstrip())
-            if end > offset:
-                yield page, offset, end, page.text[offset:end]
+            stripped = line.rstrip()
+            lead = len(stripped) - len(stripped.lstrip()) if trim else 0
+            if stripped.strip() if trim else stripped:
+                yield page, offset + lead, offset + len(stripped), page.text[offset + lead : offset + len(stripped)]
             offset += len(line)
 
 
