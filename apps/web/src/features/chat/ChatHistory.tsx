@@ -15,7 +15,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import type { ConversationItem } from "@/lib/types"
+import type { ConversationSummary } from "@/lib/api/types"
 
 // ─── Helpers ────────────────────────────────────────────────
 
@@ -64,7 +64,7 @@ function highlightMatch(text: string, query: string): React.ReactNode {
 // ─── Props ───────────────────────────────────────────────────
 
 export interface ChatHistoryProps {
-  conversations: ConversationItem[]
+  conversations: ConversationSummary[]
   activeConversationId: string | null
   onSelect: (id: string) => void
   onNewChat: () => void
@@ -102,7 +102,7 @@ export default function ChatHistory({
   }, [conversations, searchQuery])
 
   const grouped = useMemo(() => {
-    const groups: { label: string; items: ConversationItem[] }[] = []
+    const groups: { label: string; items: ConversationSummary[] }[] = []
     let currentLabel = ""
     for (const conv of filtered) {
       const label = getDateGroup(conv.updated_at)

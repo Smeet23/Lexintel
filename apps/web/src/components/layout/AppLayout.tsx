@@ -2,8 +2,8 @@
 
 import React, { useState } from "react"
 import { motion } from "framer-motion"
-import Sidebar from "@/components/Sidebar"
-import Topbar from "@/components/Topbar"
+import Sidebar from "@/components/layout/Sidebar"
+import Topbar from "@/components/layout/Topbar"
 import { cn } from "@/lib/utils"
 
 interface AppLayoutProps {

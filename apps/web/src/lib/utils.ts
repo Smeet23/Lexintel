@@ -27,17 +27,3 @@ export function formatRelativeTime(date: string | Date): string {
   if (days < 7) return `${days}d ago`
   return formatDate(date)
 }
-
-export function formatNumber(n: number): string {
-  return new Intl.NumberFormat("en-US").format(n)
-}
-
-export function truncate(str: string, length: number): string {
-  if (str.length <= length) return str
-  return str.slice(0, length) + "..."
-}
-
-/** Returns true only for http:// or https:// URLs — guards against javascript: and data: XSS. */
-export function isSafeUrl(url: string): boolean {
-  return /^https?:\/\//.test(url)
-}

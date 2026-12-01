@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { subscribeMatterProgress } from "@/lib/api-services"
-import type { ProgressEvent } from "@/lib/types"
+import { queryKeys } from "@/lib/query-keys"
+import { subscribeMatterProgress, type ProgressEvent } from "./api"
 
 export function useMatterProgress(matterId: string | undefined, isProcessing: boolean) {
   const [progress, setProgress] = useState<ProgressEvent | null>(null)
@@ -38,10 +38,7 @@ export function useMatterProgress(matterId: string | undefined, isProcessing: bo
           es.close()
           setConnected(false)
           // Refresh matter data to pick up new status
-          queryClient.invalidateQueries({ queryKey: ["matters", matterId] })
-          queryClient.invalidateQueries({ queryKey: ["matters", matterId, "documents"] })
-          queryClient.invalidateQueries({ queryKey: ["matters", matterId, "chunks"] })
-          queryClient.invalidateQueries({ queryKey: ["matters"] })
+          queryClient.invalidateQueries({ queryKey: queryKeys.matters })
         }
       } catch {
         // ignore malformed events

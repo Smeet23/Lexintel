@@ -5,15 +5,13 @@ import { motion } from "framer-motion"
 import { CheckCircle2, Loader2, AlertCircle, Square } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import type { ProgressEvent } from "@/lib/types"
+import type { ProgressEvent } from "./api"
 
+// The API reports step 1-4: queued, reading the document, indexing passages, then ready (or error).
 const STAGES = [
-  { key: "uploaded", label: "Upload" },
-  { key: "downloading", label: "Download" },
-  { key: "chunking", label: "Chunk" },
-  { key: "embedding", label: "Embed" },
-  { key: "indexing", label: "Index" },
-  { key: "storing", label: "Store" },
+  { key: "uploaded", label: "Queued" },
+  { key: "chunking", label: "Read" },
+  { key: "embedding", label: "Index" },
   { key: "ready", label: "Ready" },
 ]
 
@@ -38,11 +36,11 @@ export default function MultiStageProgress({
     setMaxProgress((prev) => Math.max(prev, incoming))
   }, [progress])
 
-  const currentStageIndex = useMemo(() => STAGES.findIndex((s) => s.key === progress?.stage), [progress?.stage])
+  const currentStageIndex = useMemo(() => Math.min(progress?.step ?? 1, STAGES.length) - 1, [progress?.step])
 
   if (!progress) return null
 
-  const isError = !!progress.error
+  const isError = progress.stage === "error"
   const isReady = progress.stage === "ready"
   const displayPct = isReady ? 100 : maxProgress
 
@@ -52,14 +50,12 @@ export default function MultiStageProgress({
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-semibold text-amber-900">{progress.message}</p>
-          {progress.detail && !isReady && (
+          {!isReady && (
             <p className="text-xs text-amber-700 mt-0.5">
-              {progress.detail}
-              {progress.step > 0 && progress.total_steps > 0 && (
-                <span className="ml-1.5 text-amber-600">
-                  — Step {progress.step} of {progress.total_steps}
-                </span>
-              )}
+              {progress.current} of {progress.total} {progress.total === 1 ? "document" : "documents"} processed
+              <span className="ml-1.5 text-amber-600">
+                — Step {progress.step} of {progress.total_steps}
+              </span>
             </p>
           )}
         </div>
