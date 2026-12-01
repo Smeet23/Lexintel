@@ -29,7 +29,8 @@ The secretary will write to the contractor.
 
 
 class ScriptedModel:
-    """Stands in for the Codex service: answers from a queue and records prompts."""
+    """Stands in for the Codex service. Replies are a queue, or (marker, reply) pairs answered in order
+    for prompts that contain the marker, so the result does not depend on which document runs first."""
 
     name = "scripted"
 
@@ -39,7 +40,11 @@ class ScriptedModel:
 
     def complete(self, prompt, schema):
         self.calls += 1
-        reply = self.replies.pop(0)
+        if isinstance(self.replies[0], tuple):
+            index = next(i for i, (marker, _) in enumerate(self.replies) if marker in prompt)
+            reply = self.replies.pop(index)[1]
+        else:
+            reply = self.replies.pop(0)
         if reply == "empty":
             return {key: [] for key in schema["properties"]}
         return reply
@@ -95,7 +100,11 @@ class MetadataIntegrationTests(unittest.TestCase):
         # Rules are sure about the notice; the minutes need a model classification, which here is refused
         # for lack of a verifiable quote, followed by an empty extraction for the unknown schema.
         model = ScriptedModel(
-            [notice_reply, {"type": "judgment", "subtype": "", "quote": "IN THE HIGH COURT"}, "empty"]
+            [
+                ("Arvind Shah", notice_reply),
+                ("managing committee", {"type": "judgment", "subtype": "", "quote": "IN THE HIGH COURT"}),
+                ("managing committee", "empty"),
+            ]
         )
         matter = self._matter([("notice.txt", NOTICE), ("minutes.txt", MINUTES)])
         self._process(model)
