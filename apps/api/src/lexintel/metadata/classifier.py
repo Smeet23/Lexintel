@@ -9,6 +9,7 @@ import re
 from dataclasses import asdict, dataclass
 
 from lexintel.metadata.registry import TYPES
+from lexintel.parsing.text import make_field, source_span, text_lines
 
 OPENING_LINES = 80
 TOP_LINES = 25
@@ -443,3 +444,26 @@ def _subtype(kind, votes, title, pages):
         if re.search(pattern, text, flags):
             return subtype
     return None
+
+
+def classify(pages, blocks):
+    """Rule classification as a profile: type, subtype, evidence and the title it was based on, falling
+    back to a Subject/Re line for the title."""
+    classification = classify_rules(pages, blocks)
+    title = classification.pop("title")
+    if title:
+        title_field = make_field(title["text"], title["sources"])
+    else:
+        title_field = make_field()
+        subject = re.compile(r"^(?:Subject|Sub|Re)\s*[:.-][ \t]*(?P<value>\S.+)$", re.I)
+        for page, start, end, line in list(text_lines(pages[:2]))[:75]:
+            if match := subject.match(line):
+                title_field = make_field(match["value"].strip(), [source_span(page, start, end)])
+                break
+    return {
+        "type": classification["type"],
+        "subtype": classification["subtype"],
+        "classification": classification,
+        "classification_basis": classification["evidence"],
+        "metadata": {"title": title_field},
+    }

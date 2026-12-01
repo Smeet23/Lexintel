@@ -1,7 +1,9 @@
 import unittest
 
+from lexintel.metadata.captures import capture_fields
+from lexintel.metadata.classifier import classify
 from lexintel.parsing.native_pdf import Page
-from lexintel.parsing.structure import CHUNK_CHARACTERS, build_structure, classify, extract_metadata, extract_references
+from lexintel.parsing.structure import CHUNK_CHARACTERS, build_structure, extract_references
 
 
 def page(text, number=1):
@@ -19,7 +21,7 @@ class MetadataTests(unittest.TestCase):
             "7.3 Exceptions.\n"
             "7.3(b) Fraud permits immediate termination.\n"
         )
-        profile = extract_metadata(classify([document], []), [document])
+        profile = capture_fields(classify([document], []), [document])
         self.assertEqual(profile["type"], "agreement")
         self.assertEqual(profile["metadata"]["agreement_date"]["value"], "2025-01-15")
         self.assertEqual(profile["metadata"]["effective_date"]["value"], "2025-02-01")
@@ -35,7 +37,7 @@ class MetadataTests(unittest.TestCase):
 
     def test_ambiguous_date_is_preserved_as_evidence(self):
         document = page("SERVICES AGREEMENT\nEffective Date: 03/04/2025\n")
-        profile = extract_metadata(classify([document], []), [document])
+        profile = capture_fields(classify([document], []), [document])
         effective = profile["metadata"]["effective_date"]
         self.assertEqual(effective["status"], "ambiguous")
         self.assertIsNone(effective["value"])
@@ -43,7 +45,7 @@ class MetadataTests(unittest.TestCase):
 
     def test_contract_reference_does_not_turn_the_exhibit_into_a_heading(self):
         document = page("SERVICES AGREEMENT\n7.2 Exhibit A is attached.\n")
-        profile = extract_metadata(classify([document], []), [document])
+        profile = capture_fields(classify([document], []), [document])
         nodes, _ = build_structure([document], profile, [])
         self.assertEqual([node["label"] for node in nodes], ["7.2"])
 
@@ -71,7 +73,7 @@ class JudgmentChunkTests(unittest.TestCase):
                 "sources": [{"page_number": 1, "start": misplaced_heading}],
             }
         ]
-        profile = extract_metadata(classify(pages, []), pages)
+        profile = capture_fields(classify(pages, []), pages)
         nodes, chunks = build_structure(pages, profile, blocks)
 
         self.assertEqual([node["label"] for node in nodes], ["5", "5.6", "5.6.1", "10", "10.1"])
@@ -89,7 +91,7 @@ class JudgmentChunkTests(unittest.TestCase):
         first = page("JUDGMENT\n1. " + " ".join(sentences[:19]))
         second = page(" ".join(sentences[19:]), 2)
         pages = [first, second]
-        profile = extract_metadata(classify(pages, []), pages)
+        profile = capture_fields(classify(pages, []), pages)
         _, chunks = build_structure(pages, profile, [])
         paragraphs = [chunk for chunk in chunks if chunk["kind"] == "numbered_paragraph"]
 
@@ -109,7 +111,7 @@ class JudgmentChunkTests(unittest.TestCase):
     def test_long_sentence_is_not_repeated(self):
         sentence = "The court " + "reviewed a submission and " * 32 + "considered the record."
         pages = [page("JUDGMENT\n1. " + " ".join([sentence] * 3))]
-        profile = extract_metadata(classify(pages, []), pages)
+        profile = capture_fields(classify(pages, []), pages)
         _, chunks = build_structure(pages, profile, [])
         paragraphs = [chunk for chunk in chunks if chunk["kind"] == "numbered_paragraph"]
 

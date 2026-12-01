@@ -4,6 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from lexintel.metadata import REGISTRY, TYPES, describe, resolve_fields
+from lexintel.metadata.classifier import classify
 from lexintel.metadata.extractor import ModelError, extract_with_model, output_schema
 from lexintel.metadata.normalize import jurisdiction_from, parse_date, parse_duration, parse_money
 from lexintel.metadata.rules import extract_rule_fields
@@ -11,7 +12,6 @@ from lexintel.metadata.service import CorrectionError, apply_corrections, enrich
 from lexintel.metadata.verify import Locator
 from lexintel.parsing.native_pdf import Page
 from lexintel.parsing.pipeline import parse_document, rebuild
-from lexintel.parsing.structure import classify, extract_metadata
 
 
 def page(text, number=1):
@@ -20,7 +20,7 @@ def page(text, number=1):
 
 def profile_for(text):
     pages = [page(text)]
-    return extract_rule_fields(extract_metadata(classify(pages, []), pages), pages), pages
+    return extract_rule_fields(classify(pages, []), pages), pages
 
 
 JUDGMENT = """2025 INSC 999

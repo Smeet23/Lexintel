@@ -7,11 +7,12 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from lexintel.metadata import stamp
+from lexintel.metadata.classifier import classify
 from lexintel.metadata.rules import extract_rule_fields
 from lexintel.parsing.layout import extract_layout
 from lexintel.parsing.native_pdf import Page, pages_from_artifact
 from lexintel.parsing.pdf_pages import load_pdf
-from lexintel.parsing.structure import build_structure, classify, extract_metadata, extract_references
+from lexintel.parsing.structure import build_structure, extract_references
 
 
 class ParseError(Exception):
@@ -185,7 +186,7 @@ def assemble(pages, modes, kind, blocks, tables, warnings, native_properties, ov
             "confident": True,
         }
         profile["type"], profile["subtype"] = override["type"], override.get("subtype")
-    profile = extract_rule_fields(extract_metadata(profile, pages), pages)
+    profile = extract_rule_fields(profile, pages)
     profile["page_count"] = len(pages) if kind != "txt" else None
     profile["page_modes"] = sorted(set(modes))
     unreadable_pages = [page.number for page, mode in zip(pages, modes, strict=True) if mode == "unreadable"]

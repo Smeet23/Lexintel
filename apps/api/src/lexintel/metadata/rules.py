@@ -1,12 +1,13 @@
 """Deterministic field extraction for patterns that are reliable without a model.
 
-These rules extend the legacy extractor in ``structure.extract_metadata``. A rule only fills a
-field when the legacy extractor left it missing or not found, and every value keeps the span
+These rules extend the capture pass in ``metadata.captures``. A rule only fills a
+field when the capture pass left it missing or not found, and every value keeps the span
 of text it was read from.
 """
 
 import re
 
+from lexintel.metadata.captures import capture_fields
 from lexintel.metadata.normalize import (
     DATE_PATTERN,
     detect_language,
@@ -333,7 +334,8 @@ def is_indian(pages):
 
 
 def extract_rule_fields(profile, pages):
-    """Add type-specific rule values to a classified profile in place."""
+    """Add type-specific rule values to a classified profile in place: the capture pass, then these rules."""
+    capture_fields(profile, pages)
     kind, subtype, fields = profile["type"], profile.get("subtype"), profile["metadata"]
     day_first = True if is_indian(pages) else None
     to_date = _date(day_first)

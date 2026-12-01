@@ -20,10 +20,10 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 from lexintel.metadata import stamp
+from lexintel.metadata.classifier import classify
 from lexintel.metadata.extractor import AnswerServiceModel, ModelError, extract_with_model
 from lexintel.metadata.rules import extract_rule_fields
 from lexintel.parsing.pipeline import text_page
-from lexintel.parsing.structure import classify, extract_metadata
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -96,14 +96,14 @@ def run(path, model=None):
     pages = load_pages(path)
     if not pages or not any(page.text.strip() for page in pages):
         return None, pages
-    profile = extract_rule_fields(extract_metadata(classify(pages, []), pages), pages)
+    profile = extract_rule_fields(classify(pages, []), pages)
     stamp(profile, status="rules")
     if model:
         try:
             if extract_with_model(profile, pages, model):
                 override = {"type": profile["type"], "subtype": profile.get("subtype")}
                 classification = profile["classification"]
-                profile = extract_rule_fields(extract_metadata(classify(pages, []), pages), pages)
+                profile = extract_rule_fields(classify(pages, []), pages)
                 profile.update(override)
                 profile["classification"] = classification
                 extract_with_model(profile, pages, model, classify=False)
