@@ -15,7 +15,10 @@ dependencies = [
 package = false
 
 [dependency-groups]
-dev = ["reportlab>=4,<5"]
+dev = [
+    "reportlab>=4,<5",
+    "ruff>=0.17.6",
+]
 parser = [
     "docling-slim[standard]==2.151.1",
     "python-docx==1.2.0",
@@ -35,3 +38,12 @@ explicit = true
 [tool.uv.sources]
 torch = [{index = "pytorch-cpu", marker = "sys_platform == 'linux'"}]
 torchvision = [{index = "pytorch-cpu", marker = "sys_platform == 'linux'"}]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests", "benchmarks"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]  # the formatter owns line length
