@@ -10,6 +10,7 @@
     "cli": "PYTHONPATH=src uv run --locked -m lexintel_ingest",
     "scrape": "PYTHONPATH=src uv run --locked --group storage -m lexintel_ingest.sci_scraper",
     "lint": "uv run --locked ruff check src tests benchmarks && uv run --locked ruff format --check src tests benchmarks",
-    "format": "uv run --locked ruff check --fix src tests benchmarks && uv run --locked ruff format src tests benchmarks"
+    "format": "uv run --locked ruff check --fix src tests benchmarks && uv run --locked ruff format src tests benchmarks",
+    "format:check": "uv run --locked ruff format --check src tests benchmarks"
   }
 }
