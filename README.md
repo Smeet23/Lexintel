@@ -29,6 +29,7 @@ pnpm install
 | `pnpm dev:web`                   | Start only the Next.js dev server in `apps/web`                                        |
 | `pnpm dev:api`                   | Run only the API locally with reload (needs a reachable database, for example Compose) |
 | `pnpm dev:worker`                | Run the ingestion worker locally (needs a reachable database)                          |
+| `pnpm dev:answer`                | Run the Codex answer service on the host at port 8002 (needs `codex login`)            |
 | `pnpm build`                     | Production build of the frontend                                                       |
 | `pnpm lint` / `pnpm check-types` | Lint and type-check the frontend                                                       |
 | `pnpm test`                      | Backend fast test suite through `uv`                                                   |
@@ -45,7 +46,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Docker starts FastAPI, the ingestion worker, and PostgreSQL with pgvector and BM25. The API listens at `http://localhost:8000` and exposes interactive API documentation at `/docs`. The frontend can run with `pnpm dev` from the repository root. It uses the local API by default. The Compose stack is for local development and uses a loopback API binding.
+Docker starts FastAPI, the ingestion worker, the local ranking service, and PostgreSQL with pgvector and BM25. The API listens at `http://localhost:8000` and exposes interactive API documentation at `/docs`. The frontend can run with `pnpm dev` from the repository root. It uses the local API by default. The Compose stack is for local development and uses a loopback API binding.
 
 ```bash
 curl -fsS http://localhost:8000/health
@@ -130,7 +131,7 @@ Indexing uses Voyage 4 Large at 1,024 dimensions. The worker batches distinct se
 Run the fast checks from the repository root:
 
 ```bash
-npm run test
+pnpm test
 ```
 
 Run the integration suite against a separate Docker project. It exercises the real database, job worker, Docling, Tesseract, and LibreOffice with simulated embeddings.
@@ -145,7 +146,7 @@ docker compose -p lexintel-test run --rm --build --user root -T \
 The local native PDF inspector is also available without starting services:
 
 ```bash
-npm run cli -- /absolute/path/to/document.pdf
+pnpm cli -- /absolute/path/to/document.pdf
 ```
 
 ## Search uploaded evidence

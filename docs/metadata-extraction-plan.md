@@ -118,7 +118,7 @@ flowchart TD
   - A quote that can't be found makes the field `not_found` with `rejected: "unverified_quote"`.
   - A rule value and a model value that disagree make the field `conflicting`, and both are kept.
   - Values are normalized (dates, money, case numbers).
-- **Where it runs:** the worker calls a new `/extract` endpoint on the existing host Codex service (`LEXINTEL_ANSWER_URL`), after parsing and before indexing.
+- **Where it runs:** the worker calls the `/structured` endpoint on the existing host Codex service (`LEXINTEL_ANSWER_URL`), after parsing and before indexing.
   - If Codex is unavailable or times out, the document still finishes with rule fields only and `extraction.status = "partial"`. Extraction never blocks ingestion.
 - **Provenance:** stored as `profile.extraction = {schema_key, schema_version, extractor_version, model, ran_at, status}`. Re-extraction runs from the stored artifact without re-parsing.
 
@@ -168,7 +168,7 @@ Each milestone ends with tests passing and a commit.
    - Scored rules with Indian patterns and subtypes, plus `profile.classification`. Re-run the evaluation.
 4. **Rule field extractors** for the new types: notification, statute, judgment (Indian captions), affidavit and legal notice.
 5. **Codex classify and extract.**
-   - Add the `/extract` endpoint, context selector, schema-to-JSON-Schema generator and verifier.
+   - Add the `/structured` endpoint, context selector, schema-to-JSON-Schema generator and verifier.
    - Add the worker step with fallback to partial. Re-run the evaluation and compare.
 6. **API and UI.**
    - Details panel, evidence jump, corrections, rerun, filters.
