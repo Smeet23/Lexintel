@@ -59,4 +59,4 @@ RUN useradd --create-home --uid 10001 lexintel \
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --group parser --no-editable
 USER lexintel
-CMD ["python", "-m", "lexintel.worker"]
+CMD ["python", "-m", "lexintel.ingestion.worker"]

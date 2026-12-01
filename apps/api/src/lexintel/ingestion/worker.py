@@ -22,7 +22,7 @@ from psycopg.types.json import Jsonb
 
 from lexintel.config import embedding_key, settings
 from lexintel.db import connection
-from lexintel.embeddings import MAX_BATCH_ITEMS, MAX_INPUT_BYTES, MODEL, Embedder, EmbeddingFailure, OpenRouterEmbedder
+from lexintel.ingestion.embeddings import MAX_BATCH_ITEMS, MAX_INPUT_BYTES, MODEL, Embedder, EmbeddingFailure, OpenRouterEmbedder
 from lexintel.metadata.extractor import AnswerServiceModel
 from lexintel.metadata.service import enrich
 

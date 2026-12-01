@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from lexintel.api import app
 from lexintel.db import connection
 from lexintel.metadata import resolve_fields
-from lexintel.worker import run_once
+from lexintel.ingestion.worker import run_once
 from test_integration import OfflineEmbedder
 
 NOTICE = b"""R. K. MEHTA
@@ -70,8 +70,8 @@ class MetadataIntegrationTests(unittest.TestCase):
 
     def _process(self, model):
         with (
-            patch("lexintel.worker.metadata_model", return_value=model),
-            patch("lexintel.worker.embedding_key", return_value=""),
+            patch("lexintel.ingestion.worker.metadata_model", return_value=model),
+            patch("lexintel.ingestion.worker.embedding_key", return_value=""),
         ):
             while run_once(OfflineEmbedder()):
                 pass
@@ -172,7 +172,7 @@ class MetadataIntegrationTests(unittest.TestCase):
         rerun_model = ScriptedModel([rerun_reply])
         with (
             patch("lexintel.api.settings") as api_settings,
-            patch("lexintel.worker.metadata_model", return_value=rerun_model),
+            patch("lexintel.ingestion.worker.metadata_model", return_value=rerun_model),
         ):
             api_settings.answer_url, api_settings.metadata_model = "http://model", True
             response = self.api.post(f"/matters/{matter}/documents/{notice['id']}/metadata/rerun")

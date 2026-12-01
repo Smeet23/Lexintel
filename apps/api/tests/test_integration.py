@@ -15,9 +15,9 @@ from reportlab.pdfgen.canvas import Canvas
 
 from lexintel.api import app
 from lexintel.db import connection
-from lexintel.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
+from lexintel.ingestion.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
 from lexintel.ranking.service import _index_batch
-from lexintel.worker import claim_job, run_once
+from lexintel.ingestion.worker import claim_job, run_once
 
 AGREEMENT = b"""MASTER SERVICES AGREEMENT
 Made as of January 15, 2025 between Alpha Ltd ("Supplier") and Beta Ltd ("Customer").
@@ -237,7 +237,7 @@ class IngestionIntegrationTests(unittest.TestCase):
 
     def test_keyless_parse_duplicate_upload_and_cached_retry(self):
         matter_id = self._matter([("agreement.txt", AGREEMENT)])
-        with patch("lexintel.worker.embedding_key", return_value=""):
+        with patch("lexintel.ingestion.worker.embedding_key", return_value=""):
             self.assertTrue(run_once())
         doc = self._documents(matter_id)["agreement.txt"]
         self.assertEqual(doc["ingestion_status"], "awaiting_index")
@@ -251,7 +251,7 @@ class IngestionIntegrationTests(unittest.TestCase):
         self.assertEqual(self.api.post(retry_url).status_code, 202)
 
         provider = OfflineEmbedder(failure_on=2)
-        with patch("lexintel.worker.MAX_BATCH_ITEMS", 1):
+        with patch("lexintel.ingestion.worker.MAX_BATCH_ITEMS", 1):
             self.assertTrue(run_once(provider))
             self.assertEqual(self._documents(matter_id)["agreement.txt"]["ingestion_status"], "retrying")
             with connection() as conn:
@@ -267,7 +267,7 @@ class IngestionIntegrationTests(unittest.TestCase):
     def test_ask_retrieves_keyless_evidence_and_scopes_chat_and_sources(self):
         first = self._matter([("statement.txt", b"The approved payment is exactly fifty dollars.\n")])
         second = self._matter([("unrelated.txt", b"The approved payment is exactly ninety dollars.\n")])
-        with patch("lexintel.worker.embedding_key", return_value=""):
+        with patch("lexintel.ingestion.worker.embedding_key", return_value=""):
             self.assertTrue(run_once())
             self.assertTrue(run_once())
         first_url = f"/matters/{first}"
@@ -311,7 +311,7 @@ class IngestionIntegrationTests(unittest.TestCase):
 
     def test_local_vectors_follow_passage_replacement(self):
         matter = self._matter([("original.txt", b"The retention period is ten days.\n")])
-        with patch("lexintel.worker.embedding_key", return_value=""):
+        with patch("lexintel.ingestion.worker.embedding_key", return_value=""):
             self.assertTrue(run_once())
         document = self._documents(matter)["original.txt"]["id"]
         embedder = Mock()

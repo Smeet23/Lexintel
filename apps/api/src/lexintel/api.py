@@ -395,7 +395,7 @@ def _run_extraction(document_id: UUID):
 
 
 def _extract(document_id: UUID):
-    from lexintel.worker import metadata_model
+    from lexintel.ingestion.worker import metadata_model
 
     model = metadata_model()
     with connection() as conn:
