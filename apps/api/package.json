@@ -12,6 +12,7 @@
     "lint": "uv run --locked ruff check src tests benchmarks && uv run --locked ruff format --check src tests benchmarks",
     "format": "uv run --locked ruff check --fix src tests benchmarks && uv run --locked ruff format src tests benchmarks",
     "format:check": "uv run --locked ruff format --check src tests benchmarks",
-    "openapi": "uv run --locked python -m lexintel.http.export_openapi > ../web/src/lib/api/openapi.json"
+    "openapi": "uv run --locked python -m lexintel.http.export_openapi > ../web/src/lib/api/openapi.json",
+    "migrate": "uv run --locked python -m lexintel.db.migrate"
   }
 }

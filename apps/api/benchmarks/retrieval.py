@@ -15,6 +15,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from lexintel.db.migrate import migration_files
 from lexintel.parsing.native_pdf import Page
 from lexintel.parsing.structure import build_structure
 from lexintel.search.retrieval import CANDIDATE_LIMIT, rank_passages, reciprocal_rank_fusion, source_pages
@@ -103,8 +104,8 @@ def stage_variant(conn, corpus, documents):
     schema = f"bench_{uuid4().hex}"
     conn.execute(f"CREATE SCHEMA {schema}")
     conn.execute(f"SET LOCAL search_path TO {schema}, public")
-    for filename in ("schema.sql", "retrieval.sql"):
-        conn.execute((HERE.parent / "db" / filename).read_text())
+    for migration in migration_files():
+        conn.execute(migration.read_text())
     matter = conn.execute("INSERT INTO matters (name) VALUES ('Retrieval benchmark') RETURNING id").fetchone()["id"]
     ids = {}
     for key, artifact in corpus.items():

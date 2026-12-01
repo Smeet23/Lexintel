@@ -10,18 +10,24 @@ services:
       POSTGRES_PASSWORD: lexintel-local
     volumes:
       - postgres:/var/lib/postgresql/data
-      - ./apps/api/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
-      - ./apps/api/db/retrieval.sql:/docker-entrypoint-initdb.d/02-retrieval.sql:ro
-      - ./apps/api/db/local-ranking.sql:/docker-entrypoint-initdb.d/03-local-ranking.sql:ro
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "pg_isready -h 127.0.0.1 -U lexintel && psql -U lexintel -d lexintel -tAc 'SELECT 1 FROM ingestion_jobs LIMIT 0'",
-        ]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U lexintel -d lexintel"]
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # Applies pending SQL migrations, then exits; the services below start after it succeeds.
+  migrate:
+    image: lexintel-api:latest
+    build:
+      context: ./apps/api
+      target: api
+    command: ["python", "-m", "lexintel.db.migrate"]
+    environment:
+      DATABASE_URL: postgresql://lexintel:lexintel-local@db/lexintel
+    depends_on:
+      db:
+        condition: service_healthy
 
   api:
     image: lexintel-api:latest
@@ -39,8 +45,8 @@ services:
     volumes:
       - files:/var/lib/lexintel/files
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   worker:
     image: lexintel-worker:latest
@@ -64,8 +70,8 @@ services:
       - files:/var/lib/lexintel/files
       - models:/home/lexintel/.cache/huggingface
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   ranking:
     image: lexintel-ranking:latest
@@ -89,8 +95,8 @@ services:
     volumes:
       - models:/home/lexintel/.cache/huggingface
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   postgres:

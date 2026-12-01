@@ -46,7 +46,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Docker starts FastAPI, the ingestion worker, the local ranking service, and PostgreSQL with pgvector and BM25. The API listens at `http://localhost:8000` and exposes interactive API documentation at `/docs`. The frontend can run with `pnpm dev` from the repository root. It uses the local API by default. The Compose stack is for local development and uses a loopback API binding.
+Docker starts PostgreSQL with pgvector and BM25, applies pending database migrations (the one-shot `migrate` service), then starts FastAPI, the ingestion worker, and the local ranking service. The API listens at `http://localhost:8000` and exposes interactive API documentation at `/docs`. The frontend can run with `pnpm dev` from the repository root. It uses the local API by default. The Compose stack is for local development and uses a loopback API binding.
 
 ```bash
 curl -fsS http://localhost:8000/health
@@ -68,6 +68,16 @@ Visit the matter's Documents tab or use these API routes with the IDs returned f
 | `GET /matters/{matter}/documents/{document}/preview`  | PDF or rendered Word preview and plain-text originals                              |
 | `GET /matters/{matter}/chunks?document_id={document}` | Parsed chunks, including when indexing is paused                                   |
 | `POST /matters/{matter}/documents/{document}/retry`   | Requeue an eligible job using any existing parse and completed embedding batches   |
+
+## Database migrations
+
+The schema lives in numbered SQL files in `apps/api/src/lexintel/db/migrations/`. Compose applies pending ones on every start, before the API, worker and ranking service. A `schema_migrations` table records what has been applied. Outside Compose:
+
+```bash
+pnpm db:migrate        # uses DATABASE_URL
+```
+
+To change the schema, add the next numbered file (`0002_<what>.sql`); never edit a file that has been applied. Databases created before migrations existed accept the baseline (`0001_baseline.sql`) as a no-op, because every statement in it is idempotent.
 
 ## Download Supreme Court judgments
 
@@ -139,8 +149,8 @@ Run the integration suite against a separate Docker project. It exercises the re
 ```bash
 docker compose -p lexintel-test run --rm --build --user root -T \
   -e LEXINTEL_INTEGRATION_TESTS=1 -e LEXINTEL_PAID_INDEXING=0 \
-  -v "$PWD/apps/api/tests:/tests:ro" worker \
-  sh -c 'uv sync --locked --group parser && python -m unittest discover -s /tests -v'
+  -v "$PWD/apps/api/tests:/tests:ro" -v "$PWD/apps/api/benchmarks:/app/benchmarks:ro" worker \
+  sh -c 'uv sync --locked --group parser --group storage && python -m unittest discover -s /tests -v'
 ```
 
 The local native PDF inspector is also available without starting services:
@@ -153,12 +163,7 @@ pnpm cli -- /absolute/path/to/document.pdf
 
 The **Ask AI** tab searches passages from the selected matter with PostgreSQL BM25 and local E5 embeddings, then reranks the combined candidates with local MiniLM. The Docker ranking service downloads public model weights on first start and indexes parsed passages in the background. Search falls back to BM25 while the service is unavailable, busy, or indexing that matter. It shows ranked passages, source pages, and links to the originals or rendered previews. Searches use no provider tokens. Saved chats are scoped to the matter.
 
-For an existing Compose database, apply the retrieval migrations before starting the updated API. The first command backfills BM25 passages. The ranking service fills the local vector table automatically.
-
-```bash
-docker compose exec -T db psql -v ON_ERROR_STOP=1 --single-transaction -U lexintel -f - < apps/api/db/retrieval.sql
-docker compose exec -T db psql -v ON_ERROR_STOP=1 --single-transaction -U lexintel -f - < apps/api/db/local-ranking.sql
-```
+The ranking service fills the local vector table automatically.
 
 The [held-out retrieval benchmark](apps/api/benchmarks/HELDOUT.md) includes the scored comparison and reproduction commands. Set `LEXINTEL_RANKER_URL=` when starting Compose to use BM25 only.
 
@@ -224,9 +229,8 @@ rebuilds the document's sections and re-indexes it. **Re-extract** runs the mode
 again and keeps corrected fields. The document list can be filtered by type and
 party; the API also accepts `date_from` and `date_to`.
 
-For an existing database, re-apply `retrieval.sql` (see above) so that metadata
-edits do not trigger passage re-indexing. Then backfill documents parsed before this
-feature. This uses the stored pages, not a new parse:
+To add metadata to documents parsed before this feature, backfill them. This uses the
+stored pages, not a new parse:
 
 ```bash
 docker compose exec worker python -m lexintel.metadata.backfill --dry-run
