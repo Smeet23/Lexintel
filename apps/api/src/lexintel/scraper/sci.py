@@ -14,7 +14,7 @@ The search form is protected by a CAPTCHA that the site's own JavaScript bypasse
 signature are read from the page markup, which is server rendered.
 
 Downloaded PDFs are written to ``--out`` on local disk. When Cloudflare R2 credentials are
-present in the environment (see :mod:`lexintel.storage`), each PDF is also uploaded
+present in the environment (see :mod:`lexintel.scraper.r2`), each PDF is also uploaded
 to the bucket under ``R2_PREFIX`` and the manifest is uploaded next to it. An object that
 already exists in R2 is not downloaded again. Pass ``--no-r2`` to keep a run local-only.
 """
@@ -35,7 +35,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from lexintel.storage import R2Storage, StorageError, describe, load_storage, object_key
+from lexintel.scraper.r2 import R2Storage, StorageError, describe, load_storage, object_key
 
 logger = logging.getLogger(__name__)
 

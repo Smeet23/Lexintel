@@ -8,7 +8,7 @@
     "worker": "uv run --locked python -m lexintel.worker",
     "test": "uv run --locked --group storage python -m unittest discover -s tests -v",
     "cli": "uv run --locked lexintel-inspect",
-    "scrape": "uv run --locked --group storage -m lexintel.sci_scraper",
+    "scrape": "uv run --locked --group storage -m lexintel.scraper.sci",
     "lint": "uv run --locked ruff check src tests benchmarks && uv run --locked ruff format --check src tests benchmarks",
     "format": "uv run --locked ruff check --fix src tests benchmarks && uv run --locked ruff format src tests benchmarks",
     "format:check": "uv run --locked ruff format --check src tests benchmarks"

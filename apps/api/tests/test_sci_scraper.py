@@ -9,7 +9,7 @@ from unittest import mock
 
 import botocore.exceptions
 
-from lexintel.sci_scraper import (
+from lexintel.scraper.sci import (
     Judgment,
     JudgmentScraper,
     ScrapeError,
@@ -19,7 +19,7 @@ from lexintel.sci_scraper import (
     parse_results,
     split_window,
 )
-from lexintel.storage import R2Config, StorageError, load_dotenv, load_storage, object_key
+from lexintel.scraper.r2 import R2Config, StorageError, load_dotenv, load_storage, object_key
 
 RESULTS = """
 <div class="distTableContent">
@@ -423,7 +423,7 @@ class DotEnvTests(unittest.TestCase):
             with (
                 mock.patch.dict(os.environ, {}, clear=True),
                 mock.patch.object(Path, "cwd", return_value=Path(tmp)),
-                mock.patch("lexintel.storage.boto3.client") as client,
+                mock.patch("lexintel.scraper.r2.boto3.client") as client,
             ):
                 storage = load_storage()
             self.assertIsNotNone(storage)
@@ -439,7 +439,7 @@ class DotEnvTests(unittest.TestCase):
 
 
 def _r2_storage(fake: _FakeS3, prefix: str = "judgments"):
-    from lexintel.storage import R2Storage
+    from lexintel.scraper.r2 import R2Storage
 
     config = R2Config(
         account_id="acct",
@@ -600,7 +600,7 @@ class SyncDirectoryTests(unittest.TestCase):
 class MainTests(unittest.TestCase):
     def test_partial_upload_failure_returns_nonzero(self):
         stats = ScrapeStats(upload_failed=1, errors=["upload failed"])
-        with mock.patch("lexintel.sci_scraper.JudgmentScraper") as scraper:
+        with mock.patch("lexintel.scraper.sci.JudgmentScraper") as scraper:
             scraper.return_value.__enter__.return_value.scrape.return_value = ([_pdf_judgment()], stats)
             self.assertEqual(main(["--from", "27-11-2026", "--to", "27-11-2026", "--no-r2"]), 1)
 
@@ -635,7 +635,7 @@ class MainTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as tmp,
             mock.patch.dict(os.environ, env, clear=True),
             mock.patch.object(Path, "cwd", return_value=Path(tmp)),
-            mock.patch("lexintel.storage.boto3.client", return_value=fake),
+            mock.patch("lexintel.scraper.r2.boto3.client", return_value=fake),
         ):
             Path(tmp, "a.pdf").write_bytes(b"%PDF-a")
             self.assertEqual(main(["--sync", tmp]), 0)
@@ -647,7 +647,7 @@ class MainTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as tmp,
             mock.patch.dict(os.environ, {}, clear=True),
             mock.patch.object(Path, "cwd", return_value=Path(tmp)),
-            mock.patch("lexintel.storage.boto3.client", return_value=fake),
+            mock.patch("lexintel.scraper.r2.boto3.client", return_value=fake),
         ):
             (Path(tmp) / ".env").write_text(
                 "R2_ACCOUNT_ID=acct\nR2_ACCESS_KEY_ID=key\nR2_SECRET_ACCESS_KEY=secret\nR2_BUCKET=bucket\nR2_PREFIX=judgments\n"
@@ -673,7 +673,7 @@ class ReliabilityTests(unittest.TestCase):
 
     def test_rate_limit_is_retried(self):
         client = _StubClient(FORM_PAGE, [_StubResponse({}, 429), success_response(RESULTS)])
-        with mock.patch("lexintel.sci_scraper.time.sleep"), JudgmentScraper(client=client) as scraper:
+        with mock.patch("lexintel.scraper.sci.time.sleep"), JudgmentScraper(client=client) as scraper:
             self.assertEqual(len(scraper.search(date(2026, 11, 1), date(2026, 11, 2))), 2)
 
     def test_invalid_json_shape_is_reported(self):
