@@ -27,9 +27,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "question"
-        ],
+        "required": ["question"],
         "title": "AskRequest",
         "type": "object"
       },
@@ -41,13 +39,7 @@
             "type": "string"
           },
           "answer_status": {
-            "enum": [
-              "retrieval_only",
-              "error",
-              "answered",
-              "abstained",
-              "unsupported"
-            ],
+            "enum": ["retrieval_only", "error", "answered", "abstained", "unsupported"],
             "title": "Answer Status",
             "type": "string"
           },
@@ -134,10 +126,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "name",
-          "files"
-        ],
+        "required": ["name", "files"],
         "title": "Body_create_matter_matters_post",
         "type": "object"
       },
@@ -149,9 +138,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "file"
-        ],
+        "required": ["file"],
         "title": "Body_upload_document_matters__matter_id__documents_post",
         "type": "object"
       },
@@ -168,21 +155,12 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "processing",
-              "error",
-              "cancelled",
-              "ready"
-            ],
+            "enum": ["processing", "error", "cancelled", "ready"],
             "title": "Status",
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "cancelled",
-          "status"
-        ],
+        "required": ["id", "cancelled", "status"],
         "title": "CancelResponse",
         "type": "object"
       },
@@ -283,14 +261,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "matter_id",
-          "created_at",
-          "title",
-          "updated_at",
-          "queries"
-        ],
+        "required": ["id", "matter_id", "created_at", "title", "updated_at", "queries"],
         "title": "ConversationDetail",
         "type": "object"
       },
@@ -339,14 +310,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "message_count",
-          "title",
-          "last_message_preview"
-        ],
+        "required": ["id", "created_at", "updated_at", "message_count", "title", "last_message_preview"],
         "title": "ConversationSummary",
         "type": "object"
       },
@@ -368,11 +332,7 @@
             "type": "null"
           }
         },
-        "required": [
-          "id",
-          "created_at",
-          "title"
-        ],
+        "required": ["id", "created_at", "title"],
         "title": "CreatedConversation",
         "type": "object"
       },
@@ -406,12 +366,7 @@
             "type": "integer"
           },
           "status": {
-            "enum": [
-              "processing",
-              "error",
-              "cancelled",
-              "ready"
-            ],
+            "enum": ["processing", "error", "cancelled", "ready"],
             "title": "Status",
             "type": "string"
           },
@@ -463,10 +418,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "id",
-          "deleted"
-        ],
+        "required": ["id", "deleted"],
         "title": "Deleted",
         "type": "object"
       },
@@ -483,10 +435,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "matter_id",
-          "deleted_count"
-        ],
+        "required": ["matter_id", "deleted_count"],
         "title": "DeletedQueries",
         "type": "object"
       },
@@ -702,11 +651,7 @@
             "title": "Extraction Status"
           },
           "file_type": {
-            "enum": [
-              "pdf",
-              "docx",
-              "txt"
-            ],
+            "enum": ["pdf", "docx", "txt"],
             "title": "File Type",
             "type": "string"
           },
@@ -755,12 +700,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "processing",
-              "error",
-              "cancelled",
-              "ready"
-            ],
+            "enum": ["processing", "error", "cancelled", "ready"],
             "title": "Status",
             "type": "string"
           },
@@ -891,9 +831,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "status"
-        ],
+        "required": ["status"],
         "title": "Extraction",
         "type": "object"
       },
@@ -939,16 +877,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "key",
-          "label",
-          "description",
-          "value_type",
-          "multiple",
-          "exclusions",
-          "choices",
-          "group"
-        ],
+        "required": ["key", "label", "description", "value_type", "multiple", "exclusions", "choices", "group"],
         "title": "FieldDefinition",
         "type": "object"
       },
@@ -1077,9 +1006,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "status"
-        ],
+        "required": ["status"],
         "title": "Health",
         "type": "object"
       },
@@ -1124,9 +1051,7 @@
             "title": "Table"
           }
         },
-        "required": [
-          "code"
-        ],
+        "required": ["code"],
         "title": "IngestionWarning",
         "type": "object"
       },
@@ -1160,12 +1085,7 @@
             "type": "integer"
           },
           "status": {
-            "enum": [
-              "processing",
-              "error",
-              "cancelled",
-              "ready"
-            ],
+            "enum": ["processing", "error", "cancelled", "ready"],
             "title": "Status",
             "type": "string"
           },
@@ -1257,12 +1177,7 @@
             "title": "Value"
           }
         },
-        "required": [
-          "value",
-          "status",
-          "method",
-          "sources"
-        ],
+        "required": ["value", "status", "method", "sources"],
         "title": "MetadataValue",
         "type": "object"
       },
@@ -1276,13 +1191,7 @@
           "answer_status": {
             "anyOf": [
               {
-                "enum": [
-                  "retrieval_only",
-                  "error",
-                  "answered",
-                  "abstained",
-                  "unsupported"
-                ],
+                "enum": ["retrieval_only", "error", "answered", "abstained", "unsupported"],
                 "type": "string"
               },
               {
@@ -1327,13 +1236,7 @@
             "title": "Verified Citations"
           }
         },
-        "required": [
-          "id",
-          "question",
-          "answer",
-          "citations",
-          "created_at"
-        ],
+        "required": ["id", "question", "answer", "citations", "created_at"],
         "title": "QueryRecord",
         "type": "object"
       },
@@ -1392,16 +1295,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "key",
-          "label",
-          "family",
-          "version",
-          "subtypes",
-          "primary_date",
-          "fields",
-          "subtype_fields"
-        ],
+        "required": ["key", "label", "family", "version", "subtypes", "primary_date", "fields", "subtype_fields"],
         "title": "SchemaDescription",
         "type": "object"
       },
@@ -1529,12 +1423,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "page_number",
-          "start",
-          "end",
-          "text"
-        ],
+        "required": ["page_number", "start", "end", "text"],
         "title": "SourceSpan",
         "type": "object"
       },
@@ -1570,11 +1459,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
+        "required": ["loc", "msg", "type"],
         "title": "ValidationError",
         "type": "object"
       },
@@ -1594,11 +1479,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "claims_total",
-          "claims_verified",
-          "claims_dropped"
-        ],
+        "required": ["claims_total", "claims_verified", "claims_dropped"],
         "title": "Verification",
         "type": "object"
       }

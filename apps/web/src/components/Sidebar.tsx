@@ -4,26 +4,12 @@ import React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import {
-  LayoutDashboard,
-  Briefcase,
-  BookOpen,
-  Users,
-  CreditCard,
-  Settings,
-  Scale,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react"
+import { LayoutDashboard, Briefcase, Scale, ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const navigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "Matters", href: "/matters", icon: Briefcase },
-  { name: "Precedents", href: "/precedents", icon: BookOpen },
-  { name: "Team", href: "/team", icon: Users, soon: true },
-  { name: "Billing", href: "/billing", icon: CreditCard, soon: true },
-  { name: "Settings", href: "/settings", icon: Settings, soon: true },
 ]
 
 interface SidebarProps {
@@ -103,12 +89,7 @@ export default function Sidebar({ collapsed = false, onToggle, mobileOpen = fals
                     exit={{ opacity: 0, x: -4 }}
                     transition={{ duration: 0.15 }}
                   >
-                    <span className="flex items-center gap-2">
-                      {item.name}
-                      {item.soon && (
-                        <span className="text-[9px] font-medium text-muted/60 normal-case tracking-normal">Soon</span>
-                      )}
-                    </span>
+                    {item.name}
                   </motion.span>
                 )}
               </AnimatePresence>

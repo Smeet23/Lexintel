@@ -1,19 +1,5 @@
 import api from "./api"
-import type {
-  ChunkResponse,
-  ContractReviewResult,
-  DraftResponse,
-  AuditLogEntry,
-  PrecedentSearchResult,
-  SavedPrecedent,
-  ConversationItem,
-  GraphNode,
-  GraphEdge,
-  CitationNetwork,
-  TreatmentType,
-  GoodLawResponse,
-  GroundedCitation,
-} from "./types"
+import type { ChunkResponse, ConversationItem, GroundedCitation } from "./types"
 
 // ============================================
 // Types matching backend response shapes
@@ -252,15 +238,6 @@ export async function askQuestion(
   return data
 }
 
-export async function getMatterStatus(id: string): Promise<MatterStatusResponse> {
-  const { data } = await api.get<MatterStatusResponse>(`/matters/${id}/status`)
-  return data
-}
-
-// ============================================
-// Document API Functions
-// ============================================
-
 export interface DocumentResponse {
   id: string
   name: string
@@ -496,90 +473,6 @@ export function subscribeMatterProgress(matterId: string): EventSource {
   return new EventSource(`${baseURL}/matters/${matterId}/progress`)
 }
 
-// ============================================
-// Contract Review API Functions
-// ============================================
-
-export async function getContractReview(matterId: string, documentId?: string): Promise<ContractReviewResult> {
-  const params = documentId ? { document_id: documentId } : {}
-  const { data } = await api.get<ContractReviewResult>(`/matters/${matterId}/contract-review`, { params })
-  return data
-}
-
-export async function runContractReview(matterId: string, documentId?: string): Promise<ContractReviewResult> {
-  const { data } = await api.post<ContractReviewResult>(`/matters/${matterId}/contract-review`, {
-    document_id: documentId || null,
-  })
-  return data
-}
-
-// ============================================
-// Draft Assistant API Functions
-// ============================================
-
-export async function createDraft(
-  matterId: string,
-  documentType: string,
-  instructions: string,
-): Promise<DraftResponse> {
-  const { data } = await api.post<DraftResponse>(`/matters/${matterId}/drafts`, {
-    document_type: documentType,
-    instructions,
-  })
-  return data
-}
-
-export async function listDrafts(matterId: string): Promise<DraftResponse[]> {
-  const { data } = await api.get<DraftResponse[]>(`/matters/${matterId}/drafts`)
-  return data
-}
-
-// ============================================
-// Audit Log API Functions
-// ============================================
-
-export async function getAuditLog(matterId: string, limit = 100): Promise<AuditLogEntry[]> {
-  const { data } = await api.get<AuditLogEntry[]>(`/matters/${matterId}/audit-log`, { params: { limit } })
-  return data
-}
-
-// ============================================
-// Precedent API Functions
-// ============================================
-
-export async function searchPrecedents(query: string): Promise<{ results: PrecedentSearchResult[]; total: number }> {
-  const { data } = await api.post<{
-    results: PrecedentSearchResult[]
-    total: number
-  }>("/precedents/search", { query })
-  return data
-}
-
-export async function savePrecedent(
-  precedent: Omit<SavedPrecedent, "id" | "created_at">,
-): Promise<{ id: string; title: string; created_at: string }> {
-  const { data } = await api.post<{
-    id: string
-    title: string
-    created_at: string
-  }>("/precedents/save", precedent)
-  return data
-}
-
-export async function listPrecedents(): Promise<SavedPrecedent[]> {
-  const { data } = await api.get<SavedPrecedent[]>("/precedents")
-  return data
-}
-
-export async function deletePrecedent(id: string): Promise<{ id: string; deleted: boolean }> {
-  const { data } = await api.delete(`/precedents/${id}`)
-  return data
-}
-
-// ============================================
-// Conversation API Functions
-// ============================================
-
 export async function listConversations(matterId: string): Promise<ConversationItem[]> {
   const { data } = await api.get<ConversationItem[]>(`/matters/${matterId}/conversations`)
   return data
@@ -610,113 +503,4 @@ export async function deleteConversation(
 ): Promise<{ id: string; deleted: boolean }> {
   const { data } = await api.delete(`/matters/${matterId}/conversations/${conversationId}`)
   return data
-}
-
-export async function updateConversationTitle(
-  matterId: string,
-  conversationId: string,
-  title: string,
-): Promise<ConversationItem> {
-  const { data } = await api.patch<ConversationItem>(`/matters/${matterId}/conversations/${conversationId}`, { title })
-  return data
-}
-
-// ============================================
-// Citation Knowledge Graph API Functions
-// ============================================
-
-// Raw shapes returned by the backend citation_graph serializers
-// (_node_to_dict / _edge_to_dict use snake_case DB field names).
-interface RawGraphNode {
-  id: string
-  node_type: GraphNode["type"]
-  citation_text: string
-  name?: string | null
-  court?: string | null
-  year?: number | null
-  jurisdiction?: string | null
-  authority_score?: number | null
-  is_verified?: boolean
-  is_good_law?: boolean | null
-  good_law_status?: "bad" | "good" | "no_adverse" | "unknown"
-}
-
-interface RawGraphEdge {
-  source_id: string
-  target_id: string
-  treatment: TreatmentType
-  confidence?: number | null
-}
-
-interface RawCitationNetwork {
-  nodes?: RawGraphNode[]
-  edges?: RawGraphEdge[]
-  stats?: { total_nodes: number; total_edges: number }
-}
-
-function mapGraphNode(n: RawGraphNode): GraphNode {
-  return {
-    id: n.id,
-    citation: n.citation_text,
-    name: n.name ?? undefined,
-    type: n.node_type,
-    year: n.year ?? undefined,
-    jurisdiction: n.jurisdiction ?? undefined,
-    court: n.court ?? undefined,
-    authority_score: n.authority_score ?? undefined,
-    is_good_law: n.is_good_law ?? null,
-    is_verified: n.is_verified,
-    good_law_status: n.good_law_status,
-  }
-}
-
-function mapGraphEdge(e: RawGraphEdge): GraphEdge {
-  return {
-    source: e.source_id,
-    target: e.target_id,
-    treatment: e.treatment,
-    confidence: e.confidence ?? undefined,
-  }
-}
-
-function normalizeCitationNetwork(raw: RawCitationNetwork | null | undefined): CitationNetwork {
-  // Distinguish a genuinely empty graph (e.g. `{ nodes: [] }`) from a malformed
-  // response. Only treat it as malformed when the payload is missing entirely or
-  // carries neither a `nodes` nor an `edges` field.
-  if (raw == null || (raw.nodes === undefined && raw.edges === undefined)) {
-    throw new Error("Malformed citation graph response")
-  }
-  return {
-    nodes: (raw.nodes ?? []).map(mapGraphNode),
-    edges: (raw.edges ?? []).map(mapGraphEdge),
-    stats: raw.stats,
-  }
-}
-
-async function parseGraphJson(res: Response): Promise<RawCitationNetwork> {
-  try {
-    return (await res.json()) as RawCitationNetwork
-  } catch {
-    throw new Error("Citation graph response was not valid JSON")
-  }
-}
-
-export async function getGoodLawStatus(citation: string): Promise<GoodLawResponse> {
-  const res = await fetch(`${api.defaults.baseURL}/graph/case/${encodeURIComponent(citation)}/good-law`)
-  if (!res.ok) throw new Error("Failed to check good law status")
-  return res.json() as Promise<GoodLawResponse>
-}
-
-export async function getCitationNetwork(citation: string, depth = 2, maxNodes = 100): Promise<CitationNetwork> {
-  const res = await fetch(
-    `${api.defaults.baseURL}/graph/case/${encodeURIComponent(citation)}/network?depth=${depth}&max_nodes=${maxNodes}`,
-  )
-  if (!res.ok) throw new Error("Failed to get citation network")
-  return normalizeCitationNetwork(await parseGraphJson(res))
-}
-
-export async function getMatterGraph(matterId: string): Promise<CitationNetwork> {
-  const res = await fetch(`${api.defaults.baseURL}/matters/${matterId}/graph`)
-  if (!res.ok) throw new Error("Failed to get matter graph")
-  return normalizeCitationNetwork(await parseGraphJson(res))
 }
