@@ -5,13 +5,14 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from lexintel.http.schemas import SourceSpan, Stored, Strict
+from lexintel.metadata.registry import Status, ValueType
 
 
 class FieldDefinition(Strict):
     key: str
     label: str
     description: str
-    value_type: str
+    value_type: ValueType
     multiple: bool
     exclusions: list[str]
     choices: list[str]
@@ -29,11 +30,41 @@ class SchemaDescription(Strict):
     subtype_fields: dict[str, list[FieldDefinition]]
 
 
+class PreviousValue(Stored):
+    value: Any
+    status: Status
+    method: str | None
+
+
 class MetadataValue(Stored):
     value: Any
-    status: str  # found, not_found, ambiguous, conflicting, conditional, unreadable, not_applicable
-    method: str  # rule, model, user, derived, ...
+    status: Status
+    method: str | None  # rule, model, user, derived, recognized_court
     sources: list[SourceSpan]
+    raw: str | None = None  # the text as written, when the value was normalized
+    candidates: list[Any] | None = None  # the competing values of an ambiguous field
+    previous: PreviousValue | None = None  # what a user correction replaced
+    rejected: int | None = None  # model values dropped for lack of a verifiable quote
+    corrected_at: str | None = None
+    confirmed_by: str | None = None
+
+
+class Alternative(Stored):
+    type: str
+    score: float
+
+
+class Classification(Stored):
+    type: str
+    subtype: str | None
+    method: str  # rule, model, user
+    confident: bool
+    score: float | None = None
+    evidence: list[SourceSpan] = []
+    alternatives: list[Alternative] = []
+    rule_type: str | None = None  # what the rules said before a model or user override
+    rule_subtype: str | None = None
+    confirmed_by: str | None = None  # "model" when the model agreed with the rules
 
 
 class Extraction(Stored):
@@ -49,7 +80,7 @@ class Extraction(Stored):
 class DocumentMetadataResponse(Strict):
     type: str
     subtype: str | None
-    classification: dict[str, Any] | None
+    classification: Classification | None
     schema_: SchemaDescription = Field(alias="schema")
     fields: list[FieldDefinition]
     values: dict[str, MetadataValue]

@@ -20,9 +20,9 @@ class Stored(BaseModel):
 
 
 class SourceSpan(Stored):
-    page_number: int | None
-    start: int | None
-    end: int | None
+    page_number: int
+    start: int
+    end: int
     text: str
     rectangles: list[Any] = []
 

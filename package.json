@@ -20,7 +20,8 @@
     "scrape": "pnpm --filter @lexintel/api run scrape",
     "format": "pnpm --filter '*' run format",
     "format:check": "turbo run format:check",
-    "db:migrate": "pnpm --filter @lexintel/api run migrate"
+    "db:migrate": "pnpm --filter @lexintel/api run migrate",
+    "gen:api": "pnpm --filter @lexintel/api run openapi && pnpm --filter @lexintel/web run gen:api"
   },
   "devDependencies": {
     "turbo": "^2.5.10"
