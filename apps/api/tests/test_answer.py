@@ -7,8 +7,8 @@ from uuid import uuid4
 import httpx
 from benchmarks.answer_eval import fact_supported, score, summarize
 
-from lexintel_ingest import chat
-from lexintel_ingest.answer import ABSTENTION, build_prompt, parse_output, render, verify
+from lexintel import chat
+from lexintel.answer import ABSTENTION, build_prompt, parse_output, render, verify
 
 
 def passage(text, name):

@@ -1,7 +1,7 @@
 import unittest
 
-from lexintel_ingest.native_pdf import Page
-from lexintel_ingest.structure import CHUNK_CHARACTERS, build_structure, classify, extract_metadata, extract_references
+from lexintel.native_pdf import Page
+from lexintel.structure import CHUNK_CHARACTERS, build_structure, classify, extract_metadata, extract_references
 
 
 def page(text, number=1):

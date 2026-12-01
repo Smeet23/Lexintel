@@ -71,7 +71,7 @@ Visit the matter's Documents tab or use these API routes with the IDs returned f
 
 ## Download Supreme Court judgments
 
-`apps/api/src/lexintel_ingest/sci_scraper.py` downloads judgments from the Supreme Court's public [Judgment Date](https://www.sci.gov.in/judgements-judgement-date/) service. It is a command line tool, not part of the ingestion worker.
+`apps/api/src/lexintel/sci_scraper.py` downloads judgments from the Supreme Court's public [Judgment Date](https://www.sci.gov.in/judgements-judgement-date/) service. It is a command line tool, not part of the ingestion worker.
 
 ```bash
 # Metadata and PDFs for a period (max 31 day search windows are split automatically)
@@ -184,7 +184,7 @@ Evaluate against the real API (with the benchmark matters already ingested):
 
 ```bash
 cd apps/api
-PYTHONPATH=src uv run --locked python benchmarks/answer_eval.py --only heldout --output results.json
+uv run --locked python benchmarks/answer_eval.py --only heldout --output results.json
 ```
 
 Omit `--only` to run both suites, or use `--only oracle`. The runner removes
@@ -198,7 +198,7 @@ Each parsed document gets a type and a fixed set of fields for that type (for
 example court, case number, judges, decision date and disposition for a judgment;
 rent, deposit and lock-in for a lease; number, department and parent act for a
 notification). The definitions live in one registry,
-`apps/api/src/lexintel_ingest/metadata/registry.py`, which the classifier, the
+`apps/api/src/lexintel/metadata/registry.py`, which the classifier, the
 model prompt, the API (`GET /schemas`) and the frontend all read.
 
 Extraction runs in two stages:
@@ -229,9 +229,9 @@ edits do not trigger passage re-indexing. Then backfill documents parsed before 
 feature. This uses the stored pages, not a new parse:
 
 ```bash
-docker compose exec worker python -m lexintel_ingest.metadata.backfill --dry-run
-docker compose exec worker python -m lexintel_ingest.metadata.backfill          # rules only
-docker compose exec worker python -m lexintel_ingest.metadata.backfill --model  # also call Codex
+docker compose exec worker python -m lexintel.metadata.backfill --dry-run
+docker compose exec worker python -m lexintel.metadata.backfill          # rules only
+docker compose exec worker python -m lexintel.metadata.backfill --model  # also call Codex
 ```
 
 Measure classification and extraction against the labelled sets
@@ -239,7 +239,7 @@ Measure classification and extraction against the labelled sets
 
 ```bash
 cd apps/api
-PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split all
-PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split heldout --model http://127.0.0.1:8002
+uv run --locked python benchmarks/metadata_eval.py --split all
+uv run --locked python benchmarks/metadata_eval.py --split heldout --model http://127.0.0.1:8002
 ```
 

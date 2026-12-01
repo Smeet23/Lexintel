@@ -3,15 +3,15 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from lexintel_ingest.metadata import REGISTRY, TYPES, describe, resolve_fields
-from lexintel_ingest.metadata.extractor import ModelError, extract_with_model, output_schema
-from lexintel_ingest.metadata.normalize import jurisdiction_from, parse_date, parse_duration, parse_money
-from lexintel_ingest.metadata.rules import extract_rule_fields
-from lexintel_ingest.metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata
-from lexintel_ingest.metadata.verify import Locator
-from lexintel_ingest.native_pdf import Page
-from lexintel_ingest.pipeline import parse_document
-from lexintel_ingest.structure import classify, extract_metadata
+from lexintel.metadata import REGISTRY, TYPES, describe, resolve_fields
+from lexintel.metadata.extractor import ModelError, extract_with_model, output_schema
+from lexintel.metadata.normalize import jurisdiction_from, parse_date, parse_duration, parse_money
+from lexintel.metadata.rules import extract_rule_fields
+from lexintel.metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata
+from lexintel.metadata.verify import Locator
+from lexintel.native_pdf import Page
+from lexintel.pipeline import parse_document
+from lexintel.structure import classify, extract_metadata
 
 
 def page(text, number=1):
@@ -342,7 +342,7 @@ class ArtifactServiceTests(unittest.TestCase):
 
 class BackfillTests(unittest.TestCase):
     def test_refresh_keeps_user_type_and_fields_and_reports_unchanged_chunks(self):
-        from lexintel_ingest.metadata.backfill import refresh
+        from lexintel.metadata.backfill import refresh
 
         with TemporaryDirectory() as folder:
             source = Path(folder) / "lease.txt"
@@ -360,7 +360,7 @@ class BackfillTests(unittest.TestCase):
 
 class PassageTests(unittest.TestCase):
     def test_long_single_page_keeps_opening_and_closing(self):
-        from lexintel_ingest.metadata.extractor import CONTEXT_CHARACTERS, _passages
+        from lexintel.metadata.extractor import CONTEXT_CHARACTERS, _passages
 
         body = "\n\n".join(f"Clause {n}. " + "The parties agree. " * 60 for n in range(200))
         text = "LEASE AGREEMENT\n\n" + body + "\n\nSigned on 5 March 2024 by the Lessor."

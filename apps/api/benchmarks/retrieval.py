@@ -15,9 +15,9 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from lexintel_ingest.native_pdf import Page
-from lexintel_ingest.retrieval import CANDIDATE_LIMIT, rank_passages, reciprocal_rank_fusion, source_pages
-from lexintel_ingest.structure import build_structure
+from lexintel.native_pdf import Page
+from lexintel.retrieval import CANDIDATE_LIMIT, rank_passages, reciprocal_rank_fusion, source_pages
+from lexintel.structure import build_structure
 
 HERE = Path(__file__).resolve().parent
 TOP_K = 5
@@ -204,7 +204,7 @@ def score(questions, results, corpus):
 
 
 def semantic_results(model_path, corpus, questions):
-    from lexintel_ingest.local_embeddings import LocalEmbeddings
+    from lexintel.local_embeddings import LocalEmbeddings
 
     embed = LocalEmbeddings(model_path)
     rows = [
@@ -233,7 +233,7 @@ def fuse(lexical, dense):
 
 
 def rerank(model_path, questions, ranking_sets):
-    from lexintel_ingest.local_reranker import LocalReranker
+    from lexintel.local_reranker import LocalReranker
 
     model = LocalReranker(model_path)
     reranked = {}

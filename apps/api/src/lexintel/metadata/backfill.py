@@ -1,6 +1,6 @@
 """Re-run classification and metadata extraction on documents that are already parsed.
 
-    python -m lexintel_ingest.metadata.backfill [--matter ID] [--model] [--dry-run]
+    python -m lexintel.metadata.backfill [--matter ID] [--model] [--dry-run]
 
 Pages are not parsed again. User corrections (type and fields) are kept. A document whose type
 changes gets new sections and passages and is queued for indexing again.

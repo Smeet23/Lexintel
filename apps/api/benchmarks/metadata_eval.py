@@ -1,6 +1,6 @@
 """Score document classification and metadata extraction against labelled documents.
 
-    PYTHONPATH=src uv run python benchmarks/metadata_eval.py [--split dev|heldout|gujarat|all]
+    uv run python benchmarks/metadata_eval.py [--split dev|heldout|gujarat|all]
         [--model http://127.0.0.1:8002] [--report out.md]
 
 Rules-only by default. With --model, uncertain documents are classified by the model and every
@@ -19,11 +19,11 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from lexintel_ingest.metadata import stamp
-from lexintel_ingest.metadata.extractor import AnswerServiceModel, ModelError, extract_with_model
-from lexintel_ingest.metadata.rules import extract_rule_fields
-from lexintel_ingest.pipeline import _text_page
-from lexintel_ingest.structure import classify, extract_metadata
+from lexintel.metadata import stamp
+from lexintel.metadata.extractor import AnswerServiceModel, ModelError, extract_with_model
+from lexintel.metadata.rules import extract_rule_fields
+from lexintel.pipeline import _text_page
+from lexintel.structure import classify, extract_metadata
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
@@ -35,7 +35,7 @@ GUJARAT = Path(os.getenv("LEXINTEL_GUJARAT_CORPUS", REPO.parent / "gujarat-legal
 def load_pages(path):
     if path.suffix == ".txt":
         return [_text_page(path)]
-    from lexintel_ingest.pdf_pages import load_pdf
+    from lexintel.pdf_pages import load_pdf
 
     try:
         pages, _, _ = load_pdf(path)

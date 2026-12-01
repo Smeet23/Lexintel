@@ -46,5 +46,5 @@ pnpm dev:answer             # host
 docker compose up -d db api ranking
 cd apps/api
 python3 benchmarks/check_answers.py --corpus <dir with exported chunks>
-PYTHONPATH=src uv run --locked python benchmarks/answer_eval.py --output /tmp/answers.json
+uv run --locked python benchmarks/answer_eval.py --output /tmp/answers.json
 ```

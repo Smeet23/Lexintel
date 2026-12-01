@@ -6,10 +6,10 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from lexintel_ingest.api import app
-from lexintel_ingest.db import connection
-from lexintel_ingest.metadata import resolve_fields
-from lexintel_ingest.worker import run_once
+from lexintel.api import app
+from lexintel.db import connection
+from lexintel.metadata import resolve_fields
+from lexintel.worker import run_once
 from test_integration import OfflineEmbedder
 
 NOTICE = b"""R. K. MEHTA
@@ -70,8 +70,8 @@ class MetadataIntegrationTests(unittest.TestCase):
 
     def _process(self, model):
         with (
-            patch("lexintel_ingest.worker.metadata_model", return_value=model),
-            patch("lexintel_ingest.worker.embedding_key", return_value=""),
+            patch("lexintel.worker.metadata_model", return_value=model),
+            patch("lexintel.worker.embedding_key", return_value=""),
         ):
             while run_once(OfflineEmbedder()):
                 pass
@@ -144,7 +144,7 @@ class MetadataIntegrationTests(unittest.TestCase):
         self.assertEqual(bad.status_code, 422)
 
         # A type correction rebuilds the document and queues it for indexing again.
-        with patch("lexintel_ingest.api.settings") as api_settings:
+        with patch("lexintel.api.settings") as api_settings:
             api_settings.answer_url = ""
             response = self.api.patch(
                 f"/matters/{matter}/documents/{minutes['id']}/metadata",
@@ -171,8 +171,8 @@ class MetadataIntegrationTests(unittest.TestCase):
         ]
         rerun_model = ScriptedModel([rerun_reply])
         with (
-            patch("lexintel_ingest.api.settings") as api_settings,
-            patch("lexintel_ingest.worker.metadata_model", return_value=rerun_model),
+            patch("lexintel.api.settings") as api_settings,
+            patch("lexintel.worker.metadata_model", return_value=rerun_model),
         ):
             api_settings.answer_url, api_settings.metadata_model = "http://model", True
             response = self.api.post(f"/matters/{matter}/documents/{notice['id']}/metadata/rerun")

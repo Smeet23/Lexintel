@@ -3,8 +3,8 @@ from uuid import uuid4
 
 import httpx
 
-from lexintel_ingest.embeddings import DIMENSIONS, EmbeddingFailure, OpenRouterEmbedder
-from lexintel_ingest.worker import Job, _index
+from lexintel.embeddings import DIMENSIONS, EmbeddingFailure, OpenRouterEmbedder
+from lexintel.worker import Job, _index
 
 
 class EmbeddingProtocolTests(unittest.TestCase):

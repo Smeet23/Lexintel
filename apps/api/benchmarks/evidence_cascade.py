@@ -21,10 +21,10 @@ from filing_retrieval import (
     scoped_ids,
     snapshot,
 )
-from lexintel_ingest.local_embeddings import LocalEmbeddings
-from lexintel_ingest.local_reranker import LocalReranker
-from lexintel_ingest.rank_service import EMBEDDING_MODEL, RERANKER_MODEL
-from lexintel_ingest.retrieval import STOP_WORDS, source_pages
+from lexintel.local_embeddings import LocalEmbeddings
+from lexintel.local_reranker import LocalReranker
+from lexintel.rank_service import EMBEDDING_MODEL, RERANKER_MODEL
+from lexintel.retrieval import STOP_WORDS, source_pages
 from retrieval import is_gold
 
 GLOBAL_LIMIT = 22

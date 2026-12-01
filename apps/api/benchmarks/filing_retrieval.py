@@ -10,11 +10,11 @@ from uuid import UUID
 
 from huggingface_hub import snapshot_download
 
-from lexintel_ingest.db import connection
-from lexintel_ingest.local_embeddings import LocalEmbeddings
-from lexintel_ingest.local_reranker import LocalReranker
-from lexintel_ingest.rank_service import EMBEDDING_MODEL, MODEL_FILES, RERANKER_MODEL, hybrid_candidates
-from lexintel_ingest.retrieval import CANDIDATE_LIMIT, source_pages
+from lexintel.db import connection
+from lexintel.local_embeddings import LocalEmbeddings
+from lexintel.local_reranker import LocalReranker
+from lexintel.rank_service import EMBEDDING_MODEL, MODEL_FILES, RERANKER_MODEL, hybrid_candidates
+from lexintel.retrieval import CANDIDATE_LIMIT, source_pages
 from retrieval import is_gold, label_sources, latency, score
 
 SCOPED_LIMIT = 8
