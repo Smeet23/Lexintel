@@ -204,7 +204,7 @@ def score(questions, results, corpus):
 
 
 def semantic_results(model_path, corpus, questions):
-    from lexintel.local_embeddings import LocalEmbeddings
+    from lexintel.ranking.embeddings import LocalEmbeddings
 
     embed = LocalEmbeddings(model_path)
     rows = [
@@ -233,7 +233,7 @@ def fuse(lexical, dense):
 
 
 def rerank(model_path, questions, ranking_sets):
-    from lexintel.local_reranker import LocalReranker
+    from lexintel.ranking.reranker import LocalReranker
 
     model = LocalReranker(model_path)
     reranked = {}

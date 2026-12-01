@@ -16,7 +16,7 @@ from reportlab.pdfgen.canvas import Canvas
 from lexintel.api import app
 from lexintel.db import connection
 from lexintel.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
-from lexintel.rank_service import _index_batch
+from lexintel.ranking.service import _index_batch
 from lexintel.worker import claim_job, run_once
 
 AGREEMENT = b"""MASTER SERVICES AGREEMENT

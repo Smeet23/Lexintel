@@ -12,8 +12,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, StringConstraints
 
 from lexintel.db import connection
-from lexintel.local_embeddings import LocalEmbeddings
-from lexintel.local_reranker import LocalReranker
+from lexintel.ranking.embeddings import LocalEmbeddings
+from lexintel.ranking.reranker import LocalReranker
 from lexintel.search.retrieval import (
     CANDIDATE_LIMIT,
     FUSION_DEPTH,
