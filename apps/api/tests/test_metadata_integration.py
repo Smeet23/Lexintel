@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from lexintel import config
 from lexintel.db import connection
 from lexintel.http.app import app
 from lexintel.ingestion.worker import run_once
@@ -144,8 +145,7 @@ class MetadataIntegrationTests(unittest.TestCase):
         self.assertEqual(bad.status_code, 422)
 
         # A type correction rebuilds the document and queues it for indexing again.
-        with patch("lexintel.metadata.routes.settings") as api_settings:
-            api_settings.answer_url = ""
+        with config.override(answer_url=""):
             response = self.api.patch(
                 f"/matters/{matter}/documents/{minutes['id']}/metadata",
                 json={"type": "correspondence", "subtype": "letter"},
@@ -171,10 +171,9 @@ class MetadataIntegrationTests(unittest.TestCase):
         ]
         rerun_model = ScriptedModel([rerun_reply])
         with (
-            patch("lexintel.metadata.routes.settings") as api_settings,
+            config.override(answer_url="http://model", metadata_model=True),
             patch("lexintel.metadata.extractor.default_model", return_value=rerun_model),
         ):
-            api_settings.answer_url, api_settings.metadata_model = "http://model", True
             response = self.api.post(f"/matters/{matter}/documents/{notice['id']}/metadata/rerun")
         self.assertEqual(response.status_code, 202, response.text)
         view = self.api.get(f"/matters/{matter}/documents/{notice['id']}/metadata").json()

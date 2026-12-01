@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 
-from lexintel.config import settings
+from lexintel.config import get_settings
 from lexintel.db import connection
 from lexintel.documents.queries import get_artifact, get_document
 from lexintel.errors import Conflict
@@ -57,7 +57,7 @@ def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrectio
         except ValueError as error:
             raise HTTPException(422, "The document could not be restructured for that type") from error
         queries.store(conn, document_id, artifact, chunks_changed=changed)
-        if changed and settings.answer_url:
+        if changed and get_settings().answer_url:
             mark_running(conn, document_id, artifact)
             background.add_task(run_extraction, document_id)
         return metadata_view(artifact)
@@ -69,7 +69,7 @@ def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrectio
     response_model=DocumentMetadataResponse,
 )
 def rerun_metadata(matter_id: UUID, document_id: UUID, background: BackgroundTasks):
-    if not settings.answer_url or not settings.metadata_model:
+    if not get_settings().answer_url or not get_settings().metadata_model:
         raise HTTPException(409, "Metadata extraction model is not configured")
     with connection() as conn:
         artifact = _parsed(conn, matter_id, document_id, lock=True)

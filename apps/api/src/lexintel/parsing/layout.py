@@ -5,7 +5,7 @@ from dataclasses import asdict
 from itertools import pairwise
 from pathlib import Path
 
-from lexintel.config import settings
+from lexintel.config import get_settings
 from lexintel.parsing.native_pdf import Page, Rectangle
 
 
@@ -140,11 +140,11 @@ def extract_layout(path: Path, pages: list[Page], needs_ocr: bool):
         do_ocr=needs_ocr,
         do_table_structure=True,
         enable_remote_services=False,
-        ocr_options=TesseractCliOcrOptions(lang=settings.ocr_languages.split("+")),
+        ocr_options=TesseractCliOcrOptions(lang=get_settings().ocr_languages.split("+")),
         accelerator_options=AcceleratorOptions(num_threads=2, device=AcceleratorDevice.CPU),
     )
     converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
-    conversion = converter.convert(path, raises_on_error=False, max_num_pages=settings.max_pdf_pages)
+    conversion = converter.convert(path, raises_on_error=False, max_num_pages=get_settings().max_pdf_pages)
     if conversion.status not in {ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS}:
         raise RuntimeError("Layout conversion failed")
 

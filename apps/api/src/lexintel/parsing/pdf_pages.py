@@ -11,7 +11,7 @@ from pathlib import Path
 import pypdfium2 as pdfium
 from pypdfium2 import raw
 
-from lexintel.config import settings
+from lexintel.config import get_settings
 from lexintel.parsing.native_pdf import Page, Rectangle, enclose, read_page
 
 
@@ -44,7 +44,7 @@ def _ocr_lines(page, images, previous_boxes):
         buffer = BytesIO()
         bitmap.to_pil().save(buffer, format="PNG")
         process = subprocess.run(
-            ["tesseract", "stdin", "stdout", "-l", settings.ocr_languages, "--psm", "3", "tsv"],
+            ["tesseract", "stdin", "stdout", "-l", get_settings().ocr_languages, "--psm", "3", "tsv"],
             input=buffer.getvalue(),
             capture_output=True,
             check=True,
@@ -148,8 +148,8 @@ def _read_with_ocr(pdf_page, page: Page):
 def load_pdf(path: Path):
     pages, modes, warnings = [], [], []
     with pdfium.PdfDocument(path) as document:
-        if len(document) > settings.max_pdf_pages:
-            raise ValueError(f"PDF exceeds the {settings.max_pdf_pages}-page limit")
+        if len(document) > get_settings().max_pdf_pages:
+            raise ValueError(f"PDF exceeds the {get_settings().max_pdf_pages}-page limit")
         for index in range(len(document)):
             with closing(document[index]) as handle:
                 label = document.get_page_label(index) or None

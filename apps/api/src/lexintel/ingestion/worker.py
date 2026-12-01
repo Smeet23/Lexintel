@@ -17,7 +17,7 @@ from threading import Event, Thread
 import httpx
 import psycopg
 
-from lexintel.config import embedding_key, settings
+from lexintel.config import embedding_key, get_settings
 from lexintel.db import connection
 from lexintel.documents.queries import get_artifact
 from lexintel.ingestion.embeddings import Embedder, EmbeddingFailure, OpenRouterEmbedder
@@ -52,7 +52,7 @@ def _heartbeat(job: Job, stop: Event, lost: Event) -> None:
 
 
 def _run_parser(job: Job, directory: Path, lost: Event) -> dict:
-    path = settings.storage / job.original_path
+    path = get_settings().storage / job.original_path
     with path.open("rb") as original:
         if sha256(original.read()).hexdigest() != job.sha256:
             raise EmbeddingFailure("source_changed", "Original file does not match its recorded hash")
@@ -68,7 +68,7 @@ def _run_parser(job: Job, directory: Path, lost: Event) -> dict:
         env=parser_environment,
         start_new_session=True,
     )
-    deadline = time.monotonic() + settings.parser_timeout
+    deadline = time.monotonic() + get_settings().parser_timeout
     try:
         while task.poll() is None:
             if lost.wait(0.25):
@@ -110,7 +110,7 @@ def _save_artifact(job: Job, artifact: dict, directory: Path) -> dict:
         with connection() as conn:
             require_lease(conn, job)
             if temporary_preview:
-                preview_path = settings.storage / f"{job.document_id}.{job.token}.preview.pdf"
+                preview_path = get_settings().storage / f"{job.document_id}.{job.token}.preview.pdf"
                 os.replace(directory / temporary_preview, preview_path)
             publish_artifact(conn, job, artifact, preview_path.name if preview_path else None)
     except Exception:
@@ -135,7 +135,7 @@ def run_once(embedder: Embedder | None = None) -> bool:
         with connection() as conn:
             artifact = get_artifact(conn, job.document_id)
         if artifact is None:
-            with TemporaryDirectory(prefix=".parse-", dir=settings.storage) as raw_directory:
+            with TemporaryDirectory(prefix=".parse-", dir=get_settings().storage) as raw_directory:
                 directory = Path(raw_directory)
                 parsed = _enrich(_run_parser(job, directory, lost), lost)
                 artifact = _save_artifact(job, parsed, directory)

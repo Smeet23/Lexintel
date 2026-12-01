@@ -4,7 +4,6 @@ import os
 import unittest
 from hashlib import sha256
 from io import BytesIO
-from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from uuid import UUID
 
@@ -13,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
+from lexintel import config
 from lexintel.db import connection
 from lexintel.http.app import app
 from lexintel.ingestion.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
@@ -299,7 +299,7 @@ class IngestionIntegrationTests(unittest.TestCase):
         artifact = self._artifact(second, {"id": foreign})
         fingerprint = sha256(artifact["chunks"][0]["search_text"].encode()).hexdigest()
         with (
-            patch("lexintel.search.retrieval.settings", SimpleNamespace(ranker_url="http://ranking:8001")),
+            config.override(ranker_url="http://ranking:8001"),
             patch("lexintel.search.retrieval.ranked_references", return_value=[(UUID(foreign), 0, fingerprint)]),
         ):
             fallback = self.api.post(

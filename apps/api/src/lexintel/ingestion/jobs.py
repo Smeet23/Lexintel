@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 from psycopg.types.json import Jsonb
 
-from lexintel.config import settings
+from lexintel.config import get_settings
 from lexintel.db import connection
 
 
@@ -26,7 +26,7 @@ class Job:
 
 
 def claim_job() -> Job | None:
-    token = uuid4()
+    token, settings = uuid4(), get_settings()
     with connection() as conn:
         conn.execute(
             """
@@ -89,7 +89,7 @@ def renew_lease(job: Job) -> bool:
             UPDATE ingestion_jobs SET lease_until = now() + (%s * interval '1 second')
             WHERE id = %s AND lease_token = %s AND lease_until > now()
             """,
-            (settings.lease_seconds, job.id, job.token),
+            (get_settings().lease_seconds, job.id, job.token),
         )
         return bool(cursor.rowcount)
 
@@ -125,7 +125,7 @@ def fail_job(job: Job, code: str, detail: str, *, retryable: bool) -> None:
     """Fail the job, or schedule a retry with exponential backoff while attempts remain."""
     with connection() as conn:
         require_lease(conn, job)
-        retry = retryable and job.attempts < settings.max_attempts
+        retry = retryable and job.attempts < get_settings().max_attempts
         conn.execute(
             """
             UPDATE ingestion_jobs SET status = %s, error_code = %s, error_detail = %s, updated_at = now(),

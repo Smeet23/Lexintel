@@ -8,7 +8,7 @@ from uuid import UUID
 
 import httpx
 
-from lexintel.config import settings
+from lexintel.config import get_settings
 
 logger = logging.getLogger(__name__)
 RESULT_LIMIT = 5
@@ -119,7 +119,7 @@ def reciprocal_rank_fusion(lexical, dense, key):
 def ranked_references(matter_id, question):
     with httpx.Client(timeout=httpx.Timeout(3.0, connect=0.4), trust_env=False) as client:
         response = client.post(
-            f"{settings.ranker_url.rstrip('/')}/rank", json={"matter_id": str(matter_id), "question": question}
+            f"{get_settings().ranker_url.rstrip('/')}/rank", json={"matter_id": str(matter_id), "question": question}
         )
         response.raise_for_status()
     passages = response.json()["passages"]
@@ -138,7 +138,7 @@ def ranked_references(matter_id, question):
 
 def search_passages(conn, matter_id, question):
     compatible_script = all(not char.isalpha() or name(char, "").startswith("LATIN") for char in question)
-    if settings.ranker_url and compatible_script:
+    if get_settings().ranker_url and compatible_script:
         try:
             references = ranked_references(matter_id, question)
         except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError) as error:

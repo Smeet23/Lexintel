@@ -7,7 +7,7 @@ import httpx
 
 from lexintel.chat import generation, queries
 from lexintel.chat.grounding import Result, render
-from lexintel.config import settings
+from lexintel.config import get_settings
 from lexintel.db import connection
 from lexintel.matters.queries import lock_matter
 from lexintel.search.retrieval import search_passages, serialize_source
@@ -30,7 +30,7 @@ def ask(matter_id: UUID, question: str, conversation_id: UUID | None = None) -> 
     )
     result = Result("retrieval_only")
     model, local_tokens = method, 0
-    if settings.answer_url and sources:
+    if get_settings().answer_url and sources:
         try:
             result, model, local_tokens = generation.generate(question, sources)
         except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError) as error:

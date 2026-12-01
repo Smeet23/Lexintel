@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 
-from lexintel.config import settings
+from lexintel.config import get_settings
 from lexintel.db import connection
 from lexintel.documents import queries
 from lexintel.documents.files import incoming, remove_files, save_files
@@ -84,9 +84,9 @@ def download_document(matter_id: UUID, document_id: UUID, request: Request):
     if request.url.path.endswith("/preview") and doc["file_type"] == "docx":
         if not doc["preview_path"]:
             raise HTTPException(409, "Document preview is pending")
-        return FileResponse(settings.storage / doc["preview_path"], media_type="application/pdf")
+        return FileResponse(get_settings().storage / doc["preview_path"], media_type="application/pdf")
     return FileResponse(
-        settings.storage / doc["original_path"],
+        get_settings().storage / doc["original_path"],
         media_type=MEDIA_TYPES[doc["file_type"]],
         filename=doc["name"],
         content_disposition_type="inline",

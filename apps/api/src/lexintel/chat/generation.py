@@ -3,14 +3,14 @@
 import httpx
 
 from lexintel.chat.grounding import Result, build_prompt, parse_output, verify
-from lexintel.config import settings
+from lexintel.config import get_settings
 
 
 def generate(question: str, sources: list[dict]) -> tuple[Result, str, int]:
     """Return (verified result, model name, tokens used)."""
-    with httpx.Client(timeout=settings.answer_timeout, trust_env=False) as client:
+    with httpx.Client(timeout=get_settings().answer_timeout, trust_env=False) as client:
         response = client.post(
-            f"{settings.answer_url.rstrip('/')}/generate",
+            f"{get_settings().answer_url.rstrip('/')}/generate",
             json={
                 "messages": build_prompt(question, sources),
                 "max_tokens": 1024,

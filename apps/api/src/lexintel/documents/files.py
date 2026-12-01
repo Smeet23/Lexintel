@@ -11,7 +11,7 @@ from typing import BinaryIO
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
 
-from lexintel.config import settings
+from lexintel.config import get_settings
 from lexintel.db import connection
 from lexintel.documents import queries
 from lexintel.errors import Invalid, TooLarge, UnsupportedMedia
@@ -75,6 +75,7 @@ def validate_format(path: Path, kind: str) -> None:
 
 
 def stage_file(file: IncomingFile, cleanup: ExitStack) -> Upload:
+    settings = get_settings()
     filename = Path((file.filename or "").replace("\\", "/")).name
     kind = Path(filename).suffix.lower().lstrip(".")
     if kind not in {"pdf", "docx", "txt"}:
@@ -108,7 +109,7 @@ def record_upload(conn, matter_id: UUID, upload: Upload, created_paths: list[Pat
     if not queries.insert_document(conn, identifier, matter_id, upload.filename, upload.kind, upload.digest, basename):
         return queries.get_document(conn, matter_id, queries.find_by_digest(conn, matter_id, upload.digest))
 
-    path = settings.storage / basename
+    path = get_settings().storage / basename
     os.replace(upload.path, path)
     created_paths.append(path)
     queries.queue_ingestion(conn, identifier)
@@ -117,7 +118,7 @@ def record_upload(conn, matter_id: UUID, upload: Upload, created_paths: list[Pat
 
 def save_files(files: list[IncomingFile], *, matter_id: UUID | None = None, name: str | None = None):
     """Store the files in a new matter (`name`) or an existing one (`matter_id`); return (matter, documents)."""
-    if not 1 <= len(files) <= settings.max_upload_files:
+    if not 1 <= len(files) <= get_settings().max_upload_files:
         raise Invalid("Upload between 1 and 20 files")
     created_paths = []
     with ExitStack() as cleanup:
@@ -137,4 +138,4 @@ def remove_files(rows) -> None:
     for row in rows:
         for key in ("original_path", "preview_path"):
             if filename := row[key]:
-                (settings.storage / filename).unlink(missing_ok=True)
+                (get_settings().storage / filename).unlink(missing_ok=True)

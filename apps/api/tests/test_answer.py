@@ -1,12 +1,12 @@
 import json
 import unittest
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import httpx
 from benchmarks.answer_eval import fact_supported, score, summarize
 
+from lexintel import config
 from lexintel.chat import generation, queries, service
 from lexintel.chat.grounding import ABSTENTION, build_prompt, parse_output, render, verify
 
@@ -20,9 +20,6 @@ def passage(text, name):
         "document_id": name,
         "source_spans": [{"page_number": 2, "text": text, "start": 100}],
     }
-
-
-SETTINGS = SimpleNamespace(answer_url="http://local", answer_timeout=60)
 
 
 class AnswerTests(unittest.TestCase):
@@ -136,8 +133,7 @@ class AnswerTests(unittest.TestCase):
             patch.object(service, "connection") as connection,
             patch.object(service, "search_passages", return_value=([{}], "bm25")),
             patch.object(service, "serialize_source", return_value=self.passages[0]),
-            patch.object(service, "settings", SETTINGS),
-            patch.object(generation, "settings", SETTINGS),
+            config.override(answer_url="http://local", answer_timeout=60),
             patch.object(generation.httpx.Client, "post", side_effect=httpx.ConnectError("unreachable")),
         ):
             connection.return_value.__enter__.return_value = conn
@@ -161,8 +157,7 @@ class AnswerTests(unittest.TestCase):
             patch.object(service, "connection") as connection,
             patch.object(service, "search_passages", return_value=([{}], "bm25")),
             patch.object(service, "serialize_source", return_value=self.passages[0]),
-            patch.object(service, "settings", SETTINGS),
-            patch.object(generation, "settings", SETTINGS),
+            config.override(answer_url="http://local", answer_timeout=60),
             patch.object(generation.httpx.Client, "post", return_value=response),
         ):
             connection.return_value.__enter__.return_value = conn

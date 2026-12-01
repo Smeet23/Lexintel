@@ -10,7 +10,7 @@ import json
 import logging
 from argparse import ArgumentParser
 
-from lexintel.config import settings
+from lexintel.config import get_settings
 from lexintel.db import connection
 from lexintel.documents.queries import get_artifact
 from lexintel.metadata import queries
@@ -58,8 +58,10 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    model = AnswerServiceModel(settings.answer_url, timeout=settings.metadata_timeout) if args.model else None
-    if args.model and not settings.answer_url:
+    model = (
+        AnswerServiceModel(get_settings().answer_url, timeout=get_settings().metadata_timeout) if args.model else None
+    )
+    if args.model and not get_settings().answer_url:
         raise SystemExit("LEXINTEL_ANSWER_URL is not set")
     with connection() as conn:
         rows = queries.parsed_documents_at_rest(conn, args.matter)

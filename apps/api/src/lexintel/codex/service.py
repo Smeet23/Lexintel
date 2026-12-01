@@ -5,10 +5,10 @@ read-only sandbox, the user's Codex config ignored, and a JSON schema for the re
 """
 
 import json
-import os
 import re
 import shutil
 import subprocess
+from functools import cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
@@ -17,12 +17,15 @@ from time import perf_counter
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-CODEX = os.getenv("LEXINTEL_CODEX_BIN", "codex")
-MODEL = os.getenv("LEXINTEL_CODEX_MODEL", "")
-EFFORT = os.getenv("LEXINTEL_CODEX_EFFORT", "low")
-TIMEOUT = float(os.getenv("LEXINTEL_CODEX_TIMEOUT", "120"))
-STRUCTURED_TIMEOUT = float(os.getenv("LEXINTEL_CODEX_STRUCTURED_TIMEOUT", "240"))
-SLOTS = BoundedSemaphore(int(os.getenv("LEXINTEL_CODEX_CONCURRENCY", "2")))
+from lexintel.config import get_settings
+
+
+@cache
+def _slots() -> BoundedSemaphore:
+    """Limits concurrent Codex runs to LEXINTEL_CODEX_CONCURRENCY."""
+    return BoundedSemaphore(get_settings().codex_concurrency)
+
+
 SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -73,7 +76,7 @@ def _model(log):
 
 @app.get("/health")
 def health():
-    return {"ready": shutil.which(CODEX) is not None, "backend": "codex"}
+    return {"ready": shutil.which(get_settings().codex_bin) is not None, "backend": "codex"}
 
 
 class StructuredRequest(BaseModel):
@@ -89,15 +92,16 @@ def generate(request: GenerateRequest):
 @app.post("/structured")
 def structured(request: StructuredRequest):
     """One JSON object conforming to the caller's schema, used for metadata extraction."""
-    return _run(PREAMBLE + request.prompt, request.schema_, timeout=STRUCTURED_TIMEOUT)
+    return _run(PREAMBLE + request.prompt, request.schema_, timeout=get_settings().codex_structured_timeout)
 
 
 def _run(prompt, output_schema, timeout=None):
-    with SLOTS, TemporaryDirectory(prefix="lexintel-codex-") as work:
+    settings = get_settings()
+    with _slots(), TemporaryDirectory(prefix="lexintel-codex-") as work:
         schema, output = Path(work, "schema.json"), Path(work, "answer.json")
         schema.write_text(json.dumps(output_schema))
         command = [
-            CODEX,
+            settings.codex_bin,
             "exec",
             "-s",
             "read-only",
@@ -105,7 +109,7 @@ def _run(prompt, output_schema, timeout=None):
             "--ephemeral",
             "--ignore-user-config",
             "-c",
-            f"model_reasoning_effort={EFFORT}",
+            f"model_reasoning_effort={settings.codex_effort}",
             "--output-schema",
             str(schema),
             "-o",
@@ -114,12 +118,17 @@ def _run(prompt, output_schema, timeout=None):
             work,
             "-",
         ]
-        if MODEL:
-            command[2:2] = ["-m", MODEL]
+        if settings.codex_model:
+            command[2:2] = ["-m", settings.codex_model]
         started = perf_counter()
         try:
             run = subprocess.run(
-                command, input=prompt, capture_output=True, text=True, timeout=timeout or TIMEOUT, cwd=work
+                command,
+                input=prompt,
+                capture_output=True,
+                text=True,
+                timeout=timeout or settings.codex_timeout,
+                cwd=work,
             )
         except subprocess.TimeoutExpired:
             raise HTTPException(504, "Codex timed out") from None
