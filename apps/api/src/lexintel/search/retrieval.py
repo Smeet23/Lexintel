@@ -116,7 +116,7 @@ def reciprocal_rank_fusion(lexical, dense, key):
     return [rows[identity] for identity, _ in scores.most_common()]
 
 
-def _ranked_references(matter_id, question):
+def ranked_references(matter_id, question):
     with httpx.Client(timeout=httpx.Timeout(3.0, connect=0.4), trust_env=False) as client:
         response = client.post(
             f"{settings.ranker_url.rstrip('/')}/rank", json={"matter_id": str(matter_id), "question": question}
@@ -140,7 +140,7 @@ def search_passages(conn, matter_id, question):
     compatible_script = all(not char.isalpha() or name(char, "").startswith("LATIN") for char in question)
     if settings.ranker_url and compatible_script:
         try:
-            references = _ranked_references(matter_id, question)
+            references = ranked_references(matter_id, question)
         except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError) as error:
             if not isinstance(error, httpx.HTTPStatusError) or error.response.status_code != 503:
                 logger.warning("Local ranking unavailable (%s)", type(error).__name__)

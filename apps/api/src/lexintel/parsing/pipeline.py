@@ -18,7 +18,7 @@ class ParseError(Exception):
     """A file cannot be safely or faithfully parsed."""
 
 
-def _text_page(path: Path):
+def text_page(path: Path):
     text = path.read_text(encoding="utf-8-sig").replace("\0", "\ufffd")
     return Page(1, None, (0, 0, 0, 0), 0, "text_layer", text, (None,) * len(text))
 
@@ -122,7 +122,7 @@ def parse_document(source: Path, kind: str, output: Path):
         if native_properties["tracked_revision_elements"]:
             warnings.append({"code": "word_tracked_changes_rendered_view"})
     if kind == "txt":
-        pages, modes = [_text_page(source)], ["plain_text"]
+        pages, modes = [text_page(source)], ["plain_text"]
     else:
         pages, modes, page_warnings = load_pdf(rendition)
         warnings.extend(page_warnings)

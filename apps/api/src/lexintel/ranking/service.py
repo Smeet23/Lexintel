@@ -42,7 +42,7 @@ def _snapshot(model):
     return snapshot_download(model[0], revision=model[1], allow_patterns=MODEL_FILES)
 
 
-def _index_batch(embedder):
+def index_batch(embedder):
     with connection() as conn:
         rows = conn.execute(
             """
@@ -82,7 +82,7 @@ def _run(app, stop):
                     LocalEmbeddings(_snapshot(EMBEDDING_MODEL)),
                     LocalReranker(_snapshot(RERANKER_MODEL)),
                 )
-            if not _index_batch(app.state.models[0]):
+            if not index_batch(app.state.models[0]):
                 stop.wait(2)
         except Exception as error:
             logger.warning("Local ranking setup or indexing failed (%s)", type(error).__name__)

@@ -360,11 +360,11 @@ class BackfillTests(unittest.TestCase):
 
 class PassageTests(unittest.TestCase):
     def test_long_single_page_keeps_opening_and_closing(self):
-        from lexintel.metadata.extractor import CONTEXT_CHARACTERS, _passages
+        from lexintel.metadata.extractor import CONTEXT_CHARACTERS, select_passages
 
         body = "\n\n".join(f"Clause {n}. " + "The parties agree. " * 60 for n in range(200))
         text = "LEASE AGREEMENT\n\n" + body + "\n\nSigned on 5 March 2024 by the Lessor."
-        passages = _passages([page(text)], resolve_fields("agreement"))
+        passages = select_passages([page(text)], resolve_fields("agreement"))
         joined = "".join(text for _, _, text in passages)
         self.assertIn("LEASE AGREEMENT", joined)
         self.assertIn("Signed on 5 March 2024", joined)

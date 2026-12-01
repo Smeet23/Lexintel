@@ -8,7 +8,7 @@ from lexintel.metadata import stamp
 from lexintel.metadata.extractor import ModelError, StructuredModel, extract_with_model
 from lexintel.metadata.registry import REGISTRY, TYPES, ValueType, describe, resolve_fields
 from lexintel.metadata.rules import derive_document_date
-from lexintel.parsing.structure import _field
+from lexintel.parsing.text import make_field
 
 logger = logging.getLogger(__name__)
 
@@ -135,7 +135,7 @@ def apply_corrections(artifact, *, document_type=None, subtype=None, fields=None
                 raise CorrectionError(f"{key} is not a field of this document type")
             previous = profile["metadata"].get(key)
             typed = _typed(definitions[key], value)
-            entry = _field(typed, [], method="user", status="found" if typed not in (None, []) else "not_found")
+            entry = make_field(typed, [], method="user", status="found" if typed not in (None, []) else "not_found")
             entry |= {"corrected_at": now}
             if previous and previous.get("method") != "user":
                 entry["previous"] = {k: previous.get(k) for k in ("value", "status", "method", "sources")}

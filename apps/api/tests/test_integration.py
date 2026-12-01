@@ -17,7 +17,7 @@ from lexintel.db import connection
 from lexintel.http.app import app
 from lexintel.ingestion.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
 from lexintel.ingestion.worker import claim_job, run_once
-from lexintel.ranking.service import _index_batch
+from lexintel.ranking.service import index_batch
 
 AGREEMENT = b"""MASTER SERVICES AGREEMENT
 Made as of January 15, 2025 between Alpha Ltd ("Supplier") and Beta Ltd ("Customer").
@@ -300,7 +300,7 @@ class IngestionIntegrationTests(unittest.TestCase):
         fingerprint = sha256(artifact["chunks"][0]["search_text"].encode()).hexdigest()
         with (
             patch("lexintel.search.retrieval.settings", SimpleNamespace(ranker_url="http://ranking:8001")),
-            patch("lexintel.search.retrieval._ranked_references", return_value=[(UUID(foreign), 0, fingerprint)]),
+            patch("lexintel.search.retrieval.ranked_references", return_value=[(UUID(foreign), 0, fingerprint)]),
         ):
             fallback = self.api.post(
                 f"{first_url}/ask",
@@ -316,8 +316,8 @@ class IngestionIntegrationTests(unittest.TestCase):
         document = self._documents(matter)["original.txt"]["id"]
         embedder = Mock()
         embedder.encode.return_value.tolist.return_value = [[1.0] + [0.0] * 383]
-        self.assertTrue(_index_batch(embedder))
-        self.assertFalse(_index_batch(embedder))
+        self.assertTrue(index_batch(embedder))
+        self.assertFalse(index_batch(embedder))
 
         with connection() as conn:
             conn.execute(
@@ -330,7 +330,7 @@ class IngestionIntegrationTests(unittest.TestCase):
                 conn.execute("SELECT 1 FROM local_passage_vectors WHERE document_id = %s", (document,)).fetchone()
             )
 
-        self.assertTrue(_index_batch(embedder))
+        self.assertTrue(index_batch(embedder))
         embedder.encode.assert_called_with(["Updated retention period"], "passage")
 
     def test_worker_recovers_an_expired_lease_and_honors_cancelled_jobs(self):

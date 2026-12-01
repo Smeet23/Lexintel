@@ -15,8 +15,8 @@ from lexintel.scraper.sci import (
     JudgmentScraper,
     ScrapeError,
     ScrapeStats,
-    _parse_date,
     main,
+    parse_date,
     parse_results,
     split_window,
 )
@@ -119,12 +119,12 @@ class ParseResultsTests(unittest.TestCase):
 
 class DateParsingTests(unittest.TestCase):
     def test_reads_both_label_formats(self):
-        self.assertEqual(_parse_date("06-11-2026(English)"), date(2026, 11, 6))
-        self.assertEqual(_parse_date("Judgement 06-Nov-2026"), date(2026, 11, 6))
+        self.assertEqual(parse_date("06-11-2026(English)"), date(2026, 11, 6))
+        self.assertEqual(parse_date("Judgement 06-Nov-2026"), date(2026, 11, 6))
 
     def test_returns_none_for_unparseable_text(self):
-        self.assertIsNone(_parse_date("2026 INSC 1204(English)"))
-        self.assertIsNone(_parse_date("31-02-2026"))
+        self.assertIsNone(parse_date("2026 INSC 1204(English)"))
+        self.assertIsNone(parse_date("31-02-2026"))
 
 
 class _StubResponse:

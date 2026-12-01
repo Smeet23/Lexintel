@@ -17,7 +17,7 @@ from lexintel.metadata.normalize import (
     parse_money,
 )
 from lexintel.metadata.registry import primary_date
-from lexintel.parsing.structure import _field, _lines, _span
+from lexintel.parsing.text import make_field, source_span, text_lines
 
 DATE = DATE_PATTERN
 MONEY = r"(?:Rs\.?|₹|INR|USD|US\$|\$)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:/-|lakhs?|lacs?|crores?|million))?"
@@ -71,7 +71,7 @@ def _first(pages, pattern, convert=lambda raw: re.sub(r"\s+", " ", raw).strip(" 
             raw = match["value"]
             value = convert(raw) if raw else None
             if value:
-                return _field(value, [_span(page, match.start(), match.end())]) | {"raw": raw.strip()}
+                return make_field(value, [source_span(page, match.start(), match.end())]) | {"raw": raw.strip()}
     return None
 
 
@@ -91,10 +91,10 @@ def _all(
                 continue
             seen.add(key(value))
             values.append(value)
-            sources.append(_span(page, match.start(), match.end()))
+            sources.append(source_span(page, match.start(), match.end()))
             if len(values) >= limit:
-                return _field(values, sources)
-    return _field(values, sources) if values else None
+                return make_field(values, sources)
+    return make_field(values, sources) if values else None
 
 
 def _opening(pages):
@@ -131,9 +131,9 @@ def _court_fields(fields, pages, day_first):
     if numbers is None:
         numbers = _all(first, US_DOCKET.pattern, flags=re.M, limit=4)
     # Replace the legacy capture, which also accepts captions whose number is left blank.
-    fields["case_number"] = numbers or _field()
+    fields["case_number"] = numbers or make_field()
     # The legacy party pattern also matches sentences ending in a role word; the caption reader replaces it.
-    fields["parties"] = _court_parties(first) or _field()
+    fields["parties"] = _court_parties(first) or make_field()
 
 
 def _court_parties(pages):
@@ -176,8 +176,8 @@ def _court_parties(pages):
                 continue
             seen.add(key)
             people.append({"name": name, "role": role})
-            sources.append(_span(page, match.start("name"), match.end("role")))
-    return _field(people, sources) if people else None
+            sources.append(source_span(page, match.start("name"), match.end("role")))
+    return make_field(people, sources) if people else None
 
 
 def _judges(pages):
@@ -206,8 +206,8 @@ def _judges(pages):
         for name in names:
             index = page.text.find(name)
             if index >= 0:
-                sources.append(_span(page, index, index + len(name)))
-    return _field(names, sources[: len(names)]) if sources else None
+                sources.append(source_span(page, index, index + len(name)))
+    return make_field(names, sources[: len(names)]) if sources else None
 
 
 def _disposition(pages):
@@ -238,12 +238,12 @@ def _disposition(pages):
                 if word.startswith("disposed")
                 else "remanded"
             )
-            hits.append((label, _span(page, match.start(), match.end())))
+            hits.append((label, source_span(page, match.start(), match.end())))
     labels = {label for label, _ in hits}
     if len(labels) == 1:
-        return _field(hits[-1][0], [hits[-1][1]])
+        return make_field(hits[-1][0], [hits[-1][1]])
     if len(labels) > 1:
-        return _field(sources=[span for _, span in hits], status="ambiguous") | {"candidates": sorted(labels)}
+        return make_field(sources=[span for _, span in hits], status="ambiguous") | {"candidates": sorted(labels)}
     return None
 
 
@@ -278,9 +278,9 @@ def _relief(pages):
             )[0][:240].strip()
             items.append(re.sub(r"\s+", " ", first_sentence).strip(" ;"))
             local = page.text.find(first_sentence[:40], start)
-            sources.append(_span(page, local, local + min(len(first_sentence), stop_at - local)))
+            sources.append(source_span(page, local, local + min(len(first_sentence), stop_at - local)))
         if items:
-            return _field(items, sources)
+            return make_field(items, sources)
     return None
 
 
@@ -300,12 +300,12 @@ def _statutes(pages):
             if not match["year"] and act != "Constitution of India" and not provision:
                 continue
             key = re.sub(r"^the\s+", "", act, flags=re.I).casefold()
-            found.setdefault(key, (convert(match.group()), _span(page, match.start(), match.end())))
+            found.setdefault(key, (convert(match.group()), source_span(page, match.start(), match.end())))
             if len(found) >= 25:
                 break
     if not found:
         return None
-    return _field([value for value, _ in found.values()], [span for _, span in found.values()])
+    return make_field([value for value, _ in found.values()], [span for _, span in found.values()])
 
 
 def _jurisdiction(fields, pages):
@@ -314,17 +314,17 @@ def _jurisdiction(fields, pages):
     for key in ("court", "issuing_authority", "department", "governing_law"):
         field = fields.get(key)
         if _found(field) and isinstance(field["value"], str) and (code := jurisdiction_from(field["value"])):
-            fields["jurisdiction"] = _field(code, field["sources"], method="derived")
+            fields["jurisdiction"] = make_field(code, field["sources"], method="derived")
             return
-    for page, start, end, line in list(_lines(_opening(pages)))[:40]:
+    for page, start, end, line in list(text_lines(_opening(pages)))[:40]:
         if re.search(r"\b(?:HIGH COURT|SUPREME COURT|GOVERNMENT OF|STATE OF|DISTRICT COURT)\b", line, re.I) and (
             code := jurisdiction_from(line)
         ):
-            fields["jurisdiction"] = _field(code, [_span(page, start, end)], method="derived")
+            fields["jurisdiction"] = make_field(code, [source_span(page, start, end)], method="derived")
             return
 
 
-def _india(pages):
+def is_indian(pages):
     sample = "\n".join(page.text for page in pages[:3])
     return bool(
         re.search(r"₹|\bRs\.|\bIndia\b|\bHigh Court\b|\bGujarat\b|\bAdvocate\b|\bLakhs?\b|\bS/o\b", sample, re.I)
@@ -334,7 +334,7 @@ def _india(pages):
 def extract_rule_fields(profile, pages):
     """Add type-specific rule values to a classified profile in place."""
     kind, subtype, fields = profile["type"], profile.get("subtype"), profile["metadata"]
-    day_first = True if _india(pages) else None
+    day_first = True if is_indian(pages) else None
     to_date = _date(day_first)
     if kind in {"judgment", "pleading", "motion", "affidavit", "transcript"}:
         _court_fields(fields, pages, day_first)
@@ -364,7 +364,7 @@ def extract_rule_fields(profile, pages):
             _set(
                 fields,
                 "issuing_authority",
-                _field(fields["court"]["value"], fields["court"]["sources"], method="derived"),
+                make_field(fields["court"]["value"], fields["court"]["sources"], method="derived"),
             )
     if kind in {"pleading", "motion"}:
         filed = rf"^\s*(?:Filed on|Date of filing|Dated this|Dated|Date|DATED)\s*[:\-]?\s*(?:the\s+)?(?:this\s+)?(?P<value>{DATE})"
@@ -529,7 +529,7 @@ def extract_rule_fields(profile, pages):
                 and isinstance(field["value"], str)
                 and (year := re.search(r"\b(1[89]\d\d|20\d\d)\b", field["value"]))
             ):
-                _set(fields, "act_year", _field(year[1], field["sources"], method="derived"))
+                _set(fields, "act_year", make_field(year[1], field["sources"], method="derived"))
                 break
         assent = rf"\bassent of the (?:Governor|President)\b[^\]\n]{{0,60}}?\b(?:on\s+)?(?:the\s+)?(?P<value>{DATE})"
         _set(fields, "enactment_date", _first(_opening(pages), assent, to_date))
@@ -599,7 +599,7 @@ def extract_rule_fields(profile, pages):
         )
         if _found(fields.get("notification_number")):
             number = fields["notification_number"]
-            _set(fields, "document_identifiers", _field([number["value"]], number["sources"], method="derived"))
+            _set(fields, "document_identifiers", make_field([number["value"]], number["sources"], method="derived"))
     if kind == "legal_notice":
         _set(
             fields,
@@ -657,7 +657,7 @@ def extract_rule_fields(profile, pages):
             _set(
                 fields,
                 "issuing_authority",
-                _field(fields["sender"]["value"], fields["sender"]["sources"], method="derived"),
+                make_field(fields["sender"]["value"], fields["sender"]["sources"], method="derived"),
             )
     if kind == "correspondence":
         _set(
@@ -674,18 +674,20 @@ def extract_rule_fields(profile, pages):
         _set(
             fields,
             "document_identifiers",
-            _field(list(fields["neutral_citation"]["value"]), fields["neutral_citation"]["sources"], method="derived"),
+            make_field(
+                list(fields["neutral_citation"]["value"]), fields["neutral_citation"]["sources"], method="derived"
+            ),
         )
     if kind == "statute" and _found(fields.get("act_number")):
         _set(
             fields,
             "document_identifiers",
-            _field([fields["act_number"]["value"]], fields["act_number"]["sources"], method="derived"),
+            make_field([fields["act_number"]["value"]], fields["act_number"]["sources"], method="derived"),
         )
     _jurisdiction(fields, pages)
     language = detect_language("\n".join(page.text for page in pages[:5]))
     if language and not _found(fields.get("language")):
-        fields["language"] = _field(language, method="detected")
+        fields["language"] = make_field(language, method="detected")
     derive_document_date(profile)
     return profile
 
@@ -705,10 +707,10 @@ def _cause_title(fields):
     second = [p for p in parties["value"] if p["role"] not in FIRST_SIDE]
     if first and second:
         name = f"{first[0]['name']} v. {second[0]['name']}"
-        fields["title"] = _field(
+        fields["title"] = make_field(
             name, parties["sources"][:1] + parties["sources"][len(first) : len(first) + 1], method="derived"
         ) | ({"heading": title["value"]} if _found(title) else {})
-        _set(fields, "case_title", _field(name, fields["title"]["sources"], method="derived"))
+        _set(fields, "case_title", make_field(name, fields["title"]["sources"], method="derived"))
 
 
 def _embedded_date(text, day_first):
@@ -722,7 +724,7 @@ def _recipient(pages):
         match = re.search(r"^\s*To,?\s*\n(?:\s*\n)?\s*(?P<value>[^\n]{3,100})$", page.text, re.M)
         if match:
             value = re.sub(r"\s+", " ", match["value"]).strip(" ,.")
-            return _field(value, [_span(page, match.start("value"), match.end("value"))])
+            return make_field(value, [source_span(page, match.start("value"), match.end("value"))])
     return None
 
 
@@ -732,6 +734,8 @@ def derive_document_date(profile):
     fields = profile["metadata"]
     source = fields.get(key) if key else None
     if source and source.get("status") == "found" and isinstance(source.get("value"), str):
-        fields["document_date"] = _field(source["value"], source["sources"], method="derived") | {"derived_from": key}
+        fields["document_date"] = make_field(source["value"], source["sources"], method="derived") | {
+            "derived_from": key
+        }
     elif "document_date" in fields and fields["document_date"].get("derived_from"):
         fields.pop("document_date")

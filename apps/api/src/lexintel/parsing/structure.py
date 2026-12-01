@@ -3,11 +3,11 @@
 import re
 from bisect import bisect_left, bisect_right
 from collections import Counter
-from dataclasses import asdict
 from datetime import date, datetime
 
 from lexintel.metadata.classifier import classify_rules
 from lexintel.parsing.native_pdf import DOTTED_NUMBER, PARAGRAPH_NUMBER
+from lexintel.parsing.text import make_field, source_span, text_lines
 
 DATE = r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})"
 DOTTED_REFERENCE = r"\d+(?:\.\d+)*(?:\([\w]+\))*"
@@ -45,41 +45,18 @@ CHUNK_CHARACTERS = 1750
 JUDGMENT_OVERLAP_CHARACTERS = 250
 
 
-def _lines(pages):
-    for page in pages:
-        offset = 0
-        for line in page.text.splitlines(keepends=True):
-            end = offset + len(line.rstrip())
-            if end > offset:
-                yield page, offset, end, page.text[offset:end]
-            offset += len(line)
-
-
-def _span(page, start, end):
-    return asdict(page.span(start, end))
-
-
-def _field(value=None, sources=(), method="rule", status=None):
-    return {
-        "value": value,
-        "status": status or ("found" if value is not None else "not_found"),
-        "method": method,
-        "sources": list(sources),
-    }
-
-
 def classify(pages, blocks):
     """Rule classification plus the title it was based on; see metadata.classifier."""
     classification = classify_rules(pages, blocks)
     title = classification.pop("title")
     if title:
-        title_field = _field(title["text"], title["sources"])
+        title_field = make_field(title["text"], title["sources"])
     else:
-        title_field = _field()
+        title_field = make_field()
         subject = re.compile(r"^(?:Subject|Sub|Re)\s*[:.-][ \t]*(?P<value>\S.+)$", re.I)
-        for page, start, end, line in list(_lines(pages[:2]))[:75]:
+        for page, start, end, line in list(text_lines(pages[:2]))[:75]:
             if match := subject.match(line):
-                title_field = _field(match["value"].strip(), [_span(page, start, end)])
+                title_field = make_field(match["value"].strip(), [source_span(page, start, end)])
                 break
     return {
         "type": classification["type"],
@@ -114,22 +91,22 @@ def _capture(pages, pattern, normalize=lambda value: value.strip(), multiple=Fal
     for page in pages:
         for match in re.finditer(pattern, page.text, re.I | re.M):
             value = normalize(match["value"])
-            span = _span(page, match.start(), match.end())
+            span = source_span(page, match.start(), match.end())
             if value is None:
                 ambiguous.append(span)
             else:
                 found.setdefault(value, []).append(span)
     if multiple and found:
-        return _field(list(found), [span for sources in found.values() for span in sources])
+        return make_field(list(found), [span for sources in found.values() for span in sources])
     if len(found) == 1 and not ambiguous:
         value, sources = next(iter(found.items()))
-        return _field(value, sources)
+        return make_field(value, sources)
     if found or ambiguous:
-        return _field(
+        return make_field(
             sources=[span for sources in found.values() for span in sources] + ambiguous,
             status="ambiguous",
         ) | {"candidates": list(found)}
-    return _field()
+    return make_field()
 
 
 def _parties(pages, pattern):
@@ -143,8 +120,8 @@ def _parties(pages, pattern):
                 continue
             seen.add(key)
             people.append({"name": name, "role": role})
-            sources.append(_span(page, match.start(), match.end()))
-    return _field(people or None, sources)
+            sources.append(source_span(page, match.start(), match.end()))
+    return make_field(people or None, sources)
 
 
 def extract_metadata(profile, pages):
@@ -164,7 +141,7 @@ def extract_metadata(profile, pages):
                 r"\b(?:becomes?|be|is) effective (?P<value>(?:on|upon|when) (?:the |its )?(?:date|execution|signature|signing|receipt|approval)[^\n.;]{0,90})",
             )
             if condition["status"] == "found":
-                fields["effective_date"] = _field(sources=condition["sources"], status="conditional")
+                fields["effective_date"] = make_field(sources=condition["sources"], status="conditional")
         fields["governing_law"] = _capture(
             pages, r"\b(?:governed by|construed in accordance with) the laws of[ \t]+(?P<value>[^\n.;]{2,100})"
         )
@@ -304,7 +281,7 @@ def _node_kind(node_type, line, document_type):
 
 
 def _chunk(pages, title, node_path, spans, *, judgment=False):
-    sources = [_span(pages[page_number - 1], start, end) for page_number, start, end in spans]
+    sources = [source_span(pages[page_number - 1], start, end) for page_number, start, end in spans]
     content = "\n".join(span["text"] for span in sources)
     section_parts = []
     for node in node_path:
@@ -407,7 +384,7 @@ def build_structure(pages, profile, blocks, *, judgment_overlap=True):
         size = 0
 
     previous_page = 0
-    for page, start, end, line in _lines(pages):
+    for page, start, end, line in text_lines(pages):
         if page.number > previous_page + 1:
             flush()
         previous_page = page.number
@@ -439,7 +416,7 @@ def build_structure(pages, profile, blocks, *, judgment_overlap=True):
                 "parent_id": stack[-1]["id"] if stack else None,
                 "heading": line.strip(),
                 "function": _node_kind(node_kind, line, kind),
-                "source": _span(page, start, end),
+                "source": source_span(page, start, end),
             }
             nodes.append(node)
             stack.append(node)
@@ -507,7 +484,7 @@ def extract_references(pages, nodes, document_type):
                     "target_kind": kind,
                     "target_label": label,
                     "target_node_id": target_id,
-                    "source": _span(page, match.start(), match.end() + (len(amendment[0]) if amendment else 0)),
+                    "source": source_span(page, match.start(), match.end() + (len(amendment[0]) if amendment else 0)),
                 }
             )
     if document_type == "amendment":
@@ -523,7 +500,7 @@ def extract_references(pages, nodes, document_type):
                         "target_title": match["title"].strip(),
                         "target_date": _date_value(match["date"]),
                         "target_node_id": None,
-                        "source": _span(page, match.start(), match.end()),
+                        "source": source_span(page, match.start(), match.end()),
                     }
                 )
     return references

@@ -22,7 +22,7 @@ from urllib.request import Request, urlopen
 from lexintel.metadata import stamp
 from lexintel.metadata.extractor import AnswerServiceModel, ModelError, extract_with_model
 from lexintel.metadata.rules import extract_rule_fields
-from lexintel.parsing.pipeline import _text_page
+from lexintel.parsing.pipeline import text_page
 from lexintel.parsing.structure import classify, extract_metadata
 
 HERE = Path(__file__).resolve().parent
@@ -34,7 +34,7 @@ GUJARAT = Path(os.getenv("LEXINTEL_GUJARAT_CORPUS", REPO.parent / "gujarat-legal
 
 def load_pages(path):
     if path.suffix == ".txt":
-        return [_text_page(path)]
+        return [text_page(path)]
     from lexintel.parsing.pdf_pages import load_pdf
 
     try:

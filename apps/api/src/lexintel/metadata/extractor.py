@@ -16,9 +16,9 @@ from lexintel.config import settings
 from lexintel.metadata import stamp
 from lexintel.metadata.normalize import has_number, jurisdiction_from, normalize_value
 from lexintel.metadata.registry import REGISTRY, TYPES, resolve_fields
-from lexintel.metadata.rules import _india, derive_document_date
+from lexintel.metadata.rules import derive_document_date, is_indian
 from lexintel.metadata.verify import Locator
-from lexintel.parsing.structure import _field
+from lexintel.parsing.text import make_field
 
 PASSAGE_CHARACTERS = 1500
 CONTEXT_CHARACTERS = 28000
@@ -72,7 +72,7 @@ def default_model() -> AnswerServiceModel | None:
     return AnswerServiceModel(settings.answer_url, timeout=settings.metadata_timeout)
 
 
-def _passages(pages, fields, budget=CONTEXT_CHARACTERS):
+def select_passages(pages, fields, budget=CONTEXT_CHARACTERS):
     """Opening and closing pages in full, then the passages that mention the fields being sought."""
     pieces = []
     for page in pages:
@@ -291,7 +291,7 @@ def merge_field(field, existing, accepted, rejected):
                 values.append(value)
                 sources.append(span)
         if not values:
-            return _field(method="model") | ({"rejected": rejected} if rejected else {})
+            return make_field(method="model") | ({"rejected": rejected} if rejected else {})
         method = (
             "rule+model"
             if rule_found and len(values) > len(existing["value"])
@@ -299,7 +299,7 @@ def merge_field(field, existing, accepted, rejected):
             if rule_found
             else "model"
         )
-        return _field(values, sources, method=method)
+        return make_field(values, sources, method=method)
     distinct = []
     for value, raw, span in accepted:
         if not any(_same(value, known[0]) for known in distinct):
@@ -315,16 +315,16 @@ def merge_field(field, existing, accepted, rejected):
             "sources": existing["sources"] + [span for _, _, span in distinct],
         }
     if not distinct:
-        result = _field(method="model") | ({"rejected": rejected} if rejected else {})
+        result = make_field(method="model") | ({"rejected": rejected} if rejected else {})
         if existing and existing.get("status") in {"ambiguous", "unreadable"}:
             return existing
         return result
     if len(distinct) > 1:
-        return _field(sources=[span for _, _, span in distinct], method="model", status="ambiguous") | {
+        return make_field(sources=[span for _, _, span in distinct], method="model", status="ambiguous") | {
             "candidates": [value for value, _, _ in distinct]
         }
     value, raw, span = distinct[0]
-    result = _field(value, [span], method="model")
+    result = make_field(value, [span], method="model")
     if field.value_type in {"date", "money", "duration"}:
         result["raw"] = raw
     return result
@@ -366,9 +366,9 @@ def extract_with_model(profile, pages, model, *, classify=True):
     if not fields:
         stamp(profile, status="complete", model=model.name)
         return changed
-    passages = _passages(pages, fields)
+    passages = select_passages(pages, fields)
     output = model.complete(extraction_prompt(kind, subtype, fields, passages), output_schema(fields))
-    locator, day_first = Locator(pages), (True if _india(pages) else None)
+    locator, day_first = Locator(pages), (True if is_indian(pages) else None)
     for field in fields:
         items = output.get(field.key) if isinstance(output.get(field.key), list) else []
         accepted, rejected = _verified_items(field, items, locator, passages, day_first)

@@ -100,7 +100,7 @@ class ScrapeStats:
     errors: list[str] = field(default_factory=list)
 
 
-def _parse_date(value: str) -> date | None:
+def parse_date(value: str) -> date | None:
     """Read a judgment date written as ``DD-MM-YYYY`` or ``DD-Mon-YYYY``."""
     numeric = re.search(r"\b(\d{2})-(\d{2})-(\d{4})\b", value)
     if numeric:
@@ -273,7 +273,7 @@ def parse_results(html: str) -> list[Judgment]:
 def _judgment_date(links: Sequence[tuple[str, str]]) -> date | None:
     """Read the judgment date from the link labels, which carry ``DD-Mon-YYYY``."""
     for _, label in links:
-        parsed = _parse_date(label)
+        parsed = parse_date(label)
         if parsed:
             return parsed
     return None
