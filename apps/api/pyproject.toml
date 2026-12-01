@@ -47,3 +47,10 @@ src = ["src", "tests", "benchmarks"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
 ignore = ["E501"]  # the formatter owns line length
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares request parameters as call defaults.
+extend-immutable-calls = ["fastapi.File", "fastapi.Form", "fastapi.Query", "fastapi.Depends"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["SIM117"]  # nested context managers read better than one long `with` in tests
