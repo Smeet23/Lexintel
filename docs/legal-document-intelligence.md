@@ -134,7 +134,7 @@ flowchart TD
 
 Use existing PostgreSQL JSONB first, with separate extraction version and eventual immutable extraction runs. Preserve current `profile.type` and legacy metadata keys while introducing the canonical taxonomy. Index frequently filtered normalized fields once query patterns are established. Avoid duplicating schema definitions across API, frontend and prompts. Pydantic/JSON Schema can validate model responses; a declarative registry is the source of truth (initially Python, permitting later serialization without adding a YAML dependency).
 
-Future modules: `metadata/taxonomy`, `registry`, `models`, `classifier`, `context_selector`, `extractor`, `normalizer`, `verifier`, `providers`. Keep legacy `structure.py` for existing section/chunk behavior while migrating extraction incrementally.
+Implemented as `lexintel/metadata/`: `registry` (types and fields), `classifier`, `captures` and `rules` (rule extraction), `extractor` (model extraction with quote checks), `normalize`, `verify`, and `service` (corrections and merging). `parsing/structure.py` keeps section and chunk building.
 
 The document panel will show classification, key fields, people, dates, references, clauses and review states, and navigate to exact page evidence. Users can correct classification and values with auditable provenance. Metadata filters can combine court, date, party, document type and cited law with hybrid retrieval. Matter-level timelines, citation graphs, amendment links and obligation/deadline tracking are downstream uses, not assertions made by metadata alone.
 

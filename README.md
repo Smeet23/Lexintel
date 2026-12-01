@@ -4,7 +4,7 @@ Legal document analysis organized by matter. The ingestion pipeline converts mat
 
 ## Architecture
 
-The [metadata extraction plan](docs/metadata-extraction-plan.md) describes what is built: the document types, the fields for each type, and how they are extracted and verified. The longer-term [legal document intelligence design](docs/legal-document-intelligence.md) covers the research and later phases.
+[docs/architecture.md](docs/architecture.md) maps the services, the code layout and the rules that keep it organized. The [metadata extraction plan](docs/metadata-extraction-plan.md) describes what is built: the document types, the fields for each type, and how they are extracted and verified. The longer-term [legal document intelligence design](docs/legal-document-intelligence.md) covers the research and later phases.
 
 ## Repository layout
 
@@ -12,8 +12,8 @@ A Turborepo monorepo managed with pnpm workspaces. Turborepo schedules the tasks
 
 | Path                  | Contents                                                                                                                             |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `apps/web`            | Next.js frontend (`@lexintel/web`), source grouped under `src/`                                                                      |
-| `apps/api`            | FastAPI service, ingestion worker, ranking service, database image, and tests (`@lexintel/api`), Python package grouped under `src/` |
+| `apps/web`            | Next.js frontend (`@lexintel/web`): pages in `src/app`, code by feature in `src/features`, generated API types in `src/lib/api`       |
+| `apps/api`            | FastAPI service, ingestion worker, ranking service, migrations and tests (`@lexintel/api`); the `lexintel` package is in `src/`       |
 | `apps/api/benchmarks` | Retrieval benchmarks and fixtures                                                                                                    |
 | `test_cases/`         | Sample matters for manual testing                                                                                                    |
 
@@ -31,8 +31,11 @@ pnpm install
 | `pnpm dev:worker`                | Run the ingestion worker locally (needs a reachable database)                          |
 | `pnpm dev:answer`                | Run the Codex answer service on the host at port 8002 (needs `codex login`)            |
 | `pnpm build`                     | Production build of the frontend                                                       |
-| `pnpm lint` / `pnpm check-types` | Lint and type-check the frontend                                                       |
+| `pnpm lint` / `pnpm check-types` | Lint both apps (ruff, ESLint) and type-check the frontend                              |
+| `pnpm format` / `pnpm format:check` | Format both apps (ruff, Prettier), or check that they are formatted                 |
 | `pnpm test`                      | Backend fast test suite through `uv`                                                   |
+| `pnpm db:migrate`                | Apply pending database migrations (Compose does this on start)                         |
+| `pnpm gen:api`                   | Regenerate the frontend's API types after changing a backend route or response model   |
 | `pnpm cli -- <file.pdf>`         | Run the local PDF inspector                                                            |
 | `pnpm scrape --from 01-01-2024 --to 31-01-2024 --out judgments` | Download Supreme Court of India judgments by date, mirrored to R2 when configured |
 | `pnpm scrape --sync judgments`                             | Upload already-downloaded PDFs to R2 without re-scraping                           |
@@ -81,7 +84,7 @@ To change the schema, add the next numbered file (`0002_<what>.sql`); never edit
 
 ## Download Supreme Court judgments
 
-`apps/api/src/lexintel/sci_scraper.py` downloads judgments from the Supreme Court's public [Judgment Date](https://www.sci.gov.in/judgements-judgement-date/) service. It is a command line tool, not part of the ingestion worker.
+`apps/api/src/lexintel/scraper/sci.py` downloads judgments from the Supreme Court's public [Judgment Date](https://www.sci.gov.in/judgements-judgement-date/) service. It is a command line tool, not part of the ingestion worker.
 
 ```bash
 # Metadata and PDFs for a period (max 31 day search windows are split automatically)
