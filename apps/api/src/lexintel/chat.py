@@ -12,7 +12,7 @@ from pydantic import BaseModel, StringConstraints
 from lexintel.answer import Result, build_prompt, parse_output, render, verify
 from lexintel.config import settings
 from lexintel.db import connection
-from lexintel.retrieval import search_passages, serialize_source
+from lexintel.search.retrieval import search_passages, serialize_source
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/matters/{matter_id}")

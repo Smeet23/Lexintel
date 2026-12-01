@@ -24,7 +24,7 @@ from filing_retrieval import (
 from lexintel.local_embeddings import LocalEmbeddings
 from lexintel.local_reranker import LocalReranker
 from lexintel.rank_service import EMBEDDING_MODEL, RERANKER_MODEL
-from lexintel.retrieval import STOP_WORDS, source_pages
+from lexintel.search.retrieval import STOP_WORDS, source_pages
 from retrieval import is_gold
 
 GLOBAL_LIMIT = 22

@@ -299,8 +299,8 @@ class IngestionIntegrationTests(unittest.TestCase):
         artifact = self._artifact(second, {"id": foreign})
         fingerprint = sha256(artifact["chunks"][0]["search_text"].encode()).hexdigest()
         with (
-            patch("lexintel.retrieval.settings", SimpleNamespace(ranker_url="http://ranking:8001")),
-            patch("lexintel.retrieval._ranked_references", return_value=[(UUID(foreign), 0, fingerprint)]),
+            patch("lexintel.search.retrieval.settings", SimpleNamespace(ranker_url="http://ranking:8001")),
+            patch("lexintel.search.retrieval._ranked_references", return_value=[(UUID(foreign), 0, fingerprint)]),
         ):
             fallback = self.api.post(
                 f"{first_url}/ask",

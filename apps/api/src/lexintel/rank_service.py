@@ -14,7 +14,7 @@ from pydantic import BaseModel, StringConstraints
 from lexintel.db import connection
 from lexintel.local_embeddings import LocalEmbeddings
 from lexintel.local_reranker import LocalReranker
-from lexintel.retrieval import (
+from lexintel.search.retrieval import (
     CANDIDATE_LIMIT,
     FUSION_DEPTH,
     RESULT_LIMIT,
