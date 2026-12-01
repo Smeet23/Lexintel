@@ -1,8 +1,4 @@
-import type {
-  RawCitationVerification,
-  RawClaimVerification,
-  RawConflictAnalysis,
-} from "./api-services"
+import type { RawCitationVerification, RawClaimVerification, RawConflictAnalysis } from "./api-services"
 
 // re-export so consumers can import from one place if needed
 export type { RawCitationVerification, RawClaimVerification, RawConflictAnalysis }
@@ -211,7 +207,25 @@ export interface IssueAnalysis {
 // Citation Graph Types
 // ============================================
 
-export type TreatmentType = "FOLLOWS" | "AFFIRMS" | "APPLIES" | "OVERRULES" | "REVERSES" | "ABROGATES" | "SUPERSEDES" | "QUESTIONS" | "CRITICIZES" | "LIMITS" | "CITES" | "DISTINGUISHES" | "EXPLAINS" | "HARMONIZES" | "AMENDS" | "REPEALS" | "CODIFIES" | "INTERPRETS"
+export type TreatmentType =
+  | "FOLLOWS"
+  | "AFFIRMS"
+  | "APPLIES"
+  | "OVERRULES"
+  | "REVERSES"
+  | "ABROGATES"
+  | "SUPERSEDES"
+  | "QUESTIONS"
+  | "CRITICIZES"
+  | "LIMITS"
+  | "CITES"
+  | "DISTINGUISHES"
+  | "EXPLAINS"
+  | "HARMONIZES"
+  | "AMENDS"
+  | "REPEALS"
+  | "CODIFIES"
+  | "INTERPRETS"
 // Matches the backend is_good_law() status values exactly (see
 // backend/services/citation_graph.py): "good" | "bad" | "caution" | "unknown".
 export type GoodLawStatus = "good" | "bad" | "caution" | "unknown"
@@ -224,18 +238,29 @@ export type GoodLawStatus = "good" | "bad" | "caution" | "unknown"
 export type NodeGoodLawStatus = "bad" | "good" | "no_adverse" | "unknown"
 
 export interface GraphNode {
-  id: string; citation: string; name?: string; type: "case" | "statute" | "regulation" | "document"
-  year?: number; jurisdiction?: string; court?: string; authority_score?: number
-  is_good_law?: boolean | null; is_verified?: boolean
+  id: string
+  citation: string
+  name?: string
+  type: "case" | "statute" | "regulation" | "document"
+  year?: number
+  jurisdiction?: string
+  court?: string
+  authority_score?: number
+  is_good_law?: boolean | null
+  is_verified?: boolean
   good_law_status?: NodeGoodLawStatus
 }
 
 export interface GraphEdge {
-  source: string; target: string; treatment: TreatmentType; confidence?: number
+  source: string
+  target: string
+  treatment: TreatmentType
+  confidence?: number
 }
 
 export interface CitationNetwork {
-  nodes: GraphNode[]; edges: GraphEdge[]
+  nodes: GraphNode[]
+  edges: GraphEdge[]
   stats?: { total_nodes: number; total_edges: number }
 }
 

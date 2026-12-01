@@ -18,14 +18,7 @@ import {
 } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import dagre from "@dagrejs/dagre"
-import {
-  Scale,
-  FileText,
-  BookOpen,
-  CheckCircle2,
-  XCircle,
-  HelpCircle,
-} from "lucide-react"
+import { Scale, FileText, BookOpen, CheckCircle2, XCircle, HelpCircle } from "lucide-react"
 import type { GraphNode, GraphEdge, TreatmentType } from "@/lib/types"
 
 // NOTE: ReactFlow must be imported from the SAME module instance as Handle/
@@ -55,28 +48,32 @@ function getStatusColors(status: string | undefined) {
     case "good":
       return {
         label: "Good law",
-        bg: "bg-green-50", border: "border-green-400",
+        bg: "bg-green-50",
+        border: "border-green-400",
         badge: "bg-green-100 text-green-800",
         icon: <CheckCircle2 className="w-3 h-3 text-green-500" />,
       }
     case "no_adverse":
       return {
         label: "No adverse treatment",
-        bg: "bg-emerald-50", border: "border-emerald-300",
+        bg: "bg-emerald-50",
+        border: "border-emerald-300",
         badge: "bg-emerald-100 text-emerald-800",
         icon: <CheckCircle2 className="w-3 h-3 text-emerald-500" />,
       }
     case "bad":
       return {
         label: "Bad law",
-        bg: "bg-red-50", border: "border-red-400",
+        bg: "bg-red-50",
+        border: "border-red-400",
         badge: "bg-red-100 text-red-800",
         icon: <XCircle className="w-3 h-3 text-red-500" />,
       }
-    default:  // "unknown" / undefined (e.g. document provenance nodes)
+    default: // "unknown" / undefined (e.g. document provenance nodes)
       return {
         label: "Not validated",
-        bg: "bg-gray-50", border: "border-gray-300",
+        bg: "bg-gray-50",
+        border: "border-gray-300",
         badge: "bg-gray-100 text-gray-700",
         icon: <HelpCircle className="w-3 h-3 text-gray-400" />,
       }
@@ -205,49 +202,35 @@ function CaseNode({ data }: NodeProps) {
       {/* Header row */}
       <div className="flex items-center gap-1.5 mb-1">
         <span className="text-gray-500">{typeIcon}</span>
-        <span
-          className={`text-xs px-1.5 py-0.5 rounded font-medium flex items-center gap-1 ${colors.badge}`}
-        >
+        <span className={`text-xs px-1.5 py-0.5 rounded font-medium flex items-center gap-1 ${colors.badge}`}>
           {colors.icon}
           <span>{colors.label}</span>
         </span>
       </div>
 
       {/* Case name */}
-      <div
-        className="text-xs font-semibold text-gray-800 leading-tight truncate"
-        title={displayName}
-      >
+      <div className="text-xs font-semibold text-gray-800 leading-tight truncate" title={displayName}>
         {displayName}
       </div>
 
       {/* Court + year */}
       <div className="flex items-center gap-1 mt-1 flex-wrap">
         {graphNode.court && (
-          <span
-            className="text-[10px] text-gray-500 truncate max-w-[100px]"
-            title={graphNode.court}
-          >
+          <span className="text-[10px] text-gray-500 truncate max-w-[100px]" title={graphNode.court}>
             {graphNode.court}
           </span>
         )}
-        {graphNode.year && (
-          <span className="text-[10px] text-gray-400">({graphNode.year})</span>
-        )}
+        {graphNode.year && <span className="text-[10px] text-gray-400">({graphNode.year})</span>}
       </div>
 
       {/* Jurisdiction + authority score */}
       {(graphNode.jurisdiction || graphNode.authority_score !== undefined) && (
         <div className="flex items-center justify-between mt-1">
           {graphNode.jurisdiction && (
-            <span className="text-[10px] bg-blue-50 text-blue-700 px-1 rounded">
-              {graphNode.jurisdiction}
-            </span>
+            <span className="text-[10px] bg-blue-50 text-blue-700 px-1 rounded">{graphNode.jurisdiction}</span>
           )}
           {graphNode.authority_score !== undefined && (
-            <span className="text-[10px] text-gray-400">
-              {(graphNode.authority_score * 100).toFixed(0)}%
-            </span>
+            <span className="text-[10px] text-gray-400">{(graphNode.authority_score * 100).toFixed(0)}%</span>
           )}
         </div>
       )}
@@ -264,10 +247,7 @@ const nodeTypes = { caseNode: CaseNode }
 const NODE_WIDTH = 200
 const NODE_HEIGHT = 80
 
-function applyDagreLayout(
-  rfNodes: Node[],
-  rfEdges: Edge[]
-): { nodes: Node[]; edges: Edge[] } {
+function applyDagreLayout(rfNodes: Node[], rfEdges: Edge[]): { nodes: Node[]; edges: Edge[] } {
   const g = new dagre.graphlib.Graph()
   g.setDefaultEdgeLabel(() => ({}))
   g.setGraph({ rankdir: "TB", nodesep: 40, ranksep: 60 })
@@ -356,7 +336,7 @@ interface InnerFlowProps {
 function InnerFlow({ graphNodes, graphEdges, centerCitation, onNodeClick }: InnerFlowProps) {
   const { nodes: initialNodes, edges: initialEdges } = useMemo(
     () => buildReactFlowElements(graphNodes, graphEdges, centerCitation),
-    [graphNodes, graphEdges, centerCitation]
+    [graphNodes, graphEdges, centerCitation],
   )
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
@@ -378,7 +358,7 @@ function InnerFlow({ graphNodes, graphEdges, centerCitation, onNodeClick }: Inne
       const nodeData = node.data as CaseNodeData
       onNodeClick?.(nodeData.graphNode)
     },
-    [onNodeClick]
+    [onNodeClick],
   )
 
   return (
@@ -439,10 +419,7 @@ export default function CitationGraph({
 }: CitationGraphProps) {
   if (!graphNodes.length) {
     return (
-      <div
-        className={`flex items-center justify-center text-gray-400 text-sm ${className}`}
-        style={{ minHeight: 200 }}
-      >
+      <div className={`flex items-center justify-center text-gray-400 text-sm ${className}`} style={{ minHeight: 200 }}>
         No citation graph data available.
       </div>
     )

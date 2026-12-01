@@ -43,7 +43,7 @@ export default function Sidebar({ collapsed = false, onToggle, mobileOpen = fals
         // Mobile: off-screen by default, slide in when open
         mobileOpen ? "translate-x-0" : "-translate-x-full",
         "lg:translate-x-0",
-        collapsed ? "lg:w-[68px] w-[260px]" : "w-[260px]"
+        collapsed ? "lg:w-[68px] w-[260px]" : "w-[260px]",
       )}
     >
       {/* Logo */}
@@ -91,7 +91,7 @@ export default function Sidebar({ collapsed = false, onToggle, mobileOpen = fals
                 "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-all duration-200",
                 isActive
                   ? "bg-white text-foreground shadow-elevated"
-                  : "text-muted hover:bg-white/60 hover:text-foreground"
+                  : "text-muted hover:bg-white/60 hover:text-foreground",
               )}
             >
               <item.icon className="h-[18px] w-[18px] shrink-0" />
@@ -105,7 +105,9 @@ export default function Sidebar({ collapsed = false, onToggle, mobileOpen = fals
                   >
                     <span className="flex items-center gap-2">
                       {item.name}
-                      {item.soon && <span className="text-[9px] font-medium text-muted/60 normal-case tracking-normal">Soon</span>}
+                      {item.soon && (
+                        <span className="text-[9px] font-medium text-muted/60 normal-case tracking-normal">Soon</span>
+                      )}
                     </span>
                   </motion.span>
                 )}

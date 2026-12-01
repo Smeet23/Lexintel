@@ -1,14 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
-import {
-  BookOpen,
-  Search,
-  Loader2,
-  Trash2,
-  Bookmark,
-  FileText,
-} from "lucide-react"
+import { BookOpen, Search, Loader2, Trash2, Bookmark, FileText } from "lucide-react"
 import AppLayout from "@/layouts/AppLayout"
 import PageHeader from "@/components/PageHeader"
 import ErrorState from "@/components/ErrorState"
@@ -17,12 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn, formatRelativeTime } from "@/lib/utils"
-import {
-  usePrecedentSearch,
-  useSavedPrecedents,
-  useSavePrecedent,
-  useDeletePrecedent,
-} from "@/hooks/use-matters"
+import { usePrecedentSearch, useSavedPrecedents, useSavePrecedent, useDeletePrecedent } from "@/hooks/use-matters"
 import type { PrecedentSearchResult } from "@/lib/types"
 
 export default function PrecedentsPage() {
@@ -93,11 +81,7 @@ export default function PrecedentsPage() {
               />
             </div>
             <Button type="submit" disabled={searchInput.trim().length < 3 || searchResults.isFetching}>
-              {searchResults.isFetching ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                "Search"
-              )}
+              {searchResults.isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : "Search"}
             </Button>
           </form>
 
@@ -117,14 +101,13 @@ export default function PrecedentsPage() {
             </div>
           )}
 
-          {searchQuery && searchResults.isError && (
-            <ErrorState onRetry={() => searchResults.refetch()} />
-          )}
+          {searchQuery && searchResults.isError && <ErrorState onRetry={() => searchResults.refetch()} />}
 
           {searchQuery && !searchResults.isLoading && !searchResults.isError && searchResults.data && (
             <>
               <p className="text-sm text-muted mb-4">
-                {searchResults.data.total} result{searchResults.data.total !== 1 ? "s" : ""} for &ldquo;{searchQuery}&rdquo;
+                {searchResults.data.total} result{searchResults.data.total !== 1 ? "s" : ""} for &ldquo;{searchQuery}
+                &rdquo;
               </p>
 
               {searchResults.data.results.length === 0 && (
@@ -149,11 +132,16 @@ export default function PrecedentsPage() {
                             {result.document_name}
                             {result.page_num && `, p.${result.page_num}`}
                           </span>
-                          <span className={cn(
-                            "text-xs font-mono",
-                            result.relevance_score >= 0.7 ? "text-emerald-600" :
-                            result.relevance_score >= 0.4 ? "text-amber-600" : "text-muted"
-                          )}>
+                          <span
+                            className={cn(
+                              "text-xs font-mono",
+                              result.relevance_score >= 0.7
+                                ? "text-emerald-600"
+                                : result.relevance_score >= 0.4
+                                  ? "text-amber-600"
+                                  : "text-muted",
+                            )}
+                          >
                             {Math.round(result.relevance_score * 100)}% match
                           </span>
                         </div>
@@ -162,9 +150,7 @@ export default function PrecedentsPage() {
                           <p className="text-sm font-medium text-foreground mb-1">{result.section_name}</p>
                         )}
 
-                        <p className="text-sm text-muted line-clamp-3">
-                          {result.content}
-                        </p>
+                        <p className="text-sm text-muted line-clamp-3">{result.content}</p>
                       </div>
 
                       <Button
@@ -194,25 +180,22 @@ export default function PrecedentsPage() {
             </div>
           )}
 
-          {savedPrecedents.isError && (
-            <ErrorState onRetry={() => savedPrecedents.refetch()} />
-          )}
+          {savedPrecedents.isError && <ErrorState onRetry={() => savedPrecedents.refetch()} />}
 
-          {!savedPrecedents.isLoading && !savedPrecedents.isError && (!savedPrecedents.data || savedPrecedents.data.length === 0) && (
-            <div className="text-center py-16 text-muted">
-              <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-20" />
-              <p className="text-sm">No saved precedents yet.</p>
-              <p className="text-xs mt-1">Search for precedents and save them for future reference.</p>
-            </div>
-          )}
+          {!savedPrecedents.isLoading &&
+            !savedPrecedents.isError &&
+            (!savedPrecedents.data || savedPrecedents.data.length === 0) && (
+              <div className="text-center py-16 text-muted">
+                <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                <p className="text-sm">No saved precedents yet.</p>
+                <p className="text-xs mt-1">Search for precedents and save them for future reference.</p>
+              </div>
+            )}
 
           {!savedPrecedents.isError && savedPrecedents.data && savedPrecedents.data.length > 0 && (
             <div className="space-y-3">
               {savedPrecedents.data.map((p) => (
-                <div
-                  key={p.id}
-                  className="bg-white rounded-xl border border-border shadow-sm p-5"
-                >
+                <div key={p.id} className="bg-white rounded-xl border border-border shadow-sm p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1.5 flex-wrap">
@@ -229,9 +212,7 @@ export default function PrecedentsPage() {
                         <span>{formatRelativeTime(p.created_at)}</span>
                       </div>
 
-                      {p.chunk_content && (
-                        <p className="text-sm text-muted line-clamp-2">{p.chunk_content}</p>
-                      )}
+                      {p.chunk_content && <p className="text-sm text-muted line-clamp-2">{p.chunk_content}</p>}
 
                       {p.tags && p.tags.length > 0 && (
                         <div className="flex gap-1.5 mt-2">
@@ -243,11 +224,7 @@ export default function PrecedentsPage() {
                         </div>
                       )}
 
-                      {p.query && (
-                        <p className="text-xs text-muted mt-2 italic">
-                          Query: &ldquo;{p.query}&rdquo;
-                        </p>
-                      )}
+                      {p.query && <p className="text-xs text-muted mt-2 italic">Query: &ldquo;{p.query}&rdquo;</p>}
                     </div>
 
                     <Button

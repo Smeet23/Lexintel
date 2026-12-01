@@ -1,19 +1,31 @@
 "use client"
 
 import React, { useState } from "react"
-import { ExternalLink, CheckCircle2, AlertTriangle, XCircle, HelpCircle, ShieldCheck, ShieldAlert, ShieldX } from "lucide-react"
+import {
+  ExternalLink,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  HelpCircle,
+  ShieldCheck,
+  ShieldAlert,
+  ShieldX,
+} from "lucide-react"
 import { cn, isSafeUrl, formatNumber } from "@/lib/utils"
 import type { CitationVerification, VerificationStatus, CaseStatus } from "@/lib/types"
 
 // ─── Status config ──────────────────────────────────────────
 
-const STATUS_CONFIG: Record<VerificationStatus, {
-  bg: string
-  text: string
-  border: string
-  label: string
-  Icon: React.ElementType
-}> = {
+const STATUS_CONFIG: Record<
+  VerificationStatus,
+  {
+    bg: string
+    text: string
+    border: string
+    label: string
+    Icon: React.ElementType
+  }
+> = {
   verified: {
     bg: "bg-emerald-100",
     text: "text-emerald-700",
@@ -51,12 +63,15 @@ const STATUS_CONFIG: Record<VerificationStatus, {
   },
 }
 
-const CASE_STATUS_CONFIG: Record<CaseStatus, {
-  bg: string
-  text: string
-  label: string
-  Icon: React.ElementType
-}> = {
+const CASE_STATUS_CONFIG: Record<
+  CaseStatus,
+  {
+    bg: string
+    text: string
+    label: string
+    Icon: React.ElementType
+  }
+> = {
   good_law: { bg: "bg-emerald-50", text: "text-emerald-700", label: "Good Law", Icon: ShieldCheck },
   caution: { bg: "bg-amber-50", text: "text-amber-700", label: "Caution", Icon: ShieldAlert },
   bad_law: { bg: "bg-red-50", text: "text-red-700", label: "Overruled", Icon: ShieldX },
@@ -94,7 +109,9 @@ export default function InlineCitation({ index, verification, onClick }: InlineC
           "text-[10px] font-semibold leading-none cursor-pointer transition-all duration-150",
           "hover:shadow-sm hover:scale-105 active:scale-95",
           "align-super -mx-px",
-          config.bg, config.text, config.border,
+          config.bg,
+          config.text,
+          config.border,
           status === "not_found" && "line-through",
         )}
         onMouseEnter={() => setShowTooltip(true)}
@@ -124,9 +141,7 @@ export default function InlineCitation({ index, verification, onClick }: InlineC
 
           {/* Case name */}
           {verification.caseName && (
-            <p className="text-[13px] font-semibold text-foreground leading-snug mb-1.5">
-              {verification.caseName}
-            </p>
+            <p className="text-[13px] font-semibold text-foreground leading-snug mb-1.5">{verification.caseName}</p>
           )}
 
           {/* Court + date */}
@@ -144,22 +159,28 @@ export default function InlineCitation({ index, verification, onClick }: InlineC
           {/* Status badge row */}
           <div className="flex items-center gap-2 mb-2">
             {/* Verification status */}
-            <span className={cn(
-              "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
-              config.bg, config.text, config.border,
-            )}>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                config.bg,
+                config.text,
+                config.border,
+              )}
+            >
               <config.Icon className="h-3 w-3" />
               {config.label}
             </span>
 
             {/* Case status */}
             {verification.caseStatus && verification.caseStatus !== "unknown" && (
-              <span className={cn(
-                "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
-                CASE_STATUS_CONFIG[verification.caseStatus].bg,
-                CASE_STATUS_CONFIG[verification.caseStatus].text,
-                "border-current/20",
-              )}>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium",
+                  CASE_STATUS_CONFIG[verification.caseStatus].bg,
+                  CASE_STATUS_CONFIG[verification.caseStatus].text,
+                  "border-current/20",
+                )}
+              >
                 {React.createElement(CASE_STATUS_CONFIG[verification.caseStatus].Icon, { className: "h-3 w-3" })}
                 {CASE_STATUS_CONFIG[verification.caseStatus].label}
               </span>
@@ -185,11 +206,16 @@ export default function InlineCitation({ index, verification, onClick }: InlineC
           {/* Confidence */}
           <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-2">
             <span>Confidence</span>
-            <span className={cn(
-              "font-mono font-medium",
-              verification.confidence >= 0.8 ? "text-emerald-700" :
-                verification.confidence >= 0.5 ? "text-amber-700" : "text-red-700"
-            )}>
+            <span
+              className={cn(
+                "font-mono font-medium",
+                verification.confidence >= 0.8
+                  ? "text-emerald-700"
+                  : verification.confidence >= 0.5
+                    ? "text-amber-700"
+                    : "text-red-700",
+              )}
+            >
               {Math.round(verification.confidence * 100)}%
             </span>
           </div>

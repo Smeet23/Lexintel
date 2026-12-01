@@ -16,7 +16,10 @@ import type { ChunkResponse } from "@/lib/types"
 // Section type badge colour mapping
 // ============================================
 
-export const SECTION_TYPE_VARIANT: Record<string, "default" | "active" | "review" | "closed" | "error" | "processing" | "indexed"> = {
+export const SECTION_TYPE_VARIANT: Record<
+  string,
+  "default" | "active" | "review" | "closed" | "error" | "processing" | "indexed"
+> = {
   article: "default",
   section: "default",
   contract_header: "processing",
@@ -109,7 +112,7 @@ export function ChunkCard({ chunk, isHighlighted }: ChunkCardProps) {
         "rounded-lg border p-4 transition-all",
         isHighlighted
           ? "border-accent/50 bg-accent/5 shadow-sm"
-          : "border-border bg-white hover:border-accent/20 hover:shadow-sm"
+          : "border-border bg-white hover:border-accent/20 hover:shadow-sm",
       )}
     >
       {/* Header row */}
@@ -120,9 +123,7 @@ export function ChunkCard({ chunk, isHighlighted }: ChunkCardProps) {
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <Badge variant={sectionVariant(chunk.section_type)}>
-            {humanizeSectionType(chunk.section_type)}
-          </Badge>
+          <Badge variant={sectionVariant(chunk.section_type)}>{humanizeSectionType(chunk.section_type)}</Badge>
           <span className="inline-flex items-center gap-1 text-xs text-muted bg-surface rounded-full px-2 py-0.5 border border-border">
             <Hash className="h-2.5 w-2.5" />
             {chunk.chunk_sequence}
@@ -131,9 +132,7 @@ export function ChunkCard({ chunk, isHighlighted }: ChunkCardProps) {
       </div>
 
       {/* Content */}
-      <p className="text-sm text-muted leading-relaxed whitespace-pre-wrap">
-        {chunk.content}
-      </p>
+      <p className="text-sm text-muted leading-relaxed whitespace-pre-wrap">{chunk.content}</p>
 
       {/* Concepts */}
       {chunk.concepts && chunk.concepts.length > 0 && (
@@ -206,9 +205,7 @@ function ChunksView({ matterId }: ChunksViewProps) {
       {/* Left sidebar — section navigator */}
       <div className="w-64 shrink-0 border-r border-border bg-surface flex flex-col overflow-hidden">
         <div className="px-4 py-3 border-b border-border">
-          <p className="text-xs font-semibold text-muted uppercase tracking-wider">
-            Sections ({sections.length})
-          </p>
+          <p className="text-xs font-semibold text-muted uppercase tracking-wider">Sections ({sections.length})</p>
         </div>
         <div className="flex-1 overflow-y-auto py-2">
           {sections.map((section) => (
@@ -217,15 +214,13 @@ function ChunksView({ matterId }: ChunksViewProps) {
               onClick={() => scrollToSection(section)}
               className={cn(
                 "w-full flex items-center gap-2 px-4 py-2 text-left text-sm transition-colors hover:bg-white hover:text-foreground group",
-                activeSection === section
-                  ? "text-accent font-medium bg-white"
-                  : "text-muted"
+                activeSection === section ? "text-accent font-medium bg-white" : "text-muted",
               )}
             >
               <ChevronRight
                 className={cn(
                   "h-3 w-3 shrink-0 transition-transform",
-                  activeSection === section ? "text-accent" : "text-transparent group-hover:text-muted"
+                  activeSection === section ? "text-accent" : "text-transparent group-hover:text-muted",
                 )}
               />
               <span className="truncate">{section}</span>
@@ -248,9 +243,7 @@ function ChunksView({ matterId }: ChunksViewProps) {
             {/* Page header */}
             <div className="sticky top-0 z-10 px-6 py-2 bg-surface/95 backdrop-blur-sm border-b border-border flex items-center gap-2">
               <FileText className="h-3.5 w-3.5 text-muted" />
-              <span className="text-xs font-semibold text-muted uppercase tracking-wider">
-                Page {pageNum}
-              </span>
+              <span className="text-xs font-semibold text-muted uppercase tracking-wider">Page {pageNum}</span>
               <span className="text-xs text-muted/60">
                 &middot; {pageChunks.length} chunk{pageChunks.length !== 1 ? "s" : ""}
               </span>
@@ -259,11 +252,7 @@ function ChunksView({ matterId }: ChunksViewProps) {
             {/* Chunks for this page */}
             <div className="px-6 py-4 space-y-3">
               {pageChunks.map((chunk) => (
-                <ChunkCard
-                  key={chunk.id}
-                  chunk={chunk}
-                  isHighlighted={activeSection === chunk.section_name}
-                />
+                <ChunkCard key={chunk.id} chunk={chunk} isHighlighted={activeSection === chunk.section_name} />
               ))}
             </div>
           </div>
@@ -305,12 +294,7 @@ function OriginalView({ matterId, matterName, documentId, isPdf }: OriginalViewP
           </a>
         </div>
         {/* iframe */}
-        <iframe
-          src={documentUrl}
-          title={matterName}
-          className="flex-1 w-full border-0"
-          style={{ minHeight: 0 }}
-        />
+        <iframe src={documentUrl} title={matterName} className="flex-1 w-full border-0" style={{ minHeight: 0 }} />
       </div>
     )
   }
@@ -323,9 +307,7 @@ function OriginalView({ matterId, matterName, documentId, isPdf }: OriginalViewP
       </div>
       <div>
         <p className="font-semibold text-foreground">{matterName}</p>
-        <p className="text-sm text-muted mt-1">
-          Inline preview is not available for this file type.
-        </p>
+        <p className="text-sm text-muted mt-1">Inline preview is not available for this file type.</p>
       </div>
       <a href={documentUrl} download>
         <Button size="sm">
@@ -367,7 +349,12 @@ export default function DocumentViewer({
   }, [open])
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!o) onClose() }}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) onClose()
+      }}
+    >
       <DialogPrimitive.Portal>
         {/* Overlay */}
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-fade-in" />
@@ -376,7 +363,7 @@ export default function DocumentViewer({
         <DialogPrimitive.Content
           className={cn(
             "fixed inset-4 z-50 flex flex-col rounded-xl border border-border bg-card shadow-2xl animate-slide-up overflow-hidden",
-            "md:inset-6 lg:inset-8"
+            "md:inset-6 lg:inset-8",
           )}
           aria-describedby={undefined}
         >
@@ -425,9 +412,7 @@ export default function DocumentViewer({
             {activeTab === "original" && (
               <OriginalView matterId={matterId} matterName={matterName} documentId={documentId} isPdf={isPdf} />
             )}
-            {activeTab === "chunks" && (
-              <ChunksView matterId={matterId} />
-            )}
+            {activeTab === "chunks" && <ChunksView matterId={matterId} />}
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

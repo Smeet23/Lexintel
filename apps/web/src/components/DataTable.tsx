@@ -1,26 +1,21 @@
-import React from "react";
-import { cn } from "@/lib/utils";
+import React from "react"
+import { cn } from "@/lib/utils"
 
 interface Column {
-  key: string;
-  header: string;
-  className?: string;
-  render?: (item: any) => React.ReactNode;
+  key: string
+  header: string
+  className?: string
+  render?: (item: any) => React.ReactNode
 }
 
 interface DataTableProps {
-  columns: Column[];
-  data: any[];
-  onRowClick?: (item: any) => void;
-  emptyMessage?: string;
+  columns: Column[]
+  data: any[]
+  onRowClick?: (item: any) => void
+  emptyMessage?: string
 }
 
-export default function DataTable({
-  columns,
-  data,
-  onRowClick,
-  emptyMessage = "No data found",
-}: DataTableProps) {
+export default function DataTable({ columns, data, onRowClick, emptyMessage = "No data found" }: DataTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left">
@@ -42,10 +37,7 @@ export default function DataTable({
         <tbody>
           {data.length === 0 ? (
             <tr>
-              <td
-                colSpan={columns.length}
-                className="py-16 text-center text-sm text-muted"
-              >
+              <td colSpan={columns.length} className="py-16 text-center text-sm text-muted">
                 {emptyMessage}
               </td>
             </tr>
@@ -60,13 +52,8 @@ export default function DataTable({
                 )}
               >
                 {columns.map((col) => (
-                  <td
-                    key={col.key}
-                    className={cn("py-4 px-5 text-sm", col.className)}
-                  >
-                    {col.render
-                      ? col.render(item)
-                      : (item[col.key] as React.ReactNode)}
+                  <td key={col.key} className={cn("py-4 px-5 text-sm", col.className)}>
+                    {col.render ? col.render(item) : (item[col.key] as React.ReactNode)}
                   </td>
                 ))}
               </tr>
@@ -75,5 +62,5 @@ export default function DataTable({
         </tbody>
       </table>
     </div>
-  );
+  )
 }

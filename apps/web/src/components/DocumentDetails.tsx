@@ -12,12 +12,7 @@ import {
   useDocumentSchemas,
   useRerunDocumentMetadata,
 } from "@/hooks/use-matters"
-import type {
-  FieldStatus,
-  MetadataFieldDefinition,
-  MetadataValue,
-  SourceSpan,
-} from "@/lib/api-services"
+import type { FieldStatus, MetadataFieldDefinition, MetadataValue, SourceSpan } from "@/lib/api-services"
 
 const GROUPS: [string, string][] = [
   ["identity", "Identity"],
@@ -103,7 +98,10 @@ function toDraft(field: MetadataFieldDefinition, value: unknown): string {
 }
 
 function fromDraft(field: MetadataFieldDefinition, draft: string): unknown {
-  const lines = draft.split("\n").map((line) => line.trim()).filter(Boolean)
+  const lines = draft
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
   const parse = (line: string): unknown => {
     switch (field.value_type) {
       case "party": {
@@ -168,7 +166,9 @@ function FieldRow({ field, entry, onJump, onSave, saving }: FieldRowProps) {
   return (
     <div className="group grid grid-cols-[minmax(110px,34%)_1fr] gap-3 px-4 py-2.5 border-b border-border/60 last:border-b-0">
       <div className="min-w-0">
-        <p className="text-xs font-medium text-foreground" title={field.description}>{field.label}</p>
+        <p className="text-xs font-medium text-foreground" title={field.description}>
+          {field.label}
+        </p>
         {entry?.method && METHOD_LABEL[entry.method] && (
           <p className="text-[10px] text-muted-foreground mt-0.5">{METHOD_LABEL[entry.method]}</p>
         )}
@@ -185,11 +185,19 @@ function FieldRow({ field, entry, onJump, onSave, saving }: FieldRowProps) {
               >
                 <option value="">Not stated</option>
                 {field.choices.map((choice) => (
-                  <option key={choice} value={choice}>{humanize(choice)}</option>
+                  <option key={choice} value={choice}>
+                    {humanize(choice)}
+                  </option>
                 ))}
               </select>
             ) : field.value_type === "date" && !field.multiple ? (
-              <Input type="date" className="h-8" value={draft} onChange={(e) => setDraft(e.target.value)} aria-label={field.label} />
+              <Input
+                type="date"
+                className="h-8"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                aria-label={field.label}
+              />
             ) : field.multiple ? (
               <textarea
                 className="w-full min-h-[72px] rounded-lg border border-input bg-white px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-foreground/10"
@@ -199,10 +207,19 @@ function FieldRow({ field, entry, onJump, onSave, saving }: FieldRowProps) {
                 aria-label={field.label}
               />
             ) : (
-              <Input className="h-8" value={draft} onChange={(e) => setDraft(e.target.value)}
-                placeholder={EDIT_HINT[field.value_type]} aria-label={field.label} />
+              <Input
+                className="h-8"
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                placeholder={EDIT_HINT[field.value_type]}
+                aria-label={field.label}
+              />
             )}
-            {error && <p className="text-xs text-red-600" role="alert">{error}</p>}
+            {error && (
+              <p className="text-xs text-red-600" role="alert">
+                {error}
+              </p>
+            )}
             <div className="flex gap-1.5">
               <Button size="sm" onClick={save} disabled={saving}>
                 {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
@@ -239,12 +256,16 @@ function FieldRow({ field, entry, onJump, onSave, saving }: FieldRowProps) {
                 </ul>
               ) : (
                 <p className="text-[13px] text-muted-foreground">
-                  {entry ? STATUS_LABEL[entry.status] ?? "—" : "Not extracted yet"}
+                  {entry ? (STATUS_LABEL[entry.status] ?? "—") : "Not extracted yet"}
                 </p>
               )}
               {entry?.status === "conflicting" && entry.candidates && (
                 <p className="mt-1 text-[11px] text-amber-700">
-                  Also found: {entry.candidates.slice(1).map((c) => formatOne(field, c)).join("; ")}
+                  Also found:{" "}
+                  {entry.candidates
+                    .slice(1)
+                    .map((c) => formatOne(field, c))
+                    .join("; ")}
                 </p>
               )}
               {entry?.status === "ambiguous" && entry.candidates && entry.candidates.length > 0 && (
@@ -253,14 +274,20 @@ function FieldRow({ field, entry, onJump, onSave, saving }: FieldRowProps) {
                 </p>
               )}
               {entry?.status === "ambiguous" && !entry.candidates?.length && sources.length > 0 && (
-                <button type="button" onClick={() => onJump(sources[0])}
-                  className="mt-1 text-[11px] text-amber-700 underline-offset-2 hover:underline cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => onJump(sources[0])}
+                  className="mt-1 text-[11px] text-amber-700 underline-offset-2 hover:underline cursor-pointer"
+                >
                   See p.{sources[0].page_number}
                 </button>
               )}
               {entry?.method === "user" && entry.previous && (
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  Was: {asList(entry.previous.value).map((v) => formatOne(field, v)).join("; ") || "not found"}
+                  Was:{" "}
+                  {asList(entry.previous.value)
+                    .map((v) => formatOne(field, v))
+                    .join("; ") || "not found"}
                 </p>
               )}
             </div>
@@ -301,10 +328,12 @@ export default function DocumentDetails({ matterId, documentId, onJumpToEvidence
     if (!data) return []
     return GROUPS.map(([key, label]) => {
       const fields = data.fields.filter((field) => field.group === key && field.key !== "language")
-      const visible = showEmpty ? fields : fields.filter((field) => {
-        const entry = data.values[field.key]
-        return entry && entry.status !== "not_found"
-      })
+      const visible = showEmpty
+        ? fields
+        : fields.filter((field) => {
+            const entry = data.values[field.key]
+            return entry && entry.status !== "not_found"
+          })
       return { key, label, fields: visible, hidden: fields.length - visible.length }
     }).filter((group) => group.fields.length > 0 || group.hidden > 0)
   }, [data, showEmpty])
@@ -346,9 +375,16 @@ export default function DocumentDetails({ matterId, documentId, onJumpToEvidence
               <select
                 className="mt-1 block h-8 rounded-lg border border-input bg-white px-2 text-[13px] text-foreground"
                 value={typeDraft}
-                onChange={(e) => { setTypeDraft(e.target.value); setSubtypeDraft("") }}
+                onChange={(e) => {
+                  setTypeDraft(e.target.value)
+                  setSubtypeDraft("")
+                }}
               >
-                {typeOptions.map((schema) => <option key={schema.key} value={schema.key}>{schema.label}</option>)}
+                {typeOptions.map((schema) => (
+                  <option key={schema.key} value={schema.key}>
+                    {schema.label}
+                  </option>
+                ))}
               </select>
             </label>
             {subtypeOptions.length > 0 && (
@@ -360,7 +396,11 @@ export default function DocumentDetails({ matterId, documentId, onJumpToEvidence
                   onChange={(e) => setSubtypeDraft(e.target.value)}
                 >
                   <option value="">None</option>
-                  {subtypeOptions.map((subtype) => <option key={subtype} value={subtype}>{humanize(subtype)}</option>)}
+                  {subtypeOptions.map((subtype) => (
+                    <option key={subtype} value={subtype}>
+                      {humanize(subtype)}
+                    </option>
+                  ))}
                 </select>
               </label>
             )}
@@ -368,37 +408,69 @@ export default function DocumentDetails({ matterId, documentId, onJumpToEvidence
               {correct.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
               Save type
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setEditingType(false)} disabled={correct.isPending}>Cancel</Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditingType(false)} disabled={correct.isPending}>
+              Cancel
+            </Button>
             {typeDraft !== data.type && (
               <p className="basis-full text-[11px] text-muted">
                 Changing the type rebuilds the document’s sections and re-indexes its passages.
               </p>
             )}
-            {correct.isError && <p className="basis-full text-xs text-red-600" role="alert">Could not change the type.</p>}
+            {correct.isError && (
+              <p className="basis-full text-xs text-red-600" role="alert">
+                Could not change the type.
+              </p>
+            )}
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-foreground">{schemaLabel(data.type)}</span>
             {data.subtype && <span className="text-xs text-muted">· {humanize(data.subtype)}</span>}
-            <span className={cn(
-              "text-[10px] px-1.5 py-0.5 rounded border",
-              method === "user" ? "bg-foreground text-white border-foreground" : "bg-surface text-muted border-border",
-            )}>
-              {method === "user" ? "Corrected" : method === "model" ? "Detected by model" : classification?.confident ? "Detected" : "Low confidence"}
+            <span
+              className={cn(
+                "text-[10px] px-1.5 py-0.5 rounded border",
+                method === "user"
+                  ? "bg-foreground text-white border-foreground"
+                  : "bg-surface text-muted border-border",
+              )}
+            >
+              {method === "user"
+                ? "Corrected"
+                : method === "model"
+                  ? "Detected by model"
+                  : classification?.confident
+                    ? "Detected"
+                    : "Low confidence"}
             </span>
             {classification?.evidence?.[0] && (
-              <button type="button" onClick={() => onJumpToEvidence(classification.evidence[0])}
+              <button
+                type="button"
+                onClick={() => onJumpToEvidence(classification.evidence[0])}
                 className="text-[11px] text-muted hover:text-foreground underline-offset-2 hover:underline cursor-pointer"
-                title={classification.evidence[0].text}>
+                title={classification.evidence[0].text}
+              >
                 why?
               </button>
             )}
             <div className="ml-auto flex items-center gap-1">
-              <Button size="sm" variant="ghost" onClick={() => { setTypeDraft(data.type); setSubtypeDraft(data.subtype ?? ""); setEditingType(true) }}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setTypeDraft(data.type)
+                  setSubtypeDraft(data.subtype ?? "")
+                  setEditingType(true)
+                }}
+              >
                 <Pencil className="h-3.5 w-3.5" /> Change type
               </Button>
-              <Button size="sm" variant="outline" onClick={() => rerun.mutate()} disabled={running}
-                title="Ask the model to fill fields again. Corrected fields are kept.">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => rerun.mutate()}
+                disabled={running}
+                title="Ask the model to fill fields again. Corrected fields are kept."
+              >
                 {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
                 {running ? "Extracting…" : "Re-extract"}
               </Button>
@@ -416,7 +488,11 @@ export default function DocumentDetails({ matterId, documentId, onJumpToEvidence
                   ? "Every value links to the text it was read from."
                   : null}
         </p>
-        {rerun.isError && <p className="mt-1 text-xs text-red-600" role="alert">Could not start extraction.</p>}
+        {rerun.isError && (
+          <p className="mt-1 text-xs text-red-600" role="alert">
+            Could not start extraction.
+          </p>
+        )}
       </div>
 
       {/* Field groups */}
@@ -427,29 +503,37 @@ export default function DocumentDetails({ matterId, documentId, onJumpToEvidence
           <p className="text-xs text-muted">Re-extract, or show empty fields to fill them in yourself.</p>
         </div>
       ) : (
-        groups.map((group) => group.fields.length > 0 && (
-          <section key={group.key} aria-labelledby={`group-${group.key}`}>
-            <h3 id={`group-${group.key}`}
-              className="px-4 pt-3 pb-1 font-sans text-[10px] font-semibold text-muted uppercase tracking-wider bg-surface/50 border-b border-border/60">
-              {group.label}
-            </h3>
-            {group.fields.map((field) => (
-              <FieldRow
-                key={field.key}
-                field={field}
-                entry={data.values[field.key]}
-                onJump={onJumpToEvidence}
-                saving={correct.isPending}
-                onSave={(value) => correct.mutateAsync({ fields: { [field.key]: value } })}
-              />
-            ))}
-          </section>
-        ))
+        groups.map(
+          (group) =>
+            group.fields.length > 0 && (
+              <section key={group.key} aria-labelledby={`group-${group.key}`}>
+                <h3
+                  id={`group-${group.key}`}
+                  className="px-4 pt-3 pb-1 font-sans text-[10px] font-semibold text-muted uppercase tracking-wider bg-surface/50 border-b border-border/60"
+                >
+                  {group.label}
+                </h3>
+                {group.fields.map((field) => (
+                  <FieldRow
+                    key={field.key}
+                    field={field}
+                    entry={data.values[field.key]}
+                    onJump={onJumpToEvidence}
+                    saving={correct.isPending}
+                    onSave={(value) => correct.mutateAsync({ fields: { [field.key]: value } })}
+                  />
+                ))}
+              </section>
+            ),
+        )
       )}
       {(hiddenTotal > 0 || showEmpty) && (
         <div className="px-4 py-3">
-          <button type="button" onClick={() => setShowEmpty((v) => !v)}
-            className="text-xs text-muted hover:text-foreground underline-offset-2 hover:underline cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setShowEmpty((v) => !v)}
+            className="text-xs text-muted hover:text-foreground underline-offset-2 hover:underline cursor-pointer"
+          >
             {showEmpty ? "Hide empty fields" : `Show ${hiddenTotal} empty field${hiddenTotal === 1 ? "" : "s"}`}
           </button>
         </div>

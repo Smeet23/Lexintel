@@ -9,7 +9,10 @@ export default function SettingsPage() {
   return (
     <AppLayout title="Settings">
       <PageHeader title="Settings" description="Configure your workspace preferences" />
-      <ComingSoon icon={Settings} description="Workspace preferences such as default jurisdiction and data retention." />
+      <ComingSoon
+        icon={Settings}
+        description="Workspace preferences such as default jurisdiction and data retention."
+      />
     </AppLayout>
   )
 }

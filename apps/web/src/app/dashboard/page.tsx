@@ -3,14 +3,7 @@
 import React from "react"
 import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
-import {
-  Briefcase,
-  Zap,
-  AlertCircle,
-  FolderOpen,
-  ArrowRight,
-  Loader2,
-} from "lucide-react"
+import { Briefcase, Zap, AlertCircle, FolderOpen, ArrowRight, Loader2 } from "lucide-react"
 import AppLayout from "@/layouts/AppLayout"
 import StatsCard from "@/components/StatsCard"
 import PageHeader from "@/components/PageHeader"
@@ -44,15 +37,19 @@ export default function DashboardPage() {
 
   const recentMatters = (matters || []).slice(0, 5)
 
-  const activeCount = matters?.filter(m => m.status === "ready").length
-  const processingCount = matters?.filter(m => m.status === "processing").length
+  const activeCount = matters?.filter((m) => m.status === "ready").length
+  const processingCount = matters?.filter((m) => m.status === "processing").length
   const totalMatters = matters?.length
 
   const stats = [
     { title: "Active Matters", value: isError ? "—" : String(activeCount ?? 0), icon: Briefcase },
     { title: "Processing", value: isError ? "—" : String(processingCount ?? 0), icon: Zap },
     { title: "Total Matters", value: isError ? "—" : String(totalMatters ?? 0), icon: FolderOpen },
-    { title: "Error", value: isError ? "—" : String(matters?.filter(m => m.status === "error").length ?? 0), icon: AlertCircle },
+    {
+      title: "Error",
+      value: isError ? "—" : String(matters?.filter((m) => m.status === "error").length ?? 0),
+      icon: AlertCircle,
+    },
   ]
 
   const matterColumns = [
@@ -76,7 +73,15 @@ export default function DashboardPage() {
       header: "Status",
       render: (item: MatterResponse) => (
         <Badge variant={mapStatus(item.status)}>
-          {item.status === "ready" ? "Ready" : item.status === "processing" ? "Processing" : item.status === "cancelled" ? "Cancelled" : item.status === "error" ? "Error" : item.status}
+          {item.status === "ready"
+            ? "Ready"
+            : item.status === "processing"
+              ? "Processing"
+              : item.status === "cancelled"
+                ? "Cancelled"
+                : item.status === "error"
+                  ? "Error"
+                  : item.status}
         </Badge>
       ),
     },
@@ -84,7 +89,9 @@ export default function DashboardPage() {
       key: "lastActivity",
       header: "Last Activity",
       render: (item: MatterResponse) => (
-        <span className="text-[13px] text-muted">{item.updated_at ? formatRelativeTime(item.updated_at) : formatRelativeTime(item.created_at)}</span>
+        <span className="text-[13px] text-muted">
+          {item.updated_at ? formatRelativeTime(item.updated_at) : formatRelativeTime(item.created_at)}
+        </span>
       ),
     },
   ]

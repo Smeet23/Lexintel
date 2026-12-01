@@ -78,9 +78,7 @@ function Navbar() {
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled
-          ? "glass border-b border-border/60 shadow-elevated"
-          : "bg-transparent"
+        scrolled ? "glass border-b border-border/60 shadow-elevated" : "bg-transparent"
       }`}
     >
       <nav className="max-w-[1200px] mx-auto flex items-center justify-between px-6 h-16">
@@ -88,9 +86,7 @@ function Navbar() {
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-foreground transition-transform duration-300 group-hover:scale-105">
             <Scale className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="font-display text-[19px] text-foreground tracking-tight">
-            LexIntel
-          </span>
+          <span className="font-display text-[19px] text-foreground tracking-tight">LexIntel</span>
         </Link>
 
         {/* Desktop nav */}
@@ -120,10 +116,7 @@ function Navbar() {
         </div>
 
         {/* Mobile menu button */}
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="md:hidden text-foreground"
-        >
+        <button onClick={() => setMobileOpen(!mobileOpen)} className="md:hidden text-foreground">
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </nav>
@@ -135,10 +128,18 @@ function Navbar() {
           animate={{ opacity: 1, y: 0 }}
           className="md:hidden glass border-b border-border px-6 py-6 space-y-4"
         >
-          <a href="#platform" className="block text-[15px] text-foreground" onClick={() => setMobileOpen(false)}>Platform</a>
-          <a href="#features" className="block text-[15px] text-foreground" onClick={() => setMobileOpen(false)}>Solutions</a>
-          <a href="#security" className="block text-[15px] text-foreground" onClick={() => setMobileOpen(false)}>Security</a>
-          <a href="#faq" className="block text-[15px] text-foreground" onClick={() => setMobileOpen(false)}>Resources</a>
+          <a href="#platform" className="block text-[15px] text-foreground" onClick={() => setMobileOpen(false)}>
+            Platform
+          </a>
+          <a href="#features" className="block text-[15px] text-foreground" onClick={() => setMobileOpen(false)}>
+            Solutions
+          </a>
+          <a href="#security" className="block text-[15px] text-foreground" onClick={() => setMobileOpen(false)}>
+            Security
+          </a>
+          <a href="#faq" className="block text-[15px] text-foreground" onClick={() => setMobileOpen(false)}>
+            Resources
+          </a>
           <div className="pt-4 border-t border-border">
             <Link href="/dashboard">
               <Button className="w-full rounded-lg">Enter Platform</Button>
@@ -185,7 +186,8 @@ function HeroSection() {
             transition={{ duration: 0.8, delay: 0.2, ease }}
             className="font-display text-[3.5rem] md:text-[4.5rem] lg:text-[5.5rem] leading-[1.02] tracking-tight text-foreground"
           >
-            Engineered for<br />
+            Engineered for
+            <br />
             <span className="text-gradient">Every Task</span>
           </motion.h1>
           <motion.p
@@ -262,7 +264,9 @@ function ProductShowcase() {
                   </nav>
 
                   <div className="mt-6 pt-4 border-t border-border">
-                    <p className="text-[10px] font-medium text-muted/50 uppercase tracking-[0.1em] px-2.5 mb-2">Recent Matters</p>
+                    <p className="text-[10px] font-medium text-muted/50 uppercase tracking-[0.1em] px-2.5 mb-2">
+                      Recent Matters
+                    </p>
                     <div className="space-y-1.5 text-[12px] text-muted pl-2.5">
                       <p className="truncate">Acme vs Global Corp</p>
                       <p className="truncate">Smith Estate Planning</p>
@@ -281,7 +285,10 @@ function ProductShowcase() {
                       { icon: FileText, label: "Draft document" },
                       { icon: Shield, label: "Review contract" },
                     ].map((item) => (
-                      <button key={item.label} className="flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground transition-colors">
+                      <button
+                        key={item.label}
+                        className="flex items-center gap-1.5 text-[13px] text-muted hover:text-foreground transition-colors"
+                      >
                         <item.icon className="h-3.5 w-3.5" /> {item.label}
                       </button>
                     ))}
@@ -326,17 +333,20 @@ function PlatformSection() {
     {
       icon: MessageSquare,
       title: "AI-Powered Research",
-      description: "Ask natural language questions across your entire document corpus. Get precise answers with inline citations and confidence scores.",
+      description:
+        "Ask natural language questions across your entire document corpus. Get precise answers with inline citations and confidence scores.",
     },
     {
       icon: FileText,
       title: "Contract Review",
-      description: "Automated risk analysis identifies high-risk clauses, missing provisions, and compliance gaps across any agreement.",
+      description:
+        "Automated risk analysis identifies high-risk clauses, missing provisions, and compliance gaps across any agreement.",
     },
     {
       icon: Brain,
       title: "Draft Assistant",
-      description: "Generate legal documents with inline source references. Every assertion traced back to your uploaded authorities.",
+      description:
+        "Generate legal documents with inline source references. Every assertion traced back to your uploaded authorities.",
     },
     {
       icon: BookOpen,
@@ -351,7 +361,8 @@ function PlatformSection() {
     {
       icon: ListChecks,
       title: "Audit Trail",
-      description: "Complete transparency into every query, response, and citation. Full audit logging for compliance and quality control.",
+      description:
+        "Complete transparency into every query, response, and citation. Full audit logging for compliance and quality control.",
     },
   ]
 
@@ -360,16 +371,15 @@ function PlatformSection() {
       <div className="max-w-[1200px] mx-auto">
         <FadeIn>
           <div className="max-w-2xl mb-16">
-            <p className="text-[12px] font-medium text-muted uppercase tracking-[0.12em] mb-4">
-              Platform
-            </p>
+            <p className="text-[12px] font-medium text-muted uppercase tracking-[0.12em] mb-4">Platform</p>
             <h2 className="font-display text-[2.5rem] md:text-[3rem] text-foreground tracking-tight leading-[1.1]">
-              Built for the complexity<br />
+              Built for the complexity
+              <br />
               of legal work
             </h2>
             <p className="mt-5 text-[16px] text-muted leading-relaxed">
-              A comprehensive platform that combines AI research, contract analysis,
-              and document drafting — all with verifiable citations.
+              A comprehensive platform that combines AI research, contract analysis, and document drafting — all with
+              verifiable citations.
             </p>
           </div>
         </FadeIn>
@@ -381,12 +391,8 @@ function PlatformSection() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface group-hover:bg-surface-hover transition-colors">
                   <cap.icon className="h-5 w-5 text-foreground" strokeWidth={1.5} />
                 </div>
-                <h3 className="font-display text-[18px] text-foreground mt-5 mb-3">
-                  {cap.title}
-                </h3>
-                <p className="text-[14px] text-muted leading-relaxed">
-                  {cap.description}
-                </p>
+                <h3 className="font-display text-[18px] text-foreground mt-5 mb-3">{cap.title}</h3>
+                <p className="text-[14px] text-muted leading-relaxed">{cap.description}</p>
                 <div className="mt-6 flex items-center gap-1 text-[13px] font-medium text-foreground opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0">
                   Learn more <ChevronRight className="h-3.5 w-3.5" />
                 </div>
@@ -429,16 +435,15 @@ function FeaturesSection() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
           <FadeIn direction="right">
             <div>
-              <p className="text-[12px] font-medium text-white/40 uppercase tracking-[0.12em] mb-4">
-                Solutions
-              </p>
+              <p className="text-[12px] font-medium text-white/40 uppercase tracking-[0.12em] mb-4">Solutions</p>
               <h2 className="font-display text-[2.5rem] md:text-[3rem] text-white tracking-tight leading-[1.1]">
-                Purpose-built for<br />
+                Purpose-built for
+                <br />
                 every practice area
               </h2>
               <p className="mt-5 text-[16px] text-white/50 leading-relaxed max-w-md">
-                Whether you are litigating, closing deals, or advising on regulatory matters —
-                LexIntel adapts to how your team works.
+                Whether you are litigating, closing deals, or advising on regulatory matters — LexIntel adapts to how
+                your team works.
               </p>
               <Link href="/dashboard" className="mt-8 inline-block">
                 <Button
@@ -456,10 +461,7 @@ function FeaturesSection() {
           <FadeIn direction="left" delay={0.15}>
             <div className="space-y-0 border-t border-white/10">
               {solutions.map((s) => (
-                <div
-                  key={s.title}
-                  className="py-6 border-b border-white/10 group cursor-pointer"
-                >
+                <div key={s.title} className="py-6 border-b border-white/10 group cursor-pointer">
                   <div className="flex items-center justify-between">
                     <h3 className="text-[17px] font-medium text-white group-hover:text-white/80 transition-colors">
                       {s.title}
@@ -494,7 +496,11 @@ function SecuritySection() {
         <FadeIn>
           <div className="max-w-2xl mb-16">
             <p className="text-[12px] font-medium text-muted uppercase tracking-[0.12em] mb-4">Security</p>
-            <h2 className="font-display text-[2.5rem] md:text-[3rem] text-foreground tracking-tight leading-[1.1]">Designed for<br />Sensitive Matters</h2>
+            <h2 className="font-display text-[2.5rem] md:text-[3rem] text-foreground tracking-tight leading-[1.1]">
+              Designed for
+              <br />
+              Sensitive Matters
+            </h2>
           </div>
         </FadeIn>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -543,11 +549,10 @@ function FAQSection() {
     <section id="faq" className="py-32 px-6 bg-surface/60">
       <div className="max-w-[800px] mx-auto">
         <FadeIn>
-          <p className="text-[12px] font-medium text-muted uppercase tracking-[0.12em] mb-4">
-            Resources
-          </p>
+          <p className="text-[12px] font-medium text-muted uppercase tracking-[0.12em] mb-4">Resources</p>
           <h2 className="font-display text-[2.5rem] md:text-[3rem] text-foreground tracking-tight leading-[1.1] mb-14">
-            Frequently Asked<br />
+            Frequently Asked
+            <br />
             Questions
           </h2>
         </FadeIn>
@@ -560,9 +565,7 @@ function FAQSection() {
                   <h3 className="text-[16px] font-medium text-foreground pr-8">{faq.q}</h3>
                   <ChevronRight className="h-4 w-4 text-muted shrink-0 transition-transform duration-300 group-open:rotate-90" />
                 </summary>
-                <p className="text-[14px] text-muted leading-relaxed pb-6 pr-12">
-                  {faq.a}
-                </p>
+                <p className="text-[14px] text-muted leading-relaxed pb-6 pr-12">{faq.a}</p>
               </details>
             </FadeIn>
           ))}
@@ -581,7 +584,8 @@ function CTASection() {
       <div className="max-w-[800px] mx-auto text-center relative">
         <FadeIn>
           <h2 className="font-display text-[2.5rem] md:text-[3.5rem] text-white tracking-tight leading-[1.08]">
-            Ready to transform<br />
+            Ready to transform
+            <br />
             your legal workflow?
           </h2>
           <p className="mt-6 text-[17px] text-white/40 leading-relaxed max-w-md mx-auto">
@@ -612,8 +616,6 @@ function CTASection() {
 }
 
 function Footer() {
-
-
   return (
     <footer className="border-t border-border bg-white py-16 px-6">
       <div className="max-w-[1200px] mx-auto">
@@ -626,17 +628,15 @@ function Footer() {
               <span className="font-display text-[16px] text-foreground">LexIntel</span>
             </div>
             <p className="text-[13px] text-muted leading-relaxed">
-              Legal intelligence,<br />verified.
+              Legal intelligence,
+              <br />
+              verified.
             </p>
           </div>
-    
         </div>
 
         <div className="mt-14 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-[12px] text-muted">
-            &copy; 2026 LexIntel. All rights reserved.
-          </p>
-
+          <p className="text-[12px] text-muted">&copy; 2026 LexIntel. All rights reserved.</p>
         </div>
       </div>
     </footer>

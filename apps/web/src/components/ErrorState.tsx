@@ -16,7 +16,9 @@ export default function ErrorState({ onRetry, className = "" }: ErrorStateProps)
       </div>
       <p className="text-sm font-medium text-foreground">Couldn&apos;t reach the server</p>
       <p className="text-xs text-muted mt-1">Check that the API is running and try again.</p>
-      <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>Retry</Button>
+      <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
+        Retry
+      </Button>
     </div>
   )
 }

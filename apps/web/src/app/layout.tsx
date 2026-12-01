@@ -7,11 +7,7 @@ export const metadata: Metadata = {
   description: "Jurisdiction-aware legal AI with source citations and full audit trails",
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <head>

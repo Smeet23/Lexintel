@@ -39,11 +39,12 @@ function formatMessageDate(timestamp: string): string {
 }
 
 function ConfidenceBadge({ score }: { score: number }) {
-  const color = score >= 80
-    ? "text-emerald-700 bg-emerald-50 border-emerald-200/60"
-    : score >= 60
-      ? "text-amber-700 bg-amber-50 border-amber-200/60"
-      : "text-red-700 bg-red-50 border-red-200/60"
+  const color =
+    score >= 80
+      ? "text-emerald-700 bg-emerald-50 border-emerald-200/60"
+      : score >= 60
+        ? "text-amber-700 bg-amber-50 border-amber-200/60"
+        : "text-red-700 bg-red-50 border-red-200/60"
   return (
     <span className={cn("inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium", color)}>
       {score}% confidence
@@ -108,10 +109,7 @@ function DeleteConfirmInline({
 
 // ─── Inline Citation Parser ──────────────────────────────────
 
-function parseMessageWithCitations(
-  content: string,
-  verifiedCitations?: CitationVerification[],
-): React.ReactNode[] {
+function parseMessageWithCitations(content: string, verifiedCitations?: CitationVerification[]): React.ReactNode[] {
   // Match [N] patterns (numbered citations)
   const parts: React.ReactNode[] = []
   const regex = /\[(\d+)\]/g
@@ -125,14 +123,10 @@ function parseMessageWithCitations(
     }
 
     const citationIndex = parseInt(match[1], 10)
-    const verification = verifiedCitations?.find(c => c.index === citationIndex)
+    const verification = verifiedCitations?.find((c) => c.index === citationIndex)
 
     parts.push(
-      <InlineCitation
-        key={`cite-${match.index}-${citationIndex}`}
-        index={citationIndex}
-        verification={verification}
-      />
+      <InlineCitation key={`cite-${match.index}-${citationIndex}`} index={citationIndex} verification={verification} />,
     )
 
     lastIndex = match.index + match[0].length
@@ -162,8 +156,8 @@ function MessageBubble({
   isDeletingMessage?: boolean
 }) {
   const [copied, setCopied] = useState(false)
-  const [showSources, setShowSources] = useState(() =>
-    message.citations?.some(citation => Boolean(citation.retrievalMethod)) ?? false
+  const [showSources, setShowSources] = useState(
+    () => message.citations?.some((citation) => Boolean(citation.retrievalMethod)) ?? false,
   )
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const isUser = message.role === "user"
@@ -182,12 +176,12 @@ function MessageBubble({
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className={cn("group transition-shadow duration-500", isUser ? "flex justify-end" : "")}
     >
-      <div className={cn(
-        "max-w-[85%] rounded-xl px-4 py-3 relative",
-        isUser
-          ? "bg-primary text-primary-foreground"
-          : "bg-white border border-border shadow-sm"
-      )}>
+      <div
+        className={cn(
+          "max-w-[85%] rounded-xl px-4 py-3 relative",
+          isUser ? "bg-primary text-primary-foreground" : "bg-white border border-border shadow-sm",
+        )}
+      >
         {/* Delete button — top-right corner, hover only */}
         {!isUser && onDelete && message.queryId && !showDeleteConfirm && (
           <button
@@ -205,7 +199,12 @@ function MessageBubble({
               <Scale className="h-3 w-3 text-foreground" />
             </div>
           )}
-          <span className={cn("text-[10px] font-semibold uppercase tracking-[0.08em]", isUser ? "text-white/60" : "text-muted")}>
+          <span
+            className={cn(
+              "text-[10px] font-semibold uppercase tracking-[0.08em]",
+              isUser ? "text-white/60" : "text-muted",
+            )}
+          >
             {isUser ? "You" : "LexIntel"}
           </span>
           <span className={cn("text-[10px]", isUser ? "text-white/35" : "text-muted-foreground")}>
@@ -213,11 +212,15 @@ function MessageBubble({
           </span>
         </div>
 
-        <div className={cn("text-[14px] leading-relaxed whitespace-pre-wrap", isUser ? "text-primary-foreground" : "text-foreground")}>
+        <div
+          className={cn(
+            "text-[14px] leading-relaxed whitespace-pre-wrap",
+            isUser ? "text-primary-foreground" : "text-foreground",
+          )}
+        >
           {!isUser && message.verifiedCitations && message.verifiedCitations.length > 0
             ? parseMessageWithCitations(message.content, message.verifiedCitations)
-            : message.content
-          }
+            : message.content}
         </div>
 
         {/* Issue Analysis Badges */}
@@ -234,7 +237,7 @@ function MessageBubble({
                     ? "bg-blue-50 text-blue-700 border-blue-200/60"
                     : issue.confidence >= 0.4
                       ? "bg-slate-50 text-slate-600 border-slate-200/60"
-                      : "bg-gray-50 text-gray-500 border-gray-200/60"
+                      : "bg-gray-50 text-gray-500 border-gray-200/60",
                 )}
                 title={`${issue.issue}\nConfidence: ${(issue.confidence * 100).toFixed(0)}%\nKey facts: ${issue.keyFacts.join(", ")}`}
               >
@@ -255,23 +258,31 @@ function MessageBubble({
         )}
 
         {/* Verification bar (citations + claims) */}
-        {!isUser && ((message.verificationSummary && message.verifiedCitations && message.verificationSummary.total > 0) || (message.claimVerificationSummary && message.claimVerificationSummary.total > 0)) && (
-          <div className="mt-2">
-            <VerificationBar
-              summary={message.verificationSummary ?? { total: 0, verified: 0, partial: 0, unverified: 0, not_found: 0, unverifiable: 0 }}
-              citations={message.verifiedCitations ?? []}
-              claimSummary={message.claimVerificationSummary}
-              claims={message.verifiedClaims}
-            />
-          </div>
-        )}
+        {!isUser &&
+          ((message.verificationSummary && message.verifiedCitations && message.verificationSummary.total > 0) ||
+            (message.claimVerificationSummary && message.claimVerificationSummary.total > 0)) && (
+            <div className="mt-2">
+              <VerificationBar
+                summary={
+                  message.verificationSummary ?? {
+                    total: 0,
+                    verified: 0,
+                    partial: 0,
+                    unverified: 0,
+                    not_found: 0,
+                    unverifiable: 0,
+                  }
+                }
+                citations={message.verifiedCitations ?? []}
+                claimSummary={message.claimVerificationSummary}
+                claims={message.verifiedClaims}
+              />
+            </div>
+          )}
 
         {/* Conflict alert */}
         {!isUser && message.conflictAnalysis?.has_conflicts && (
-          <ConflictAlert
-            analysis={message.conflictAnalysis}
-            className="mt-2"
-          />
+          <ConflictAlert analysis={message.conflictAnalysis} className="mt-2" />
         )}
 
         {!isUser && (
@@ -292,15 +303,8 @@ function MessageBubble({
                 {message.citations.length} sources
               </Button>
             )}
-            {message.confidenceScore !== undefined && (
-              <ConfidenceBadge score={message.confidenceScore} />
-            )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-6 text-[11px] text-muted ml-auto px-2"
-              onClick={handleCopy}
-            >
+            {message.confidenceScore !== undefined && <ConfidenceBadge score={message.confidenceScore} />}
+            <Button variant="ghost" size="sm" className="h-6 text-[11px] text-muted ml-auto px-2" onClick={handleCopy}>
               {copied ? <Check className="h-3 w-3 mr-1" /> : <Copy className="h-3 w-3 mr-1" />}
               {copied ? "Copied" : "Copy"}
             </Button>
@@ -337,13 +341,18 @@ function MessageBubble({
                   onClick={() => onCitationClick?.(c)}
                   className="w-full flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-[12px] text-left hover:bg-surface-hover transition-colors cursor-pointer border border-transparent hover:border-border"
                 >
-                  <span className="font-medium text-foreground">{c.marker != null ? `[${c.marker}] ` : ""}{c.documentName}</span>
+                  <span className="font-medium text-foreground">
+                    {c.marker != null ? `[${c.marker}] ` : ""}
+                    {c.documentName}
+                  </span>
                   {(c.pageLabel || !c.retrievalMethod) && (
                     <span className="text-muted">p. {c.pageLabel || c.pageNumber}</span>
                   )}
                   {c.section && <span className="text-muted">&middot; {c.section}</span>}
                   {!c.retrievalMethod && (
-                    <span className="ml-auto text-foreground font-mono text-[11px]">{Math.round(c.relevanceScore * 100)}%</span>
+                    <span className="ml-auto text-foreground font-mono text-[11px]">
+                      {Math.round(c.relevanceScore * 100)}%
+                    </span>
                   )}
                 </button>
               ))}
@@ -386,10 +395,7 @@ export default function ChatPanel({
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const questionCount = useMemo(
-    () => messages.filter(m => m.role === "user").length,
-    [messages]
-  )
+  const questionCount = useMemo(() => messages.filter((m) => m.role === "user").length, [messages])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" })
@@ -479,7 +485,7 @@ export default function ChatPanel({
                 "h-7 text-[11px] px-2.5 gap-1.5 rounded-lg transition-colors",
                 showClearConfirm
                   ? "text-red-700 bg-red-50"
-                  : "text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                  : "text-muted-foreground hover:text-red-600 hover:bg-red-50",
               )}
               onClick={() => setShowClearConfirm(true)}
               disabled={isClearingHistory}
@@ -509,11 +515,10 @@ export default function ChatPanel({
             <div className="flex items-center gap-3 px-5 py-3 bg-red-50 border-b border-red-200/60">
               <AlertTriangle className="h-4 w-4 text-red-500 shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-medium text-red-800">
-                  Delete all chat history?
-                </p>
+                <p className="text-[12px] font-medium text-red-800">Delete all chat history?</p>
                 <p className="text-[11px] text-red-600 mt-0.5">
-                  This will permanently remove all {questionCount} question{questionCount !== 1 ? "s" : ""} and answers. This cannot be undone.
+                  This will permanently remove all {questionCount} question{questionCount !== 1 ? "s" : ""} and answers.
+                  This cannot be undone.
                 </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -586,11 +591,7 @@ export default function ChatPanel({
               message={msg}
               onViewCitations={onSelectCitation}
               onCitationClick={onCitationClick}
-              onDelete={
-                msg.queryId && onDeleteMessage
-                  ? () => onDeleteMessage(msg.queryId!)
-                  : undefined
-              }
+              onDelete={msg.queryId && onDeleteMessage ? () => onDeleteMessage(msg.queryId!) : undefined}
               isDeletingMessage={isDeletingMessage}
             />
           )
@@ -632,9 +633,7 @@ export default function ChatPanel({
           </Button>
         </div>
         <div className="flex items-center justify-between mt-2">
-          <p className="text-[11px] text-muted-foreground">
-            Enter to send &middot; Shift+Enter for new line
-          </p>
+          <p className="text-[11px] text-muted-foreground">Enter to send &middot; Shift+Enter for new line</p>
         </div>
       </form>
     </div>

@@ -1,8 +1,8 @@
-"use client";
+"use client"
 
-import React, { useState, useCallback, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
-import ReactMarkdown from "react-markdown";
+import React, { useState, useCallback, useRef } from "react"
+import { useParams, useRouter } from "next/navigation"
+import ReactMarkdown from "react-markdown"
 import {
   ArrowLeft,
   MessageSquare,
@@ -14,38 +14,24 @@ import {
   AlertTriangle,
   Download,
   Network,
-} from "lucide-react";
-import { motion } from "framer-motion";
-import AppLayout from "@/layouts/AppLayout";
-import ChatPanel from "@/components/ChatPanel";
-import ErrorState from "@/components/ErrorState";
-import MultiStageProgress from "@/components/MultiStageProgress";
-import ChatHistory from "@/components/ChatHistory";
-import CitationPanel from "@/components/CitationPanel";
-import dynamic from "next/dynamic";
-const CitationGraphTab = dynamic(
-  () => import("@/components/CitationGraphTab"),
-  { ssr: false },
-);
-import DocumentTab from "@/components/DocumentTab";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Progress } from "@/components/ui/progress";
-import { cn, formatRelativeTime, formatDate } from "@/lib/utils";
+} from "lucide-react"
+import { motion } from "framer-motion"
+import AppLayout from "@/layouts/AppLayout"
+import ChatPanel from "@/components/ChatPanel"
+import ErrorState from "@/components/ErrorState"
+import MultiStageProgress from "@/components/MultiStageProgress"
+import ChatHistory from "@/components/ChatHistory"
+import CitationPanel from "@/components/CitationPanel"
+import dynamic from "next/dynamic"
+const CitationGraphTab = dynamic(() => import("@/components/CitationGraphTab"), { ssr: false })
+import DocumentTab from "@/components/DocumentTab"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Progress } from "@/components/ui/progress"
+import { cn, formatRelativeTime, formatDate } from "@/lib/utils"
 import {
   useMatter,
   useAskQuestion,
@@ -61,80 +47,63 @@ import {
   useConversations,
   useCreateConversation,
   useDeleteConversation,
-} from "@/hooks/use-matters";
-import { useMatterProgress } from "@/hooks/use-progress";
-import type {
-  QueryMessage,
-  Citation,
-  AuditLogEntry,
-  AskSourceItem,
-  GroundedCitation,
-} from "@/lib/types";
-import { getMatterDocumentPreviewUrl } from "@/lib/api-services";
-import type {
-  RawVerifiedCitation,
-  RawVerifiedClaim,
-  RawIssueItem,
-} from "@/lib/api-services";
+} from "@/hooks/use-matters"
+import { useMatterProgress } from "@/hooks/use-progress"
+import type { QueryMessage, Citation, AuditLogEntry, AskSourceItem, GroundedCitation } from "@/lib/types"
+import { getMatterDocumentPreviewUrl } from "@/lib/api-services"
+import type { RawVerifiedCitation, RawVerifiedClaim, RawIssueItem } from "@/lib/api-services"
 
 export default function MatterWorkspacePage() {
-  const params = useParams();
-  const router = useRouter();
-  const matterId = params.id as string;
+  const params = useParams()
+  const router = useRouter()
+  const matterId = params.id as string
 
-  const [messages, setMessages] = useState<QueryMessage[]>([]);
-  const [selectedCitations, setSelectedCitations] = useState<Citation[]>([]);
-  const [chunkPreview, setChunkPreview] = useState<Citation | null>(null);
-  const [draftType, setDraftType] = useState("");
-  const [activeConversationId, setActiveConversationId] = useState<
-    string | null
-  >(null);
-  const [historySearch, setHistorySearch] = useState("");
+  const [messages, setMessages] = useState<QueryMessage[]>([])
+  const [selectedCitations, setSelectedCitations] = useState<Citation[]>([])
+  const [chunkPreview, setChunkPreview] = useState<Citation | null>(null)
+  const [draftType, setDraftType] = useState("")
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
+  const [historySearch, setHistorySearch] = useState("")
   // Track which conversation's messages are currently loaded so we can
   // avoid re-loading when the same conversation is already active.
-  const loadedConversationRef = useRef<string | null>(null);
+  const loadedConversationRef = useRef<string | null>(null)
 
-  const { data: matter, isLoading, isError, refetch } = useMatter(matterId);
-  const { data: queryHistory } = useQueryHistory(matterId);
-  const { data: conversations } = useConversations(matterId);
-  const askQuestion = useAskQuestion(matterId);
-  const cancelProcessing = useCancelMatterProcessing(matterId);
-  const { progress } = useMatterProgress(
-    matterId,
-    matter?.status === "processing",
-  );
-  const contractReview = useContractReview(matterId);
-  const runContractReview = useRunContractReview(matterId);
-  const drafts = useDrafts(matterId);
-  const createDraft = useCreateDraft(matterId);
-  const auditLog = useAuditLog(matterId);
-  const deleteAllQueries = useDeleteAllQueries(matterId);
-  const deleteQueryMutation = useDeleteQuery(matterId);
-  const createConversationMutation = useCreateConversation(matterId);
-  const deleteConversationMutation = useDeleteConversation(matterId);
-  const [historyCollapsed, setHistoryCollapsed] = useState(false);
-  const [draftInstructions, setDraftInstructions] = useState("");
-  const [selectedDraft, setSelectedDraft] = useState<
-    import("@/lib/types").DraftResponse | null
-  >(null);
+  const { data: matter, isLoading, isError, refetch } = useMatter(matterId)
+  const { data: queryHistory } = useQueryHistory(matterId)
+  const { data: conversations } = useConversations(matterId)
+  const askQuestion = useAskQuestion(matterId)
+  const cancelProcessing = useCancelMatterProcessing(matterId)
+  const { progress } = useMatterProgress(matterId, matter?.status === "processing")
+  const contractReview = useContractReview(matterId)
+  const runContractReview = useRunContractReview(matterId)
+  const drafts = useDrafts(matterId)
+  const createDraft = useCreateDraft(matterId)
+  const auditLog = useAuditLog(matterId)
+  const deleteAllQueries = useDeleteAllQueries(matterId)
+  const deleteQueryMutation = useDeleteQuery(matterId)
+  const createConversationMutation = useCreateConversation(matterId)
+  const deleteConversationMutation = useDeleteConversation(matterId)
+  const [historyCollapsed, setHistoryCollapsed] = useState(false)
+  const [draftInstructions, setDraftInstructions] = useState("")
+  const [selectedDraft, setSelectedDraft] = useState<import("@/lib/types").DraftResponse | null>(null)
 
   // Helper: build QueryMessage[] from a list of query history items
-  const matterName = matter?.name;
+  const matterName = matter?.name
   const buildMessages = useCallback(
     (
       items: {
-        id: string;
-        question: string;
-        answer: string;
-        citations?: AskSourceItem[] | null;
-        verified_citations?: GroundedCitation[];
-        citation_verification?: any;
-        claim_verification?: any;
-        conflict_analysis?: any;
-        created_at: string;
+        id: string
+        question: string
+        answer: string
+        citations?: AskSourceItem[] | null
+        verified_citations?: GroundedCitation[]
+        citation_verification?: any
+        claim_verification?: any
+        conflict_analysis?: any
+        created_at: string
       }[],
     ) => {
-      const restored: QueryMessage[] = [];
+      const restored: QueryMessage[] = []
       for (const item of items) {
         restored.push({
           id: `hist-q-${item.id}`,
@@ -142,9 +111,9 @@ export default function MatterWorkspacePage() {
           content: item.question,
           timestamp: item.created_at,
           queryId: item.id,
-        });
+        })
         const citations: Citation[] = (item.citations || []).map((s) => ({
-          marker: item.verified_citations?.find(c => c.chunk_id === s.chunk_id)?.marker,
+          marker: item.verified_citations?.find((c) => c.chunk_id === s.chunk_id)?.marker,
           documentName: s.document_name || matterName || "Document",
           pageNumber: parseInt(s.page_num) || 0,
           pageLabel: s.page_label,
@@ -164,7 +133,7 @@ export default function MatterWorkspacePage() {
           bindingAuthority: s.binding_authority,
           effectiveDate: s.effective_date,
           documentStatus: s.document_status,
-        }));
+        }))
         restored.push({
           id: `hist-a-${item.id}`,
           role: "assistant",
@@ -179,42 +148,36 @@ export default function MatterWorkspacePage() {
                 partial: item.citation_verification.summary.partial,
                 unverified: item.citation_verification.summary.unverified,
                 not_found: item.citation_verification.summary.not_found,
-                unverifiable:
-                  item.citation_verification.summary.unverifiable ?? 0,
+                unverifiable: item.citation_verification.summary.unverifiable ?? 0,
               }
             : undefined,
-          verifiedCitations:
-            item.citation_verification?.verified_citations?.map(
-              (c: RawVerifiedCitation) => ({
-                index: c.index,
-                rawText: c.raw_text,
-                caseName: c.case_name,
-                court: c.court,
-                date: c.date,
-                jurisdiction: c.jurisdiction,
-                status: c.status,
-                caseStatus: c.case_status,
-                confidence: c.confidence,
-                sourceUrl: c.source_url,
-                citationCount: c.citation_count,
-                quoteMatch: c.quote_match,
-                matchedSourceIdx: c.matched_source_idx,
-                verificationMethod: c.verification_method,
-              }),
-            ),
+          verifiedCitations: item.citation_verification?.verified_citations?.map((c: RawVerifiedCitation) => ({
+            index: c.index,
+            rawText: c.raw_text,
+            caseName: c.case_name,
+            court: c.court,
+            date: c.date,
+            jurisdiction: c.jurisdiction,
+            status: c.status,
+            caseStatus: c.case_status,
+            confidence: c.confidence,
+            sourceUrl: c.source_url,
+            citationCount: c.citation_count,
+            quoteMatch: c.quote_match,
+            matchedSourceIdx: c.matched_source_idx,
+            verificationMethod: c.verification_method,
+          })),
           claimVerificationSummary: item.claim_verification?.summary,
-          verifiedClaims: item.claim_verification?.verified_claims?.map(
-            (c: RawVerifiedClaim) => ({
-              claimText: c.claim_text,
-              citedSources: c.cited_sources,
-              status: c.status,
-              confidence: c.confidence,
-              verificationTier: c.verification_tier,
-              issues: c.issues,
-              sourceExcerpt: c.source_excerpt,
-              requiresReview: c.requires_review,
-            }),
-          ),
+          verifiedClaims: item.claim_verification?.verified_claims?.map((c: RawVerifiedClaim) => ({
+            claimText: c.claim_text,
+            citedSources: c.cited_sources,
+            status: c.status,
+            confidence: c.confidence,
+            verificationTier: c.verification_tier,
+            issues: c.issues,
+            sourceExcerpt: c.source_excerpt,
+            requiresReview: c.requires_review,
+          })),
           conflictAnalysis: item.conflict_analysis
             ? {
                 has_conflicts: item.conflict_analysis.has_conflicts,
@@ -224,45 +187,45 @@ export default function MatterWorkspacePage() {
             : undefined,
           // issue_analysis is not persisted in the Query model — not available from history
           issueAnalysis: undefined,
-        });
+        })
       }
-      return restored;
+      return restored
     },
     [matterName, matterId],
-  );
+  )
 
   // When a conversation is selected, load its messages from the backend
   const handleConversationSelect = useCallback(
     async (conversationId: string) => {
-      if (loadedConversationRef.current === conversationId) return;
-      setActiveConversationId(conversationId);
-      loadedConversationRef.current = conversationId;
-      setSelectedCitations([]);
+      if (loadedConversationRef.current === conversationId) return
+      setActiveConversationId(conversationId)
+      loadedConversationRef.current = conversationId
+      setSelectedCitations([])
 
       try {
-        const { getConversation } = await import("@/lib/api-services");
-        const data = await getConversation(matterId, conversationId);
+        const { getConversation } = await import("@/lib/api-services")
+        const data = await getConversation(matterId, conversationId)
         if (loadedConversationRef.current === conversationId) {
-          setMessages(buildMessages(data.queries ?? []));
+          setMessages(buildMessages(data.queries ?? []))
         }
       } catch {
-        if (loadedConversationRef.current === conversationId) setMessages([]);
+        if (loadedConversationRef.current === conversationId) setMessages([])
       }
     },
     [matterId, buildMessages],
-  );
+  )
 
   // Create a new conversation and switch to it
   const handleNewChat = useCallback(() => {
     createConversationMutation.mutate(undefined, {
       onSuccess: (newConv) => {
-        setActiveConversationId(newConv.id);
-        loadedConversationRef.current = newConv.id;
-        setMessages([]);
-        setSelectedCitations([]);
+        setActiveConversationId(newConv.id)
+        loadedConversationRef.current = newConv.id
+        setMessages([])
+        setSelectedCitations([])
       },
-    });
-  }, [createConversationMutation]);
+    })
+  }, [createConversationMutation])
 
   const handleSendMessage = useCallback(
     (content: string) => {
@@ -271,8 +234,8 @@ export default function MatterWorkspacePage() {
         role: "user",
         content,
         timestamp: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, userMsg]);
+      }
+      setMessages((prev) => [...prev, userMsg])
 
       askQuestion.mutate(
         {
@@ -281,67 +244,57 @@ export default function MatterWorkspacePage() {
         },
         {
           onSuccess: (result) => {
-            if (loadedConversationRef.current !== activeConversationId) return;
+            if (loadedConversationRef.current !== activeConversationId) return
             if (result.answer) {
-              const citations: Citation[] = (result.sources || []).map(
-                (s, idx) => {
-                  // Cross-link verification data from citation_verification to each source
-                  const matchedVerification =
-                    result.citation_verification?.verified_citations?.find(
-                      (vc: RawVerifiedCitation) =>
-                        vc.matched_source_idx != null
-                          ? vc.matched_source_idx === idx
-                          : vc.index === idx + 1,
-                    );
-                  return {
-                    marker: result.citations?.find(c => c.chunk_id === s.chunk_id)?.marker,
-                    documentName: s.document_name || matter?.name || "Document",
-                    pageNumber: parseInt(s.page_num) || 0,
-                    pageLabel: s.page_label,
-                    retrievalMethod: s.retrieval_method,
-                    section: s.section_name || "",
-                    excerpt: s.content?.slice(0, 200) || "",
-                    relevanceScore: s.relevance_score || 0,
-                    content: s.content ?? undefined,
-                    sourceType:
-                      (s.source_type as "document" | "case_law") || "document",
-                    url: s.retrieval_method
-                      ? getMatterDocumentPreviewUrl(matterId, s.document_id) +
-                        (s.page_label ? `#page=${parseInt(s.page_num)}` : "")
-                      : s.url,
-                    courtLevel: s.court_level,
-                    jurisdictionCode: s.jurisdiction_code,
-                    authorityScore: s.authority_score,
-                    bindingAuthority: s.binding_authority,
-                    effectiveDate: s.effective_date,
-                    documentStatus: s.document_status,
-                    verification: matchedVerification
-                      ? {
-                          index: matchedVerification.index,
-                          rawText: matchedVerification.raw_text,
-                          caseName: matchedVerification.case_name,
-                          court: matchedVerification.court,
-                          date: matchedVerification.date,
-                          jurisdiction: matchedVerification.jurisdiction,
-                          status: matchedVerification.status,
-                          caseStatus: matchedVerification.case_status,
-                          confidence: matchedVerification.confidence,
-                          sourceUrl: matchedVerification.source_url,
-                          citationCount: matchedVerification.citation_count,
-                          quoteMatch: matchedVerification.quote_match,
-                          matchedSourceIdx:
-                            matchedVerification.matched_source_idx,
-                          verificationMethod:
-                            matchedVerification.verification_method,
-                        }
-                      : undefined,
-                  };
-                },
-              );
+              const citations: Citation[] = (result.sources || []).map((s, idx) => {
+                // Cross-link verification data from citation_verification to each source
+                const matchedVerification = result.citation_verification?.verified_citations?.find(
+                  (vc: RawVerifiedCitation) =>
+                    vc.matched_source_idx != null ? vc.matched_source_idx === idx : vc.index === idx + 1,
+                )
+                return {
+                  marker: result.citations?.find((c) => c.chunk_id === s.chunk_id)?.marker,
+                  documentName: s.document_name || matter?.name || "Document",
+                  pageNumber: parseInt(s.page_num) || 0,
+                  pageLabel: s.page_label,
+                  retrievalMethod: s.retrieval_method,
+                  section: s.section_name || "",
+                  excerpt: s.content?.slice(0, 200) || "",
+                  relevanceScore: s.relevance_score || 0,
+                  content: s.content ?? undefined,
+                  sourceType: (s.source_type as "document" | "case_law") || "document",
+                  url: s.retrieval_method
+                    ? getMatterDocumentPreviewUrl(matterId, s.document_id) +
+                      (s.page_label ? `#page=${parseInt(s.page_num)}` : "")
+                    : s.url,
+                  courtLevel: s.court_level,
+                  jurisdictionCode: s.jurisdiction_code,
+                  authorityScore: s.authority_score,
+                  bindingAuthority: s.binding_authority,
+                  effectiveDate: s.effective_date,
+                  documentStatus: s.document_status,
+                  verification: matchedVerification
+                    ? {
+                        index: matchedVerification.index,
+                        rawText: matchedVerification.raw_text,
+                        caseName: matchedVerification.case_name,
+                        court: matchedVerification.court,
+                        date: matchedVerification.date,
+                        jurisdiction: matchedVerification.jurisdiction,
+                        status: matchedVerification.status,
+                        caseStatus: matchedVerification.case_status,
+                        confidence: matchedVerification.confidence,
+                        sourceUrl: matchedVerification.source_url,
+                        citationCount: matchedVerification.citation_count,
+                        quoteMatch: matchedVerification.quote_match,
+                        matchedSourceIdx: matchedVerification.matched_source_idx,
+                        verificationMethod: matchedVerification.verification_method,
+                      }
+                    : undefined,
+                }
+              })
 
-              const confidenceScore = result.confidence
-                ? Math.round(result.confidence.score * 100)
-                : undefined;
+              const confidenceScore = result.confidence ? Math.round(result.confidence.score * 100) : undefined
 
               const aiMsg: QueryMessage = {
                 id: `msg-${Date.now() + 1}`,
@@ -354,19 +307,17 @@ export default function MatterWorkspacePage() {
                 conflictAnalysis: result.conflict_analysis
                   ? {
                       has_conflicts: result.conflict_analysis.has_conflicts,
-                      conflicts: (result.conflict_analysis.conflicts ?? []).map(
-                        (c) => ({
-                          ...c,
-                          chunk_a: {
-                            ...c.chunk_a,
-                            credibility: c.chunk_a.credibility,
-                          },
-                          chunk_b: {
-                            ...c.chunk_b,
-                            credibility: c.chunk_b.credibility,
-                          },
-                        }),
-                      ),
+                      conflicts: (result.conflict_analysis.conflicts ?? []).map((c) => ({
+                        ...c,
+                        chunk_a: {
+                          ...c.chunk_a,
+                          credibility: c.chunk_a.credibility,
+                        },
+                        chunk_b: {
+                          ...c.chunk_b,
+                          credibility: c.chunk_b.credibility,
+                        },
+                      })),
                       summary: result.conflict_analysis.summary,
                     }
                   : undefined,
@@ -375,146 +326,123 @@ export default function MatterWorkspacePage() {
                       total: result.citation_verification.summary.total,
                       verified: result.citation_verification.summary.verified,
                       partial: result.citation_verification.summary.partial,
-                      unverified:
-                        result.citation_verification.summary.unverified,
+                      unverified: result.citation_verification.summary.unverified,
                       not_found: result.citation_verification.summary.not_found,
-                      unverifiable:
-                        result.citation_verification.summary.unverifiable ?? 0,
+                      unverifiable: result.citation_verification.summary.unverifiable ?? 0,
                     }
                   : undefined,
-                verifiedCitations:
-                  result.citation_verification?.verified_citations?.map(
-                    (c: RawVerifiedCitation) => ({
-                      index: c.index,
-                      rawText: c.raw_text,
-                      caseName: c.case_name,
-                      court: c.court,
-                      date: c.date,
-                      jurisdiction: c.jurisdiction,
-                      status: c.status,
-                      caseStatus: c.case_status,
-                      confidence: c.confidence,
-                      sourceUrl: c.source_url,
-                      citationCount: c.citation_count,
-                      quoteMatch: c.quote_match,
-                      matchedSourceIdx: c.matched_source_idx,
-                      verificationMethod: c.verification_method,
-                    }),
-                  ),
+                verifiedCitations: result.citation_verification?.verified_citations?.map((c: RawVerifiedCitation) => ({
+                  index: c.index,
+                  rawText: c.raw_text,
+                  caseName: c.case_name,
+                  court: c.court,
+                  date: c.date,
+                  jurisdiction: c.jurisdiction,
+                  status: c.status,
+                  caseStatus: c.case_status,
+                  confidence: c.confidence,
+                  sourceUrl: c.source_url,
+                  citationCount: c.citation_count,
+                  quoteMatch: c.quote_match,
+                  matchedSourceIdx: c.matched_source_idx,
+                  verificationMethod: c.verification_method,
+                })),
                 claimVerificationSummary: result.claim_verification?.summary,
-                verifiedClaims: result.claim_verification?.verified_claims?.map(
-                  (c: RawVerifiedClaim) => ({
-                    claimText: c.claim_text,
-                    citedSources: c.cited_sources,
-                    status: c.status,
-                    confidence: c.confidence,
-                    verificationTier: c.verification_tier,
-                    issues: c.issues,
-                    sourceExcerpt: c.source_excerpt,
-                    requiresReview: c.requires_review,
-                  }),
-                ),
+                verifiedClaims: result.claim_verification?.verified_claims?.map((c: RawVerifiedClaim) => ({
+                  claimText: c.claim_text,
+                  citedSources: c.cited_sources,
+                  status: c.status,
+                  confidence: c.confidence,
+                  verificationTier: c.verification_tier,
+                  issues: c.issues,
+                  sourceExcerpt: c.source_excerpt,
+                  requiresReview: c.requires_review,
+                })),
                 issueAnalysis: result.issue_analysis
                   ? {
-                      issues: (result.issue_analysis.issues || []).map(
-                        (i: RawIssueItem) => ({
-                          domain: i.domain,
-                          issue: i.issue,
-                          legalQuestion: i.legal_question,
-                          confidence: i.confidence,
-                          keyFacts: i.key_facts || [],
-                        }),
-                      ),
-                      missingInformation:
-                        result.issue_analysis.missing_information || [],
+                      issues: (result.issue_analysis.issues || []).map((i: RawIssueItem) => ({
+                        domain: i.domain,
+                        issue: i.issue,
+                        legalQuestion: i.legal_question,
+                        confidence: i.confidence,
+                        keyFacts: i.key_facts || [],
+                      })),
+                      missingInformation: result.issue_analysis.missing_information || [],
                     }
                   : undefined,
-              };
+              }
               setMessages((prev) =>
-                prev
-                  .map((m) =>
-                    m.id === userMsg.id
-                      ? { ...m, queryId: result.query_id }
-                      : m,
-                  )
-                  .concat([aiMsg]),
-              );
-              setSelectedCitations(citations);
+                prev.map((m) => (m.id === userMsg.id ? { ...m, queryId: result.query_id } : m)).concat([aiMsg]),
+              )
+              setSelectedCitations(citations)
               if (result.conversation_id && !activeConversationId) {
-                setActiveConversationId(result.conversation_id);
-                loadedConversationRef.current = result.conversation_id;
+                setActiveConversationId(result.conversation_id)
+                loadedConversationRef.current = result.conversation_id
               }
             } else {
               const errorMsg: QueryMessage = {
                 id: `msg-${Date.now() + 1}`,
                 role: "assistant",
-                content:
-                  result.error ||
-                  "Sorry, I couldn't generate an answer. Please try rephrasing your question.",
+                content: result.error || "Sorry, I couldn't generate an answer. Please try rephrasing your question.",
                 timestamp: new Date().toISOString(),
-              };
-              setMessages((prev) => [...prev, errorMsg]);
+              }
+              setMessages((prev) => [...prev, errorMsg])
             }
           },
-          onError: (
-            error: Error & { response?: { data?: { detail?: unknown } } },
-          ) => {
-            if (loadedConversationRef.current !== activeConversationId) return;
-            const detail = error.response?.data?.detail;
+          onError: (error: Error & { response?: { data?: { detail?: unknown } } }) => {
+            if (loadedConversationRef.current !== activeConversationId) return
+            const detail = error.response?.data?.detail
             const errorMsg: QueryMessage = {
               id: `msg-${Date.now() + 1}`,
               role: "assistant",
-              content:
-                typeof detail === "string"
-                  ? detail
-                  : error.message || "Could not search this matter.",
+              content: typeof detail === "string" ? detail : error.message || "Could not search this matter.",
               timestamp: new Date().toISOString(),
-            };
-            setMessages((prev) => [...prev, errorMsg]);
+            }
+            setMessages((prev) => [...prev, errorMsg])
           },
         },
-      );
+      )
     },
     [askQuestion, matter, matterId, activeConversationId],
-  );
+  )
 
   const handleClearHistory = useCallback(() => {
     deleteAllQueries.mutate(undefined, {
       onSuccess: () => {
-        setMessages([]);
-        setSelectedCitations([]);
-        setActiveConversationId(null);
-        loadedConversationRef.current = null;
+        setMessages([])
+        setSelectedCitations([])
+        setActiveConversationId(null)
+        loadedConversationRef.current = null
       },
-    });
-  }, [deleteAllQueries]);
+    })
+  }, [deleteAllQueries])
 
   const handleDeleteConversation = useCallback(
     (conversationId: string) => {
       deleteConversationMutation.mutate(conversationId, {
         onSuccess: () => {
           if (activeConversationId === conversationId) {
-            setActiveConversationId(null);
-            loadedConversationRef.current = null;
-            setMessages([]);
-            setSelectedCitations([]);
+            setActiveConversationId(null)
+            loadedConversationRef.current = null
+            setMessages([])
+            setSelectedCitations([])
           }
         },
-      });
+      })
     },
     [deleteConversationMutation, activeConversationId],
-  );
+  )
 
   const handleDeleteMessage = useCallback(
     (queryId: string) => {
       deleteQueryMutation.mutate(queryId, {
         onSuccess: () => {
-          setMessages((prev) => prev.filter((m) => m.queryId !== queryId));
+          setMessages((prev) => prev.filter((m) => m.queryId !== queryId))
         },
-      });
+      })
     },
     [deleteQueryMutation],
-  );
+  )
 
   if (isLoading) {
     return (
@@ -524,7 +452,7 @@ export default function MatterWorkspacePage() {
           <span className="ml-2 text-muted">Loading matter...</span>
         </div>
       </AppLayout>
-    );
+    )
   }
 
   if (isError || !matter) {
@@ -537,15 +465,10 @@ export default function MatterWorkspacePage() {
           </Button>
         </div>
       </AppLayout>
-    );
+    )
   }
 
-  const statusBadgeVariant =
-    matter.status === "ready"
-      ? "active"
-      : matter.status === "processing"
-        ? "review"
-        : "error";
+  const statusBadgeVariant = matter.status === "ready" ? "active" : matter.status === "processing" ? "review" : "error"
   const statusLabel =
     matter.status === "ready"
       ? "Ready"
@@ -553,7 +476,7 @@ export default function MatterWorkspacePage() {
         ? "Processing"
         : matter.status === "cancelled"
           ? "Cancelled"
-          : "Error";
+          : "Error"
 
   return (
     <AppLayout title={matter.name}>
@@ -574,17 +497,13 @@ export default function MatterWorkspacePage() {
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
-              <h2 className="text-xl sm:text-2xl font-display font-semibold text-foreground">
-                {matter.name}
-              </h2>
+              <h2 className="text-xl sm:text-2xl font-display font-semibold text-foreground">{matter.name}</h2>
               <Badge variant={statusBadgeVariant}>{statusLabel}</Badge>
             </div>
             <p className="text-xs sm:text-sm text-muted mt-1.5">
               {matter.file_type.toUpperCase()} &middot; {matter.documents_count}{" "}
-              {matter.documents_count === 1 ? "document" : "documents"} &middot;{" "}
-              {matter.queries_count}{" "}
-              {matter.queries_count === 1 ? "query" : "queries"} &middot;
-              Created {formatDate(matter.created_at)}
+              {matter.documents_count === 1 ? "document" : "documents"} &middot; {matter.queries_count}{" "}
+              {matter.queries_count === 1 ? "query" : "queries"} &middot; Created {formatDate(matter.created_at)}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -675,25 +594,16 @@ export default function MatterWorkspacePage() {
                 onDeleteMessage={handleDeleteMessage}
                 isClearingHistory={deleteAllQueries.isPending}
                 isDeletingMessage={deleteQueryMutation.isPending}
-                hasHistory={
-                  (conversations?.length ?? 0) > 0 ||
-                  (queryHistory?.length ?? 0) > 0
-                }
+                hasHistory={(conversations?.length ?? 0) > 0 || (queryHistory?.length ?? 0) > 0}
               />
             </div>
             <div className="w-full lg:w-80 bg-white rounded-xl border border-border shadow-elevated p-5 overflow-y-auto max-h-[400px] lg:max-h-none">
-              <CitationPanel
-                citations={selectedCitations}
-                onCitationClick={setChunkPreview}
-              />
+              <CitationPanel citations={selectedCitations} onCitationClick={setChunkPreview} />
             </div>
           </div>
 
           {/* Chunk preview dialog (clickable sources) */}
-          <Dialog
-            open={!!chunkPreview}
-            onOpenChange={(open) => !open && setChunkPreview(null)}
-          >
+          <Dialog open={!!chunkPreview} onOpenChange={(open) => !open && setChunkPreview(null)}>
             <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
               <DialogHeader>
                 <DialogTitle className="text-base">
@@ -711,9 +621,7 @@ export default function MatterWorkspacePage() {
                 </DialogTitle>
               </DialogHeader>
               <div className="overflow-y-auto flex-1 pr-2 text-[13px] leading-relaxed text-foreground whitespace-pre-wrap border border-border rounded-lg p-4 bg-surface/50">
-                {chunkPreview?.content ||
-                  chunkPreview?.excerpt ||
-                  "No content."}
+                {chunkPreview?.content || chunkPreview?.excerpt || "No content."}
               </div>
               {chunkPreview?.retrievalMethod && chunkPreview.url && (
                 <a
@@ -740,9 +648,7 @@ export default function MatterWorkspacePage() {
             <div className="lg:col-span-2 space-y-4">
               <div className="bg-white rounded-xl border border-border shadow-elevated p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-display font-semibold text-foreground">
-                    Risk Analysis
-                  </h3>
+                  <h3 className="text-lg font-display font-semibold text-foreground">Risk Analysis</h3>
                   <Button
                     onClick={() => runContractReview.mutate(undefined)}
                     disabled={runContractReview.isPending}
@@ -750,15 +656,12 @@ export default function MatterWorkspacePage() {
                   >
                     {runContractReview.isPending ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" />{" "}
-                        Analyzing...
+                        <Loader2 className="h-4 w-4 animate-spin" /> Analyzing...
                       </>
                     ) : (
                       <>
                         <Shield className="h-4 w-4" />{" "}
-                        {contractReview.data?.exists
-                          ? "Re-run Analysis"
-                          : "Run Analysis"}
+                        {contractReview.data?.exists ? "Re-run Analysis" : "Run Analysis"}
                       </>
                     )}
                   </Button>
@@ -767,15 +670,11 @@ export default function MatterWorkspacePage() {
                 {contractReview.isLoading && (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-5 w-5 animate-spin text-muted" />
-                    <span className="ml-2 text-sm text-muted">
-                      Loading review...
-                    </span>
+                    <span className="ml-2 text-sm text-muted">Loading review...</span>
                   </div>
                 )}
 
-                {contractReview.isError && (
-                  <ErrorState onRetry={() => contractReview.refetch()} />
-                )}
+                {contractReview.isError && <ErrorState onRetry={() => contractReview.refetch()} />}
 
                 {!contractReview.isLoading &&
                   !contractReview.isError &&
@@ -784,8 +683,7 @@ export default function MatterWorkspacePage() {
                     <div className="text-center py-12 text-muted">
                       <Shield className="h-10 w-10 mx-auto mb-3 opacity-30" />
                       <p className="text-sm">
-                        No contract review yet. Click &quot;Run Analysis&quot;
-                        to analyze this document for risks.
+                        No contract review yet. Click &quot;Run Analysis&quot; to analyze this document for risks.
                       </p>
                     </div>
                   )}
@@ -817,39 +715,23 @@ export default function MatterWorkspacePage() {
                               )}
                             />
                             <div>
-                              <p className="font-medium text-foreground text-sm">
-                                {risk.clause}
-                              </p>
-                              <p className="text-sm text-muted mt-1">
-                                {risk.explanation}
-                              </p>
-                              {risk.remedy && (
-                                <p className="text-xs text-blue-700 mt-1.5">
-                                  Remedy: {risk.remedy}
-                                </p>
-                              )}
+                              <p className="font-medium text-foreground text-sm">{risk.clause}</p>
+                              <p className="text-sm text-muted mt-1">{risk.explanation}</p>
+                              {risk.remedy && <p className="text-xs text-blue-700 mt-1.5">Remedy: {risk.remedy}</p>}
                             </div>
                           </div>
                           <Badge
                             variant={
-                              risk.risk_level === "high"
-                                ? "error"
-                                : risk.risk_level === "medium"
-                                  ? "review"
-                                  : "active"
+                              risk.risk_level === "high" ? "error" : risk.risk_level === "medium" ? "review" : "active"
                             }
                           >
-                            {risk.risk_level.charAt(0).toUpperCase() +
-                              risk.risk_level.slice(1)}{" "}
-                            Risk
+                            {risk.risk_level.charAt(0).toUpperCase() + risk.risk_level.slice(1)} Risk
                           </Badge>
                         </div>
                       </div>
                     ))}
                     {contractReview.data.risks.length === 0 && (
-                      <p className="text-sm text-muted text-center py-6">
-                        No risks identified.
-                      </p>
+                      <p className="text-sm text-muted text-center py-6">No risks identified.</p>
                     )}
                   </div>
                 )}
@@ -860,23 +742,15 @@ export default function MatterWorkspacePage() {
               {contractReview.data?.exists && (
                 <>
                   <div className="bg-white rounded-xl border border-border shadow-elevated p-6">
-                    <h4 className="font-display font-semibold text-foreground mb-4">
-                      Summary
-                    </h4>
+                    <h4 className="font-display font-semibold text-foreground mb-4">Summary</h4>
                     <div className="space-y-3">
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted">
-                          Total Clauses Analyzed
-                        </span>
-                        <span className="font-medium">
-                          {contractReview.data.summary?.total_clauses ?? 0}
-                        </span>
+                        <span className="text-muted">Total Clauses Analyzed</span>
+                        <span className="font-medium">{contractReview.data.summary?.total_clauses ?? 0}</span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-muted">High Risk</span>
-                        <span className="font-medium text-red-700">
-                          {contractReview.data.summary?.high_risk ?? 0}
-                        </span>
+                        <span className="font-medium text-red-700">{contractReview.data.summary?.high_risk ?? 0}</span>
                       </div>
                       <div className="flex justify-between text-sm">
                         <span className="text-muted">Medium Risk</span>
@@ -906,32 +780,24 @@ export default function MatterWorkspacePage() {
                             {contractReview.data.overall_score ?? 0}/100
                           </span>
                         </div>
-                        <Progress
-                          value={contractReview.data.overall_score ?? 0}
-                        />
+                        <Progress value={contractReview.data.overall_score ?? 0} />
                       </div>
                     </div>
                   </div>
 
-                  {contractReview.data.missing_clauses &&
-                    contractReview.data.missing_clauses.length > 0 && (
-                      <div className="bg-white rounded-xl border border-border shadow-elevated p-6">
-                        <h4 className="font-display font-semibold text-foreground mb-3">
-                          Missing Clauses
-                        </h4>
-                        <ul className="space-y-2 text-sm">
-                          {contractReview.data.missing_clauses.map((clause) => (
-                            <li
-                              key={clause}
-                              className="flex items-center gap-2 text-muted"
-                            >
-                              <div className="h-1.5 w-1.5 rounded-full bg-foreground" />
-                              {clause}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                  {contractReview.data.missing_clauses && contractReview.data.missing_clauses.length > 0 && (
+                    <div className="bg-white rounded-xl border border-border shadow-elevated p-6">
+                      <h4 className="font-display font-semibold text-foreground mb-3">Missing Clauses</h4>
+                      <ul className="space-y-2 text-sm">
+                        {contractReview.data.missing_clauses.map((clause) => (
+                          <li key={clause} className="flex items-center gap-2 text-muted">
+                            <div className="h-1.5 w-1.5 rounded-full bg-foreground" />
+                            {clause}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -943,49 +809,32 @@ export default function MatterWorkspacePage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-4">
               <div className="bg-white rounded-xl border border-border shadow-elevated p-6">
-                <h3 className="text-lg font-display font-semibold text-foreground mb-2">
-                  Generate New Draft
-                </h3>
+                <h3 className="text-lg font-display font-semibold text-foreground mb-2">Generate New Draft</h3>
                 <p className="text-sm text-muted mb-6">
-                  Generate legal documents with inline source references from
-                  your matter documents.
+                  Generate legal documents with inline source references from your matter documents.
                 </p>
 
                 <div className="space-y-5">
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Document Type
-                    </label>
+                    <label className="block text-sm font-medium text-foreground mb-2">Document Type</label>
                     <Select value={draftType} onValueChange={setDraftType}>
                       <SelectTrigger>
                         <SelectValue placeholder="Select document type" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Legal Brief">Legal Brief</SelectItem>
-                        <SelectItem value="Legal Memorandum">
-                          Legal Memorandum
-                        </SelectItem>
+                        <SelectItem value="Legal Memorandum">Legal Memorandum</SelectItem>
                         <SelectItem value="Motion">Motion</SelectItem>
-                        <SelectItem value="Response Letter">
-                          Response Letter
-                        </SelectItem>
-                        <SelectItem value="Executive Summary">
-                          Executive Summary
-                        </SelectItem>
-                        <SelectItem value="Non-Disclosure Agreement">
-                          Non-Disclosure Agreement
-                        </SelectItem>
-                        <SelectItem value="Employment Contract">
-                          Employment Contract
-                        </SelectItem>
+                        <SelectItem value="Response Letter">Response Letter</SelectItem>
+                        <SelectItem value="Executive Summary">Executive Summary</SelectItem>
+                        <SelectItem value="Non-Disclosure Agreement">Non-Disclosure Agreement</SelectItem>
+                        <SelectItem value="Employment Contract">Employment Contract</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Instructions
-                    </label>
+                    <label className="block text-sm font-medium text-foreground mb-2">Instructions</label>
                     <textarea
                       value={draftInstructions}
                       onChange={(e) => setDraftInstructions(e.target.value)}
@@ -995,11 +844,7 @@ export default function MatterWorkspacePage() {
                   </div>
 
                   <Button
-                    disabled={
-                      !draftType ||
-                      !draftInstructions.trim() ||
-                      createDraft.isPending
-                    }
+                    disabled={!draftType || !draftInstructions.trim() || createDraft.isPending}
                     onClick={() =>
                       createDraft.mutate({
                         documentType: draftType,
@@ -1009,8 +854,7 @@ export default function MatterWorkspacePage() {
                   >
                     {createDraft.isPending ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" />{" "}
-                        Generating...
+                        <Loader2 className="h-4 w-4 animate-spin" /> Generating...
                       </>
                     ) : (
                       <>
@@ -1023,8 +867,8 @@ export default function MatterWorkspacePage() {
 
               {/* Show selected or just-generated draft */}
               {(() => {
-                const viewDraft = selectedDraft || createDraft.data;
-                if (!viewDraft) return null;
+                const viewDraft = selectedDraft || createDraft.data
+                if (!viewDraft) return null
                 return (
                   <div className="bg-white rounded-xl border border-border shadow-elevated p-6">
                     <div className="flex items-center justify-between mb-4">
@@ -1032,18 +876,14 @@ export default function MatterWorkspacePage() {
                         {selectedDraft ? "" : "Generated: "}
                         {viewDraft.document_type}
                       </h4>
-                      <span className="text-xs text-muted">
-                        {formatRelativeTime(viewDraft.created_at)}
-                      </span>
+                      <span className="text-xs text-muted">{formatRelativeTime(viewDraft.created_at)}</span>
                     </div>
                     <div className="prose prose-sm max-w-none text-foreground border border-border rounded-lg p-4 bg-surface/50 max-h-[500px] overflow-y-auto">
                       <ReactMarkdown>{viewDraft.content}</ReactMarkdown>
                     </div>
                     {viewDraft.sources && viewDraft.sources.length > 0 && (
                       <div className="mt-4 border-t border-border pt-3">
-                        <p className="text-xs font-medium text-muted mb-2">
-                          Sources Referenced
-                        </p>
+                        <p className="text-xs font-medium text-muted mb-2">Sources Referenced</p>
                         <div className="flex flex-wrap gap-2">
                           {viewDraft.sources.map((src, i) => (
                             <Badge key={i} variant="closed" className="text-xs">
@@ -1055,31 +895,23 @@ export default function MatterWorkspacePage() {
                       </div>
                     )}
                   </div>
-                );
+                )
               })()}
             </div>
 
             {/* Draft history sidebar */}
             <div className="space-y-4">
               <div className="bg-white rounded-xl border border-border shadow-elevated p-6">
-                <h4 className="font-display font-semibold text-foreground mb-4">
-                  Draft History
-                </h4>
+                <h4 className="font-display font-semibold text-foreground mb-4">Draft History</h4>
                 {drafts.isLoading && (
                   <div className="flex items-center justify-center py-6">
                     <Loader2 className="h-4 w-4 animate-spin text-muted" />
                   </div>
                 )}
-                {drafts.isError && (
-                  <ErrorState onRetry={() => drafts.refetch()} />
+                {drafts.isError && <ErrorState onRetry={() => drafts.refetch()} />}
+                {!drafts.isLoading && !drafts.isError && (!drafts.data || drafts.data.length === 0) && (
+                  <p className="text-sm text-muted text-center py-4">No drafts yet.</p>
                 )}
-                {!drafts.isLoading &&
-                  !drafts.isError &&
-                  (!drafts.data || drafts.data.length === 0) && (
-                    <p className="text-sm text-muted text-center py-4">
-                      No drafts yet.
-                    </p>
-                  )}
                 {!drafts.isError && drafts.data && drafts.data.length > 0 && (
                   <div className="space-y-3 max-h-[400px] overflow-y-auto">
                     {drafts.data.map((draft) => (
@@ -1087,21 +919,13 @@ export default function MatterWorkspacePage() {
                         key={draft.id}
                         className={cn(
                           "rounded-lg border p-3 hover:bg-surface/50 transition-colors cursor-pointer",
-                          selectedDraft?.id === draft.id
-                            ? "border-foreground/30 bg-surface/50"
-                            : "border-border",
+                          selectedDraft?.id === draft.id ? "border-foreground/30 bg-surface/50" : "border-border",
                         )}
                         onClick={() => setSelectedDraft(draft)}
                       >
-                        <p className="text-sm font-medium text-foreground">
-                          {draft.document_type}
-                        </p>
-                        <p className="text-xs text-muted mt-1 line-clamp-2">
-                          {draft.instructions}
-                        </p>
-                        <p className="text-xs text-muted mt-1">
-                          {formatRelativeTime(draft.created_at)}
-                        </p>
+                        <p className="text-sm font-medium text-foreground">{draft.document_type}</p>
+                        <p className="text-xs text-muted mt-1 line-clamp-2">{draft.instructions}</p>
+                        <p className="text-xs text-muted mt-1">{formatRelativeTime(draft.created_at)}</p>
                       </div>
                     ))}
                   </div>
@@ -1120,48 +944,34 @@ export default function MatterWorkspacePage() {
         <TabsContent value="audit-log">
           <div className="bg-white rounded-xl border border-border shadow-elevated">
             <div className="p-4 border-b border-border flex items-center justify-between">
-              <h3 className="font-display font-semibold text-foreground">
-                Activity Log
-              </h3>
+              <h3 className="font-display font-semibold text-foreground">Activity Log</h3>
             </div>
             {auditLog.isLoading && (
               <div className="flex items-center justify-center py-12">
                 <Loader2 className="h-5 w-5 animate-spin text-muted" />
-                <span className="ml-2 text-sm text-muted">
-                  Loading activity log...
-                </span>
+                <span className="ml-2 text-sm text-muted">Loading activity log...</span>
               </div>
             )}
-            {auditLog.isError && (
-              <ErrorState onRetry={() => auditLog.refetch()} />
+            {auditLog.isError && <ErrorState onRetry={() => auditLog.refetch()} />}
+            {!auditLog.isLoading && !auditLog.isError && (!auditLog.data || auditLog.data.length === 0) && (
+              <div className="text-center py-12 text-muted">
+                <ClipboardList className="h-10 w-10 mx-auto mb-3 opacity-30" />
+                <p className="text-sm">No activity recorded yet.</p>
+              </div>
             )}
-            {!auditLog.isLoading &&
-              !auditLog.isError &&
-              (!auditLog.data || auditLog.data.length === 0) && (
-                <div className="text-center py-12 text-muted">
-                  <ClipboardList className="h-10 w-10 mx-auto mb-3 opacity-30" />
-                  <p className="text-sm">No activity recorded yet.</p>
-                </div>
-              )}
             {!auditLog.isError && auditLog.data && auditLog.data.length > 0 && (
               <div className="divide-y divide-border">
                 {auditLog.data.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="px-4 py-3 flex items-start gap-4"
-                  >
+                  <div key={entry.id} className="px-4 py-3 flex items-start gap-4">
                     <Badge
                       variant={
                         entry.action === "query"
                           ? "default"
-                          : entry.action.includes("upload") ||
-                              entry.action.includes("created")
+                          : entry.action.includes("upload") || entry.action.includes("created")
                             ? "active"
-                            : entry.action.includes("delete") ||
-                                entry.action.includes("cancel")
+                            : entry.action.includes("delete") || entry.action.includes("cancel")
                               ? "error"
-                              : entry.action.includes("review") ||
-                                  entry.action.includes("draft")
+                              : entry.action.includes("review") || entry.action.includes("draft")
                                 ? "review"
                                 : "default"
                       }
@@ -1169,16 +979,10 @@ export default function MatterWorkspacePage() {
                       {entry.action.replace(/_/g, " ")}
                     </Badge>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-foreground">
-                        {entry.details || entry.action}
-                      </p>
-                      <p className="text-xs text-muted mt-0.5">
-                        by {entry.user}
-                      </p>
+                      <p className="text-sm text-foreground">{entry.details || entry.action}</p>
+                      <p className="text-xs text-muted mt-0.5">by {entry.user}</p>
                     </div>
-                    <span className="text-xs text-muted shrink-0">
-                      {formatRelativeTime(entry.created_at)}
-                    </span>
+                    <span className="text-xs text-muted shrink-0">{formatRelativeTime(entry.created_at)}</span>
                   </div>
                 ))}
               </div>
@@ -1187,5 +991,5 @@ export default function MatterWorkspacePage() {
         </TabsContent>
       </Tabs>
     </AppLayout>
-  );
+  )
 }

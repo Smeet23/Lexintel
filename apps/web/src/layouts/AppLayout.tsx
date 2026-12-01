@@ -34,7 +34,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
       <div
         className={cn(
           "transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-          collapsed ? "lg:ml-[68px]" : "lg:ml-[260px]"
+          collapsed ? "lg:ml-[68px]" : "lg:ml-[260px]",
         )}
       >
         <Topbar title={title} onMobileMenuToggle={() => setMobileOpen(!mobileOpen)} />

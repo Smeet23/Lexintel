@@ -38,10 +38,7 @@ export default function MultiStageProgress({
     setMaxProgress((prev) => Math.max(prev, incoming))
   }, [progress])
 
-  const currentStageIndex = useMemo(
-    () => STAGES.findIndex((s) => s.key === progress?.stage),
-    [progress?.stage]
-  )
+  const currentStageIndex = useMemo(() => STAGES.findIndex((s) => s.key === progress?.stage), [progress?.stage])
 
   if (!progress) return null
 
@@ -54,9 +51,7 @@ export default function MultiStageProgress({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold text-amber-900">
-            {progress.message}
-          </p>
+          <p className="text-sm font-semibold text-amber-900">{progress.message}</p>
           {progress.detail && !isReady && (
             <p className="text-xs text-amber-700 mt-0.5">
               {progress.detail}
@@ -72,7 +67,7 @@ export default function MultiStageProgress({
           <span
             className={cn(
               "text-sm font-mono font-bold",
-              isError ? "text-red-600" : isReady ? "text-emerald-600" : "text-amber-800"
+              isError ? "text-red-600" : isReady ? "text-emerald-600" : "text-amber-800",
             )}
           >
             {displayPct}%
@@ -116,7 +111,7 @@ export default function MultiStageProgress({
                       ? isFailed
                         ? "bg-red-500 text-white"
                         : "bg-amber-500 text-white"
-                      : "bg-amber-200/60 text-amber-500/50"
+                      : "bg-amber-200/60 text-amber-500/50",
                 )}
                 title={stage.label}
               >
@@ -134,7 +129,7 @@ export default function MultiStageProgress({
                 <div
                   className={cn(
                     "flex-1 h-0.5 rounded-full transition-colors",
-                    isCompleted ? "bg-emerald-400" : "bg-amber-200/60"
+                    isCompleted ? "bg-emerald-400" : "bg-amber-200/60",
                   )}
                 />
               )}
@@ -178,11 +173,7 @@ export default function MultiStageProgress({
 
       {/* Finalizing hint */}
       {displayPct > 90 && !isReady && !isError && (
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="text-[11px] text-amber-600"
-        >
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[11px] text-amber-600">
           Finalizing... this may take a moment
         </motion.p>
       )}

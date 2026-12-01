@@ -3,16 +3,7 @@
 import React, { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
-import {
-  Briefcase,
-  Plus,
-  Search,
-  Filter,
-  MoreHorizontal,
-  Loader2,
-  Upload,
-  Square,
-} from "lucide-react"
+import { Briefcase, Plus, Search, Filter, MoreHorizontal, Loader2, Upload, Square } from "lucide-react"
 import AppLayout from "@/layouts/AppLayout"
 import PageHeader from "@/components/PageHeader"
 import ErrorState from "@/components/ErrorState"
@@ -28,13 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatRelativeTime } from "@/lib/utils"
 import { useMatters, useCreateMatter, useDeleteMatter } from "@/hooks/use-matters"
 import type { MatterResponse } from "@/lib/api-services"
@@ -121,17 +106,15 @@ export default function MattersPage() {
     {
       key: "status",
       header: "Status",
-      render: (item: MatterResponse) => (
-        <Badge variant={mapStatus(item.status)}>
-          {statusLabel(item.status)}
-        </Badge>
-      ),
+      render: (item: MatterResponse) => <Badge variant={mapStatus(item.status)}>{statusLabel(item.status)}</Badge>,
     },
     {
       key: "lastActivity",
       header: "Last Activity",
       render: (item: MatterResponse) => (
-        <span className="text-muted text-sm">{item.updated_at ? formatRelativeTime(item.updated_at) : formatRelativeTime(item.created_at)}</span>
+        <span className="text-muted text-sm">
+          {item.updated_at ? formatRelativeTime(item.updated_at) : formatRelativeTime(item.created_at)}
+        </span>
       ),
     },
     {
@@ -268,7 +251,10 @@ export default function MattersPage() {
               {selectedFiles.length > 0 ? (
                 <div className="space-y-2">
                   {selectedFiles.map((file, idx) => (
-                    <div key={`${file.name}-${idx}`} className="flex items-center gap-3 rounded-lg border border-border p-3">
+                    <div
+                      key={`${file.name}-${idx}`}
+                      className="flex items-center gap-3 rounded-lg border border-border p-3"
+                    >
                       <Briefcase className="h-4 w-4 text-muted shrink-0" />
                       <span className="text-sm text-foreground flex-1 truncate">{file.name}</span>
                       <span className="text-xs text-muted shrink-0">{file.type.split("/").pop()?.toUpperCase()}</span>
@@ -306,7 +292,11 @@ export default function MattersPage() {
           <DialogFooter>
             {createMatter.isPending ? (
               <>
-                <Button variant="outline" onClick={handleStopUpload} className="text-destructive border-destructive/50 hover:bg-destructive/10">
+                <Button
+                  variant="outline"
+                  onClick={handleStopUpload}
+                  className="text-destructive border-destructive/50 hover:bg-destructive/10"
+                >
                   <Square className="h-4 w-4" />
                   Stop
                 </Button>
@@ -317,13 +307,17 @@ export default function MattersPage() {
               </>
             ) : (
               <>
-                <Button variant="outline" onClick={() => { setShowNewDialog(false); setNewTitle(""); setSelectedFiles([]) }}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowNewDialog(false)
+                    setNewTitle("")
+                    setSelectedFiles([])
+                  }}
+                >
                   Cancel
                 </Button>
-                <Button
-                  onClick={handleCreateMatter}
-                  disabled={!newTitle.trim() || selectedFiles.length === 0}
-                >
+                <Button onClick={handleCreateMatter} disabled={!newTitle.trim() || selectedFiles.length === 0}>
                   Create Matter
                 </Button>
               </>
@@ -332,10 +326,8 @@ export default function MattersPage() {
           {createMatter.isError &&
             (createMatter.error as { name?: string; code?: string })?.name !== "AbortError" &&
             (createMatter.error as { name?: string; code?: string })?.code !== "ERR_CANCELED" && (
-            <p className="text-sm text-red-600 mt-2">
-              Failed to create matter. Please try again.
-            </p>
-          )}
+              <p className="text-sm text-red-600 mt-2">Failed to create matter. Please try again.</p>
+            )}
         </DialogContent>
       </Dialog>
     </AppLayout>

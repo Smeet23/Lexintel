@@ -2,16 +2,7 @@
 
 import React, { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import {
-  AlertTriangle,
-  ChevronDown,
-  ChevronUp,
-  Scale,
-  FileText,
-  Shield,
-  Clock,
-  Award,
-} from "lucide-react"
+import { AlertTriangle, ChevronDown, ChevronUp, Scale, FileText, Shield, Clock, Award } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { ConflictAnalysis, ConflictItem, ConflictCredibility } from "@/lib/types"
 
@@ -102,16 +93,19 @@ function ConflictCard({ conflict }: { conflict: ConflictItem }) {
           <Scale className={cn("mt-0.5 h-4 w-4 flex-shrink-0", styles.icon)} />
           <div>
             <div className="flex items-center gap-2">
-              <span className={cn("inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase", styles.badge)}>
+              <span
+                className={cn(
+                  "inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase",
+                  styles.badge,
+                )}
+              >
                 {conflict.severity}
               </span>
               <span className="text-xs text-slate-600">
                 {(conflict.contradiction_score * 100).toFixed(0)}% contradiction
               </span>
             </div>
-            <p className="mt-1 text-xs text-slate-700 leading-relaxed">
-              {conflict.explanation}
-            </p>
+            <p className="mt-1 text-xs text-slate-700 leading-relaxed">{conflict.explanation}</p>
           </div>
         </div>
         {expanded ? (
@@ -144,9 +138,7 @@ function ConflictCard({ conflict }: { conflict: ConflictItem }) {
                   p. {recommended.page_num}
                   {recommended.section_name ? `, ${recommended.section_name}` : ""}
                 </p>
-                <p className="text-[11px] text-slate-700 leading-relaxed line-clamp-4">
-                  {recommended.content_snippet}
-                </p>
+                <p className="text-[11px] text-slate-700 leading-relaxed line-clamp-4">{recommended.content_snippet}</p>
                 <CredibilityBreakdown cred={recommended.credibility} />
                 <div className="mt-1.5">
                   <span className="inline-flex items-center rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 border border-emerald-200">
@@ -159,17 +151,13 @@ function ConflictCard({ conflict }: { conflict: ConflictItem }) {
               <div className="rounded-md border border-slate-200 bg-white/50 p-2.5">
                 <div className="flex items-center gap-1.5 mb-1.5">
                   <FileText className="h-3.5 w-3.5 text-slate-500" />
-                  <span className="text-[11px] font-semibold text-slate-700 truncate">
-                    {other.document_name}
-                  </span>
+                  <span className="text-[11px] font-semibold text-slate-700 truncate">{other.document_name}</span>
                 </div>
                 <p className="text-[10px] text-slate-500 mb-1">
                   p. {other.page_num}
                   {other.section_name ? `, ${other.section_name}` : ""}
                 </p>
-                <p className="text-[11px] text-slate-700 leading-relaxed line-clamp-4">
-                  {other.content_snippet}
-                </p>
+                <p className="text-[11px] text-slate-700 leading-relaxed line-clamp-4">{other.content_snippet}</p>
                 <CredibilityBreakdown cred={other.credibility} />
               </div>
             </div>
@@ -216,9 +204,7 @@ export default function ConflictAlert({ analysis, className }: ConflictAlertProp
       </button>
 
       {/* Action text */}
-      <p className="mt-1 text-xs text-amber-700 pl-6">
-        {summary.recommended_action}
-      </p>
+      <p className="mt-1 text-xs text-amber-700 pl-6">{summary.recommended_action}</p>
 
       {/* Conflict cards */}
       <AnimatePresence>

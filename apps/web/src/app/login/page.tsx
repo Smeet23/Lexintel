@@ -58,14 +58,13 @@ export default function LoginPage() {
           className="max-w-lg relative z-10"
         >
           <h1 className="font-display text-[3.2rem] font-bold text-primary-foreground leading-[1.08] tracking-tight">
-            Legal intelligence,<br />
+            Legal intelligence,
+            <br />
             <span className="text-white/30">verified.</span>
           </h1>
           <p className="mt-5 text-[17px] text-white/40 leading-relaxed max-w-md">
-            Every answer backed by source documents, page numbers,
-            and confidence scores.
+            Every answer backed by source documents, page numbers, and confidence scores.
           </p>
-
         </motion.div>
       </div>
 
@@ -96,9 +95,7 @@ export default function LoginPage() {
             )}
 
             <div>
-              <label className="block text-[13px] font-medium text-foreground mb-2">
-                Email
-              </label>
+              <label className="block text-[13px] font-medium text-foreground mb-2">Email</label>
               <Input
                 type="email"
                 placeholder="name@firm.com"
@@ -110,9 +107,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-[13px] font-medium text-foreground mb-2">
-                Password
-              </label>
+              <label className="block text-[13px] font-medium text-foreground mb-2">Password</label>
               <div className="relative">
                 <Input
                   type={showPassword ? "text" : "password"}
@@ -137,7 +132,6 @@ export default function LoginPage() {
                 <input type="checkbox" className="rounded border-border accent-foreground h-3.5 w-3.5" />
                 <span className="text-[13px] text-muted">Remember me</span>
               </label>
-
             </div>
 
             <Button type="submit" size="lg" className="w-full rounded-lg" disabled={isLoading}>
@@ -156,8 +150,7 @@ export default function LoginPage() {
           </form>
 
           <p className="text-center text-[13px] text-muted mt-8">
-            Don&apos;t have an account?{" "}
-            <span className="text-muted">Request access</span>
+            Don&apos;t have an account? <span className="text-muted">Request access</span>
           </p>
         </motion.div>
       </div>

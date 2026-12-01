@@ -15,8 +15,7 @@ interface CitationGraphTabProps {
 
 function goodLawBadge(node: GraphNode) {
   const status =
-    node.good_law_status ??
-    (node.is_good_law === false ? "bad" : node.is_good_law === true ? "good" : "unknown")
+    node.good_law_status ?? (node.is_good_law === false ? "bad" : node.is_good_law === true ? "good" : "unknown")
   if (status === "bad") return <Badge variant="error">Bad law</Badge>
   if (status === "good") return <Badge variant="active">Good law</Badge>
   if (status === "no_adverse") return <Badge variant="active">No adverse treatment</Badge>
@@ -34,12 +33,8 @@ export default function CitationGraphTab({ matterId }: CitationGraphTabProps) {
   const allNodes = data?.nodes ?? []
   const nodes = allNodes.filter((n) => n.type !== "document")
   const visibleIds = new Set(nodes.map((n) => n.id))
-  const edges = (data?.edges ?? []).filter(
-    (e) => visibleIds.has(e.source) && visibleIds.has(e.target)
-  )
-  const treatmentComputed = nodes.some(
-    (n) => n.is_good_law !== null && n.is_good_law !== undefined
-  )
+  const edges = (data?.edges ?? []).filter((e) => visibleIds.has(e.source) && visibleIds.has(e.target))
+  const treatmentComputed = nodes.some((n) => n.is_good_law !== null && n.is_good_law !== undefined)
 
   return (
     <div className="bg-white rounded-xl border border-border shadow-elevated">
@@ -82,8 +77,8 @@ export default function CitationGraphTab({ matterId }: CitationGraphTabProps) {
           <Network className="h-10 w-10 mx-auto mb-3 opacity-30" />
           <p className="text-sm">No citation relationships found yet.</p>
           <p className="text-xs mt-1 max-w-md mx-auto">
-            The citation graph is built from cases and statutes detected in your documents during
-            processing. Upload documents that cite legal authorities to populate it.
+            The citation graph is built from cases and statutes detected in your documents during processing. Upload
+            documents that cite legal authorities to populate it.
           </p>
         </div>
       )}
@@ -93,24 +88,15 @@ export default function CitationGraphTab({ matterId }: CitationGraphTabProps) {
           {!treatmentComputed && (
             <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <Info className="h-4 w-4 shrink-0 mt-0.5 text-amber-500" />
-              <span>
-                Good-law treatment not yet computed for these authorities — showing citation
-                structure only.
-              </span>
+              <span>Good-law treatment not yet computed for these authorities — showing citation structure only.</span>
             </div>
           )}
-          <CitationGraph
-            graphNodes={nodes}
-            graphEdges={edges}
-            onNodeClick={(node) => setSelectedNode(node)}
-          />
+          <CitationGraph graphNodes={nodes} graphEdges={edges} onNodeClick={(node) => setSelectedNode(node)} />
 
           {selectedNode && (
             <div className="absolute top-3 right-3 w-72 max-w-[80%] bg-white rounded-lg border border-border shadow-elevated p-4 text-sm">
               <div className="flex items-start justify-between gap-2">
-                <p className="font-medium text-foreground break-words">
-                  {selectedNode.name || selectedNode.citation}
-                </p>
+                <p className="font-medium text-foreground break-words">{selectedNode.name || selectedNode.citation}</p>
                 <button
                   onClick={() => setSelectedNode(null)}
                   className="text-muted hover:text-foreground shrink-0"
@@ -122,9 +108,7 @@ export default function CitationGraphTab({ matterId }: CitationGraphTabProps) {
               <p className="text-xs text-muted mt-1 break-words">{selectedNode.citation}</p>
               <div className="flex flex-wrap gap-1.5 mt-3">
                 <Badge variant="default">{selectedNode.type}</Badge>
-                {selectedNode.jurisdiction && (
-                  <Badge variant="default">{selectedNode.jurisdiction}</Badge>
-                )}
+                {selectedNode.jurisdiction && <Badge variant="default">{selectedNode.jurisdiction}</Badge>}
                 {goodLawBadge(selectedNode)}
               </div>
               <dl className="mt-3 space-y-1 text-xs">

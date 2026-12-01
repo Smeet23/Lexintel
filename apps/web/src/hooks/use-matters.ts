@@ -39,12 +39,7 @@ import {
   type DocumentResponse,
   type QueryHistoryItem,
 } from "@/lib/api-services"
-import type {
-  DocumentFilters,
-  DocumentMetadata,
-  DocumentSchema,
-  MetadataCorrection,
-} from "@/lib/api-services"
+import type { DocumentFilters, DocumentMetadata, DocumentSchema, MetadataCorrection } from "@/lib/api-services"
 import type {
   ChunkResponse,
   ContractReviewResult,
@@ -76,15 +71,8 @@ export function useCreateMatter() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({
-      name,
-      files,
-      signal,
-    }: {
-      name: string
-      files: File[]
-      signal?: AbortSignal
-    }) => createMatter(name, files, signal),
+    mutationFn: ({ name, files, signal }: { name: string; files: File[]; signal?: AbortSignal }) =>
+      createMatter(name, files, signal),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["matters"] })
     },
@@ -117,15 +105,17 @@ export function useCancelMatterProcessing(matterId: string) {
 export function useAskQuestion(matterId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<AskResponse, Error, { question: string; includeLegalResearch?: boolean; conversationId?: string }>({
-    mutationFn: ({ question, includeLegalResearch, conversationId }) =>
-      askQuestion(matterId, question, includeLegalResearch ?? false, conversationId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["matters", matterId] })
-      queryClient.invalidateQueries({ queryKey: ["matters", matterId, "queries"] })
-      queryClient.invalidateQueries({ queryKey: ["matters", matterId, "conversations"] })
+  return useMutation<AskResponse, Error, { question: string; includeLegalResearch?: boolean; conversationId?: string }>(
+    {
+      mutationFn: ({ question, includeLegalResearch, conversationId }) =>
+        askQuestion(matterId, question, includeLegalResearch ?? false, conversationId),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ["matters", matterId] })
+        queryClient.invalidateQueries({ queryKey: ["matters", matterId, "queries"] })
+        queryClient.invalidateQueries({ queryKey: ["matters", matterId, "conversations"] })
+      },
     },
-  })
+  )
 }
 
 export function useMatterDocuments(matterId: string) {
@@ -177,7 +167,8 @@ function useMetadataMutation<T>(matterId: string, documentId: string, fn: (input
 
 export function useCorrectDocumentMetadata(matterId: string, documentId: string) {
   return useMetadataMutation(matterId, documentId, (correction: MetadataCorrection) =>
-    correctDocumentMetadata(matterId, documentId, correction))
+    correctDocumentMetadata(matterId, documentId, correction),
+  )
 }
 
 export function useRerunDocumentMetadata(matterId: string, documentId: string) {
@@ -304,13 +295,8 @@ export function useDrafts(matterId: string) {
 export function useCreateDraft(matterId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<
-    DraftResponse,
-    Error,
-    { documentType: string; instructions: string }
-  >({
-    mutationFn: ({ documentType, instructions }) =>
-      createDraft(matterId, documentType, instructions),
+  return useMutation<DraftResponse, Error, { documentType: string; instructions: string }>({
+    mutationFn: ({ documentType, instructions }) => createDraft(matterId, documentType, instructions),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["matters", matterId, "drafts"] })
       queryClient.invalidateQueries({ queryKey: ["matters", matterId, "audit-log"] })
@@ -356,8 +342,7 @@ export function useSavePrecedent() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (precedent: Omit<SavedPrecedent, "id" | "created_at">) =>
-      savePrecedent(precedent),
+    mutationFn: (precedent: Omit<SavedPrecedent, "id" | "created_at">) => savePrecedent(precedent),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["precedents", "saved"] })
     },
@@ -409,7 +394,6 @@ export function useDeleteConversation(matterId: string) {
     },
   })
 }
-
 
 export function useMatterGraph(matterId: string, enabled = true) {
   return useQuery<CitationNetwork>({
