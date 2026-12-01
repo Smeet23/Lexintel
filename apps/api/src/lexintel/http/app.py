@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from lexintel.chat.routes import router as chat_router
+from lexintel.config import get_settings
 from lexintel.db import ping
 from lexintel.documents.routes import router as documents_router
 from lexintel.errors import AppError
@@ -21,7 +22,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="LexIntel")
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+        allow_origins=list(get_settings().cors_origins),
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Content-Type"],
     )

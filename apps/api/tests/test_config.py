@@ -27,6 +27,10 @@ class SettingsTests(unittest.TestCase):
         self.assertFalse(settings.metadata_model)
         self.assertEqual(settings.codex_concurrency, 4)
 
+    def test_cors_origins_are_a_comma_separated_list(self):
+        settings = Settings.from_env({"LEXINTEL_CORS_ORIGINS": "http://a.test, http://b.test,"})
+        self.assertEqual(settings.cors_origins, ("http://a.test", "http://b.test"))
+
     def test_override_is_scoped(self):
         before = get_settings()
         with config.override(answer_url="http://model") as settings:

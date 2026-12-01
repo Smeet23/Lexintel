@@ -21,6 +21,8 @@ class Settings:
     answer_url: str = ""
     answer_timeout: float = 60
     ranker_url: str = ""
+    # Browser origins allowed to call the API (the web app).
+    cors_origins: tuple[str, ...] = ("http://localhost:3000", "http://127.0.0.1:3000")
     # Metadata extraction calls the answer service once or twice per document while it is parsed.
     metadata_model: bool = True
     metadata_timeout: float = 240
@@ -42,6 +44,11 @@ class Settings:
             answer_url=env.get("LEXINTEL_ANSWER_URL", default.answer_url),
             answer_timeout=float(env.get("LEXINTEL_ANSWER_TIMEOUT", default.answer_timeout)),
             ranker_url=env.get("LEXINTEL_RANKER_URL", default.ranker_url),
+            cors_origins=tuple(
+                origin.strip()
+                for origin in env.get("LEXINTEL_CORS_ORIGINS", ",".join(default.cors_origins)).split(",")
+                if origin.strip()
+            ),
             metadata_model=env.get("LEXINTEL_METADATA_MODEL", "1") == "1",
             metadata_timeout=float(env.get("LEXINTEL_METADATA_TIMEOUT", default.metadata_timeout)),
             codex_bin=env.get("LEXINTEL_CODEX_BIN", default.codex_bin),

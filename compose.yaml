@@ -39,6 +39,7 @@ services:
       LEXINTEL_RANKER_URL: ${LEXINTEL_RANKER_URL-http://ranking:8001}
       LEXINTEL_ANSWER_URL: ${LEXINTEL_ANSWER_URL-http://host.docker.internal:8002}
       LEXINTEL_ANSWER_TIMEOUT: ${LEXINTEL_ANSWER_TIMEOUT:-60}
+      LEXINTEL_CORS_ORIGINS: ${LEXINTEL_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports:
       - "127.0.0.1:${LEXINTEL_PORT:-8000}:8000"
