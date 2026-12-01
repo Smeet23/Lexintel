@@ -8,6 +8,7 @@ from lexintel.chat.routes import router as chat_router
 from lexintel.db import ping
 from lexintel.documents.routes import router as documents_router
 from lexintel.errors import AppError
+from lexintel.http.schemas import Health
 from lexintel.matters.routes import router as matters_router
 from lexintel.metadata.routes import router as metadata_router
 
@@ -26,7 +27,7 @@ def create_app() -> FastAPI:
     )
     app.add_exception_handler(AppError, _app_error)
 
-    @app.get("/health")
+    @app.get("/health", response_model=Health)
     def health():
         ping()
         return {"status": "ok"}

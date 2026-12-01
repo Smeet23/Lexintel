@@ -13,12 +13,14 @@ from lexintel.db import connection
 from lexintel.documents.files import incoming, remove_files, save_files
 from lexintel.documents.queries import list_documents
 from lexintel.documents.status import ACTIVE, matter_response, progress_snapshot
+from lexintel.http.schemas import Deleted
 from lexintel.matters import queries
+from lexintel.matters.schemas import CancelResponse, CreatedMatterResponse, MatterResponse
 
 router = APIRouter(prefix="/matters")
 
 
-@router.post("", status_code=201)
+@router.post("", status_code=201, response_model=CreatedMatterResponse)
 def create_matter(name: str = Form(..., min_length=1, max_length=200), files: list[UploadFile] = File(...)):
     name = name.strip()
     if not name:
@@ -27,20 +29,20 @@ def create_matter(name: str = Form(..., min_length=1, max_length=200), files: li
     return matter_response(matter, documents) | {"task_ids": [doc["task_id"] for doc in documents]}
 
 
-@router.get("")
+@router.get("", response_model=list[MatterResponse])
 def list_matters():
     with connection() as conn:
         return [matter_response(matter, list_documents(conn, matter["id"])) for matter in queries.list_matters(conn)]
 
 
-@router.get("/{matter_id}")
-@router.get("/{matter_id}/status")
+@router.get("/{matter_id}", response_model=MatterResponse)
+@router.get("/{matter_id}/status", response_model=MatterResponse)
 def get_matter(matter_id: UUID):
     with connection() as conn:
         return matter_response(queries.get_matter(conn, matter_id), list_documents(conn, matter_id))
 
 
-@router.post("/{matter_id}/cancel")
+@router.post("/{matter_id}/cancel", response_model=CancelResponse)
 def cancel_matter(matter_id: UUID):
     with connection() as conn:
         queries.get_matter(conn, matter_id)
@@ -52,7 +54,7 @@ def cancel_matter(matter_id: UUID):
         }
 
 
-@router.delete("/{matter_id}")
+@router.delete("/{matter_id}", response_model=Deleted)
 def delete_matter(matter_id: UUID):
     with connection() as conn:
         files = queries.delete_matter(conn, matter_id)

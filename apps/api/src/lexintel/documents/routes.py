@@ -1,6 +1,7 @@
 """HTTP routes for a matter's documents: upload, list, inspect, download, passages, retry and delete."""
 
 import re
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
@@ -11,8 +12,10 @@ from lexintel.db import connection
 from lexintel.documents import queries
 from lexintel.documents.files import incoming, remove_files, save_files
 from lexintel.documents.links import link_known_agreements
+from lexintel.documents.schemas import ChunkResponse, DocumentResponse
 from lexintel.documents.status import document_response
 from lexintel.errors import Conflict
+from lexintel.http.schemas import Deleted
 from lexintel.matters.queries import get_matter
 
 router = APIRouter(prefix="/matters/{matter_id}")
@@ -24,7 +27,7 @@ MEDIA_TYPES = {
 }
 
 
-@router.get("/documents")
+@router.get("/documents", response_model=list[DocumentResponse])
 def list_documents(
     matter_id: UUID,
     type: str | None = None,
@@ -48,19 +51,19 @@ def list_documents(
         return [document_response(doc) for doc in rows]
 
 
-@router.post("/documents", status_code=202)
+@router.post("/documents", status_code=202, response_model=DocumentResponse)
 def upload_document(matter_id: UUID, file: UploadFile = File(...)):
     _, documents = save_files([incoming(file)], matter_id=matter_id)
     return document_response(documents[0])
 
 
-@router.get("/documents/{document_id}")
+@router.get("/documents/{document_id}", response_model=DocumentResponse)
 def get_document(matter_id: UUID, document_id: UUID):
     with connection() as conn:
         return document_response(queries.get_document(conn, matter_id, document_id))
 
 
-@router.get("/documents/{document_id}/artifact")
+@router.get("/documents/{document_id}/artifact", response_model=dict[str, Any])
 def get_artifact(matter_id: UUID, document_id: UUID):
     with connection() as conn:
         queries.get_document(conn, matter_id, document_id)
@@ -90,7 +93,7 @@ def download_document(matter_id: UUID, document_id: UUID, request: Request):
     )
 
 
-@router.get("/chunks")
+@router.get("/chunks", response_model=list[ChunkResponse])
 def list_chunks(matter_id: UUID, document_id: UUID | None = None):
     with connection() as conn:
         get_matter(conn, matter_id)
@@ -107,7 +110,7 @@ def list_chunks(matter_id: UUID, document_id: UUID | None = None):
     ]
 
 
-@router.post("/documents/{document_id}/retry", status_code=202)
+@router.post("/documents/{document_id}/retry", status_code=202, response_model=DocumentResponse)
 def retry_document(matter_id: UUID, document_id: UUID):
     with connection() as conn:
         queries.get_document(conn, matter_id, document_id)
@@ -116,7 +119,7 @@ def retry_document(matter_id: UUID, document_id: UUID):
         return document_response(queries.get_document(conn, matter_id, document_id))
 
 
-@router.delete("/documents/{document_id}")
+@router.delete("/documents/{document_id}", response_model=Deleted)
 def delete_document(matter_id: UUID, document_id: UUID):
     with connection() as conn:
         row = queries.delete_document(conn, matter_id, document_id)

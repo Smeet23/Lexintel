@@ -4,24 +4,18 @@ import time
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from pydantic import BaseModel
 
 from lexintel.config import settings
 from lexintel.db import connection
 from lexintel.documents.queries import get_artifact, get_document
 from lexintel.errors import Conflict
 from lexintel.metadata import TYPES, describe, queries
+from lexintel.metadata.schemas import DocumentMetadataResponse, MetadataCorrection, SchemaDescription
 from lexintel.metadata.service import CorrectionError, apply_corrections, metadata_view
 from lexintel.metadata.tasks import mark_running, run_extraction
 from lexintel.parsing.pipeline import rebuild
 
 router = APIRouter()
-
-
-class MetadataCorrection(BaseModel):
-    type: str | None = None
-    subtype: str | None = None
-    fields: dict | None = None
 
 
 def _parsed(conn, matter_id: UUID, document_id: UUID, *, lock: bool = False) -> dict:
@@ -32,25 +26,25 @@ def _parsed(conn, matter_id: UUID, document_id: UUID, *, lock: bool = False) -> 
     return artifact
 
 
-@router.get("/schemas")
+@router.get("/schemas", response_model=list[SchemaDescription])
 def list_schemas():
     return [describe(key) for key in TYPES]
 
 
-@router.get("/schemas/{key}")
+@router.get("/schemas/{key}", response_model=SchemaDescription)
 def get_schema(key: str):
     if key not in TYPES:
         raise HTTPException(404, "Unknown document type")
     return describe(key)
 
 
-@router.get("/matters/{matter_id}/documents/{document_id}/metadata")
+@router.get("/matters/{matter_id}/documents/{document_id}/metadata", response_model=DocumentMetadataResponse)
 def get_metadata(matter_id: UUID, document_id: UUID):
     with connection() as conn:
         return metadata_view(_parsed(conn, matter_id, document_id))
 
 
-@router.patch("/matters/{matter_id}/documents/{document_id}/metadata")
+@router.patch("/matters/{matter_id}/documents/{document_id}/metadata", response_model=DocumentMetadataResponse)
 def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrection, background: BackgroundTasks):
     with connection() as conn:
         artifact = _parsed(conn, matter_id, document_id, lock=True)
@@ -69,7 +63,11 @@ def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrectio
         return metadata_view(artifact)
 
 
-@router.post("/matters/{matter_id}/documents/{document_id}/metadata/rerun", status_code=202)
+@router.post(
+    "/matters/{matter_id}/documents/{document_id}/metadata/rerun",
+    status_code=202,
+    response_model=DocumentMetadataResponse,
+)
 def rerun_metadata(matter_id: UUID, document_id: UUID, background: BackgroundTasks):
     if not settings.answer_url or not settings.metadata_model:
         raise HTTPException(409, "Metadata extraction model is not configured")
