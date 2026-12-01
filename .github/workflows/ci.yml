@@ -29,7 +29,12 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.17"
       - run: pnpm install --frozen-lockfile
+      - name: Generated API types match the backend
+        run: pnpm gen:api && git diff --exit-code apps/web/src/lib/api
       - run: pnpm --filter @lexintel/web lint
       - run: pnpm --filter @lexintel/web check-types
       - run: pnpm --filter @lexintel/web format:check
