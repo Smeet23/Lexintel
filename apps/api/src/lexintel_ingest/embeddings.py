@@ -41,7 +41,9 @@ class OpenRouterEmbedder:
                 json={"model": MODEL, "dimensions": DIMENSIONS, "input_type": "search_document", "input": texts},
             )
         except httpx.RequestError as error:
-            raise EmbeddingFailure("provider_connection", "Embedding service could not be reached", retryable=True) from error
+            raise EmbeddingFailure(
+                "provider_connection", "Embedding service could not be reached", retryable=True
+            ) from error
         if response.status_code >= 400:
             status = response.status_code
             raise EmbeddingFailure(
@@ -64,6 +66,8 @@ class OpenRouterEmbedder:
             if tokens < 0:
                 raise ValueError("Invalid token count")
         except (KeyError, TypeError, ValueError, OverflowError) as error:
-            raise EmbeddingFailure("provider_response", "Embedding service returned an invalid response", retryable=True) from error
+            raise EmbeddingFailure(
+                "provider_response", "Embedding service returned an invalid response", retryable=True
+            ) from error
 
         return EmbeddingBatch(vectors, tokens)

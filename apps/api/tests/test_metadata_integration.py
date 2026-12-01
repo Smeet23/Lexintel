@@ -1,4 +1,5 @@
 """Metadata extraction through the worker and API against a disposable PostgreSQL database."""
+
 import os
 import unittest
 from unittest.mock import patch
@@ -9,9 +10,7 @@ from lexintel_ingest.api import app
 from lexintel_ingest.db import connection
 from lexintel_ingest.metadata import resolve_fields
 from lexintel_ingest.worker import run_once
-
 from test_integration import OfflineEmbedder
-
 
 NOTICE = b"""R. K. MEHTA
 Advocate
@@ -57,8 +56,9 @@ class MetadataIntegrationTests(unittest.TestCase):
         self.api.close()
 
     def _matter(self, files):
-        response = self.api.post("/matters", data={"name": "Metadata fixture"},
-                                 files=[("files", (name, content)) for name, content in files])
+        response = self.api.post(
+            "/matters", data={"name": "Metadata fixture"}, files=[("files", (name, content)) for name, content in files]
+        )
         self.assertEqual(response.status_code, 201, response.text)
         self.matter_ids.append(response.json()["id"])
         return response.json()["id"]
@@ -69,20 +69,33 @@ class MetadataIntegrationTests(unittest.TestCase):
         return {doc["name"]: doc for doc in response.json()}
 
     def _process(self, model):
-        with patch("lexintel_ingest.worker.metadata_model", return_value=model), \
-             patch("lexintel_ingest.worker.embedding_key", return_value=""):
+        with (
+            patch("lexintel_ingest.worker.metadata_model", return_value=model),
+            patch("lexintel_ingest.worker.embedding_key", return_value=""),
+        ):
             while run_once(OfflineEmbedder()):
                 pass
 
     def test_worker_extracts_and_api_serves_corrects_and_filters(self):
-        amount_quote = {"value": "Rs. 2,50,000/-", "role": "", "quote": "pay the sum of Rs. 2,50,000/-", "passage": "P1"}
-        notice_reply = {field.key: [] for field in resolve_fields("legal_notice") if field.key not in {"document_date", "language"}}
+        amount_quote = {
+            "value": "Rs. 2,50,000/-",
+            "role": "",
+            "quote": "pay the sum of Rs. 2,50,000/-",
+            "passage": "P1",
+        }
+        notice_reply = {
+            field.key: [] for field in resolve_fields("legal_notice") if field.key not in {"document_date", "language"}
+        }
         notice_reply["amount_demanded"] = [amount_quote]
-        notice_reply["parties"] = [{"value": "Mr. Arvind Shah", "role": "sender", "quote": "my client, Mr. Arvind Shah", "passage": "P1"},
-                                   {"value": "Shri Prakash Desai", "role": "recipient", "quote": "Shri Prakash Desai", "passage": "P1"}]
+        notice_reply["parties"] = [
+            {"value": "Mr. Arvind Shah", "role": "sender", "quote": "my client, Mr. Arvind Shah", "passage": "P1"},
+            {"value": "Shri Prakash Desai", "role": "recipient", "quote": "Shri Prakash Desai", "passage": "P1"},
+        ]
         # Rules are sure about the notice; the minutes need a model classification, which here is refused
         # for lack of a verifiable quote, followed by an empty extraction for the unknown schema.
-        model = ScriptedModel([notice_reply, {"type": "judgment", "subtype": "", "quote": "IN THE HIGH COURT"}, "empty"])
+        model = ScriptedModel(
+            [notice_reply, {"type": "judgment", "subtype": "", "quote": "IN THE HIGH COURT"}, "empty"]
+        )
         matter = self._matter([("notice.txt", NOTICE), ("minutes.txt", MINUTES)])
         self._process(model)
         documents = self._documents(matter)
@@ -108,35 +121,59 @@ class MetadataIntegrationTests(unittest.TestCase):
 
         # A field correction keeps passages and vectors in place.
         with connection() as conn:
-            chunks_before = conn.execute("SELECT count(*) AS n FROM document_chunks WHERE document_id = %s", (notice["id"],)).fetchone()["n"]
-        response = self.api.patch(f"/matters/{matter}/documents/{notice['id']}/metadata",
-                                  json={"fields": {"notice_date": "2024-06-06"}})
+            chunks_before = conn.execute(
+                "SELECT count(*) AS n FROM document_chunks WHERE document_id = %s", (notice["id"],)
+            ).fetchone()["n"]
+        response = self.api.patch(
+            f"/matters/{matter}/documents/{notice['id']}/metadata", json={"fields": {"notice_date": "2024-06-06"}}
+        )
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["values"]["notice_date"]["method"], "user")
         self.assertEqual(response.json()["values"]["notice_date"]["previous"]["value"], "2024-06-05")
         self.assertEqual(self._documents(matter)["notice.txt"]["ingestion_status"], "ready")
         with connection() as conn:
-            self.assertEqual(conn.execute("SELECT count(*) AS n FROM document_chunks WHERE document_id = %s", (notice["id"],)).fetchone()["n"], chunks_before)
-        bad = self.api.patch(f"/matters/{matter}/documents/{notice['id']}/metadata", json={"fields": {"notice_date": "soon"}})
+            self.assertEqual(
+                conn.execute(
+                    "SELECT count(*) AS n FROM document_chunks WHERE document_id = %s", (notice["id"],)
+                ).fetchone()["n"],
+                chunks_before,
+            )
+        bad = self.api.patch(
+            f"/matters/{matter}/documents/{notice['id']}/metadata", json={"fields": {"notice_date": "soon"}}
+        )
         self.assertEqual(bad.status_code, 422)
 
         # A type correction rebuilds the document and queues it for indexing again.
         with patch("lexintel_ingest.api.settings") as api_settings:
             api_settings.answer_url = ""
-            response = self.api.patch(f"/matters/{matter}/documents/{minutes['id']}/metadata", json={"type": "correspondence", "subtype": "letter"})
+            response = self.api.patch(
+                f"/matters/{matter}/documents/{minutes['id']}/metadata",
+                json={"type": "correspondence", "subtype": "letter"},
+            )
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["classification"]["method"], "user")
         self.assertEqual(self._documents(matter)["minutes.txt"]["ingestion_status"], "queued")
         self._process(None)
         minutes = self._documents(matter)["minutes.txt"]
-        self.assertEqual((minutes["document_type"], minutes["document_subtype"], minutes["ingestion_status"]),
-                         ("correspondence", "letter", "ready"))
+        self.assertEqual(
+            (minutes["document_type"], minutes["document_subtype"], minutes["ingestion_status"]),
+            ("correspondence", "letter", "ready"),
+        )
 
         # Re-running extraction in the background uses the model and keeps the user's date.
-        rerun_reply = {field.key: [] for field in resolve_fields("legal_notice") if field.key not in {"document_date", "language", "notice_date"}}
-        rerun_reply["response_deadline"] = [{"value": "15 days of receipt", "role": "", "quote": "within 15 days of receipt", "passage": "P1"}]
+        rerun_reply = {
+            field.key: []
+            for field in resolve_fields("legal_notice")
+            if field.key not in {"document_date", "language", "notice_date"}
+        }
+        rerun_reply["response_deadline"] = [
+            {"value": "15 days of receipt", "role": "", "quote": "within 15 days of receipt", "passage": "P1"}
+        ]
         rerun_model = ScriptedModel([rerun_reply])
-        with patch("lexintel_ingest.api.settings") as api_settings, patch("lexintel_ingest.worker.metadata_model", return_value=rerun_model):
+        with (
+            patch("lexintel_ingest.api.settings") as api_settings,
+            patch("lexintel_ingest.worker.metadata_model", return_value=rerun_model),
+        ):
             api_settings.answer_url, api_settings.metadata_model = "http://model", True
             response = self.api.post(f"/matters/{matter}/documents/{notice['id']}/metadata/rerun")
         self.assertEqual(response.status_code, 202, response.text)

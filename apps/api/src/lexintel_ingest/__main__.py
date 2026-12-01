@@ -1,8 +1,8 @@
 """Run a local PDF inspection and write its results as JSON."""
 
+import json
 from argparse import ArgumentParser
 from dataclasses import asdict
-import json
 from pathlib import Path
 
 from pypdfium2 import PdfiumError

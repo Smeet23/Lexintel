@@ -1,12 +1,12 @@
 """Internal Docker service for indexing and ranking local passage embeddings."""
 
+import json
+import logging
 from contextlib import asynccontextmanager
 from hashlib import sha256
 from threading import BoundedSemaphore, Event, Thread
 from typing import Annotated
 from uuid import UUID
-import json
-import logging
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, StringConstraints
@@ -14,13 +14,17 @@ from pydantic import BaseModel, StringConstraints
 from .db import connection
 from .local_embeddings import LocalEmbeddings
 from .local_reranker import LocalReranker
-from .retrieval import (CANDIDATE_LIMIT, FUSION_DEPTH, RESULT_LIMIT, lexical_query,
-                        rank_passages, reciprocal_rank_fusion)
-
+from .retrieval import CANDIDATE_LIMIT, FUSION_DEPTH, RESULT_LIMIT, lexical_query, rank_passages, reciprocal_rank_fusion
 
 logger = logging.getLogger(__name__)
-MODEL_FILES = ["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json",
-               "vocab.txt", "special_tokens_map.json"]
+MODEL_FILES = [
+    "config.json",
+    "model.safetensors",
+    "tokenizer.json",
+    "tokenizer_config.json",
+    "vocab.txt",
+    "special_tokens_map.json",
+]
 EMBEDDING_MODEL = ("intfloat/e5-small-v2", "ffb93f3bd4047442299a41ebb6fa998a38507c52")
 RERANKER_MODEL = ("cross-encoder/ms-marco-MiniLM-L6-v2", "233902d25c440f23af6f7d6e94d2946bac0bee0a")
 
@@ -45,10 +49,9 @@ def _index_batch(embedder):
     if not rows:
         return False
     vectors = embedder.encode([row["search_text"] for row in rows], "passage").tolist()
-    with connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.executemany(
-                """
+    with connection() as conn, conn.cursor() as cursor:
+        cursor.executemany(
+            """
                 INSERT INTO local_passage_vectors (document_id, ordinal, embedding)
                 SELECT document_id, ordinal, %s::vector
                 FROM lexical_passages
@@ -56,9 +59,11 @@ def _index_batch(embedder):
                 FOR KEY SHARE
                 ON CONFLICT DO NOTHING
                 """,
-                [(json.dumps(vector), row["document_id"], row["ordinal"], row["search_text"])
-                 for row, vector in zip(rows, vectors, strict=True)],
-            )
+            [
+                (json.dumps(vector), row["document_id"], row["ordinal"], row["search_text"])
+                for row, vector in zip(rows, vectors, strict=True)
+            ],
+        )
     return True
 
 
@@ -66,8 +71,10 @@ def _run(app, stop):
     while not stop.is_set():
         try:
             if app.state.models is None:
-                app.state.models = (LocalEmbeddings(_snapshot(EMBEDDING_MODEL)),
-                                    LocalReranker(_snapshot(RERANKER_MODEL)))
+                app.state.models = (
+                    LocalEmbeddings(_snapshot(EMBEDDING_MODEL)),
+                    LocalReranker(_snapshot(RERANKER_MODEL)),
+                )
             if not _index_batch(app.state.models[0]):
                 stop.wait(2)
         except Exception as error:
@@ -126,19 +133,23 @@ def _rank(request):
                 LEFT JOIN local_passage_vectors v USING (document_id, ordinal)
                 WHERE p.matter_id = %s AND v.document_id IS NULL
             ) AS pending
-            """, (request.matter_id,),
+            """,
+            (request.matter_id,),
         ).fetchone()["pending"]
         if unindexed:
             raise HTTPException(503, "Passages are being indexed locally")
         candidates = hybrid_candidates(conn, request.matter_id, request.question, query_vector)
     ranked = reranker.rank(request.question, candidates[:CANDIDATE_LIMIT])
-    return {"passages": [
-        {
-            "document_id": row["document_id"],
-            "ordinal": row["ordinal"],
-            "fingerprint": sha256(row["passage"]["search_text"].encode("utf-8")).hexdigest(),
-        } for row in ranked[:RESULT_LIMIT]
-    ]}
+    return {
+        "passages": [
+            {
+                "document_id": row["document_id"],
+                "ordinal": row["ordinal"],
+                "fingerprint": sha256(row["passage"]["search_text"].encode("utf-8")).hexdigest(),
+            }
+            for row in ranked[:RESULT_LIMIT]
+        ]
+    }
 
 
 def hybrid_candidates(conn, matter_id, question, query_vector, *, document_ids=None):
@@ -159,6 +170,7 @@ def hybrid_candidates(conn, matter_id, question, query_vector, *, document_ids=N
         FROM nearest n
         JOIN parsed_documents a ON a.document_id = n.document_id
         ORDER BY n.distance, n.document_id, n.ordinal
-        """, (*params, FUSION_DEPTH),
+        """,
+        (*params, FUSION_DEPTH),
     ).fetchall()
     return reciprocal_rank_fusion(lexical, dense, lambda row: (row["document_id"], row["ordinal"]))

@@ -5,9 +5,10 @@
 Pages are not parsed again. User corrections (type and fields) are kept. A document whose type
 changes gets new sections and passages and is queued for indexing again.
 """
-from argparse import ArgumentParser
+
 import json
 import logging
+from argparse import ArgumentParser
 
 from psycopg.types.json import Jsonb
 
@@ -28,10 +29,16 @@ def refresh(artifact):
     override = None
     if classification.get("method") == "user":
         override = {"type": profile["type"], "subtype": profile.get("subtype"), "method": "user"}
-    rebuilt = assemble(pages, modes, profile.get("file_type", "pdf"), artifact.get("layout_blocks", []),
-                       artifact.get("tables", []),
-                       [w for w in artifact.get("warnings", []) if w.get("code") != "document_type_changed_after_layout"],
-                       profile.get("native_properties", {}), override=override)
+    rebuilt = assemble(
+        pages,
+        modes,
+        profile.get("file_type", "pdf"),
+        artifact.get("layout_blocks", []),
+        artifact.get("tables", []),
+        [w for w in artifact.get("warnings", []) if w.get("code") != "document_type_changed_after_layout"],
+        profile.get("native_properties", {}),
+        override=override,
+    )
     for key in ("schema_version", "rendition", "sha256", "filename", "coordinate_system"):
         if key in artifact:
             rebuilt[key] = artifact[key]
@@ -58,13 +65,15 @@ def main():
         query = """SELECT p.document_id, d.name FROM parsed_documents p JOIN documents d ON d.id = p.document_id
                    JOIN ingestion_jobs j ON j.document_id = d.id
                    WHERE j.status NOT IN ('queued', 'parsing', 'indexing', 'retrying')"""
-        rows = conn.execute(query + (" AND d.matter_id = %s" if args.matter else ""),
-                            (args.matter,) if args.matter else ()).fetchall()
+        rows = conn.execute(
+            query + (" AND d.matter_id = %s" if args.matter else ""), (args.matter,) if args.matter else ()
+        ).fetchall()
     changed_types = 0
     for row in rows:
         with connection() as conn:
-            artifact = conn.execute("SELECT artifact FROM parsed_documents WHERE document_id = %s",
-                                    (row["document_id"],)).fetchone()["artifact"]
+            artifact = conn.execute(
+                "SELECT artifact FROM parsed_documents WHERE document_id = %s", (row["document_id"],)
+            ).fetchone()["artifact"]
         before = artifact["profile"]["type"]
         try:
             updated, chunks_changed = refresh(artifact)
@@ -80,8 +89,9 @@ def main():
         if args.dry_run:
             continue
         with connection() as conn:
-            conn.execute("UPDATE parsed_documents SET artifact = %s WHERE document_id = %s",
-                         (Jsonb(updated), row["document_id"]))
+            conn.execute(
+                "UPDATE parsed_documents SET artifact = %s WHERE document_id = %s", (Jsonb(updated), row["document_id"])
+            )
             if chunks_changed:
                 conn.execute("DELETE FROM document_chunks WHERE document_id = %s", (row["document_id"],))
                 conn.execute(

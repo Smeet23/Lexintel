@@ -1,8 +1,9 @@
 """Convert Docling layout and table predictions into source-backed records."""
 
-from dataclasses import asdict
-from pathlib import Path
 import re
+from dataclasses import asdict
+from itertools import pairwise
+from pathlib import Path
 
 from .config import settings
 from .native_pdf import Page, Rectangle
@@ -21,10 +22,8 @@ def find_source(page: Page, text: str, bounds: Rectangle | None = None):
     if bounds:
         inside = []
         for match in matches:
-            points = [
-                box for box in page.character_boxes[match.start():match.end()] if box is not None
-            ]
-            if points and sum(_inside(box, bounds) for box in points) / len(points) >= .65:
+            points = [box for box in page.character_boxes[match.start() : match.end()] if box is not None]
+            if points and sum(_inside(box, bounds) for box in points) / len(points) >= 0.65:
                 inside.append(match)
         matches = inside
     if len(matches) != 1:
@@ -93,26 +92,40 @@ def _table(doc, pages, item, ordinal):
                 page_number = page.number
                 source = find_source(page, cell.text, bounds)
         missing_locations |= bool(cell.text.strip()) and source is None
-        cells.append({
-            "row": cell.start_row_offset_idx, "column": cell.start_col_offset_idx,
-            "row_span": cell.row_span, "column_span": cell.col_span,
-            "column_header": cell.column_header, "row_header": cell.row_header,
-            "row_section": cell.row_section, "text": cell.text,
-            "page_number": page_number, "rectangle": bounds, "source": source,
-            "status": "grounded" if source else "unresolved" if cell.text.strip() else "empty",
-        })
+        cells.append(
+            {
+                "row": cell.start_row_offset_idx,
+                "column": cell.start_col_offset_idx,
+                "row_span": cell.row_span,
+                "column_span": cell.col_span,
+                "column_header": cell.column_header,
+                "row_header": cell.row_header,
+                "row_section": cell.row_section,
+                "text": cell.text,
+                "page_number": page_number,
+                "rectangle": bounds,
+                "source": source,
+                "status": "grounded" if source else "unresolved" if cell.text.strip() else "empty",
+            }
+        )
 
     caption = item.caption_text(doc)
     caption_sources = [
-        source for reference in item.captions
+        source
+        for reference in item.captions
         if (caption_item := reference.resolve(doc)) is not None
         for source in _item_sources(doc, pages, caption_item, caption_item.text)
     ]
     return {
-        "id": ordinal, "caption": caption, "caption_sources": caption_sources,
+        "id": ordinal,
+        "caption": caption,
+        "caption_sources": caption_sources,
         "pages": sorted({prov.page_no for prov in provenances}),
-        "rows": item.data.num_rows, "columns": item.data.num_cols,
-        "cells": cells, "footnotes": [], "status": "partial" if missing_locations else "grounded",
+        "rows": item.data.num_rows,
+        "columns": item.data.num_cols,
+        "cells": cells,
+        "footnotes": [],
+        "status": "partial" if missing_locations else "grounded",
     }
 
 
@@ -124,7 +137,9 @@ def extract_layout(path: Path, pages: list[Page], needs_ocr: bool):
     from docling_core.types.doc import TableItem
 
     options = PdfPipelineOptions(
-        do_ocr=needs_ocr, do_table_structure=True, enable_remote_services=False,
+        do_ocr=needs_ocr,
+        do_table_structure=True,
+        enable_remote_services=False,
         ocr_options=TesseractCliOcrOptions(lang=settings.ocr_languages.split("+")),
         accelerator_options=AcceleratorOptions(num_threads=2, device=AcceleratorDevice.CPU),
     )
@@ -152,8 +167,11 @@ def extract_layout(path: Path, pages: list[Page], needs_ocr: bool):
             label = item.label.value
             sources = _item_sources(doc, page_map, item, text)
             block = {
-                "kind": label, "depth": depth, "text": text,
-                "level": getattr(item, "level", None), "sources": sources,
+                "kind": label,
+                "depth": depth,
+                "text": text,
+                "level": getattr(item, "level", None),
+                "sources": sources,
             }
             blocks.append(block)
             if label == "footnote" and sources:
@@ -161,7 +179,7 @@ def extract_layout(path: Path, pages: list[Page], needs_ocr: bool):
 
     # Record possible continuation only. Identical headers on adjacent pages
     # can also belong to different tables.
-    for previous, current in zip(tables, tables[1:]):
+    for previous, current in pairwise(tables):
         a, b = previous["pages"], current["pages"]
         prior_headers = [text_key(cell["text"]) for cell in previous["cells"] if cell["column_header"]]
         headers = [text_key(cell["text"]) for cell in current["cells"] if cell["column_header"]]
@@ -173,14 +191,19 @@ def extract_layout(path: Path, pages: list[Page], needs_ocr: bool):
         for page_number in table["pages"]:
             page = page_map[page_number]
             for match in re.finditer(r"^[ \t]*(?:\*+|†|‡|\[\d+\])\s+[^\n]+", page.text, re.M):
-                candidates.append({"text": match[0].strip(), "sources": [asdict(page.span(match.start(), match.end()))]})
+                candidates.append(
+                    {"text": match[0].strip(), "sources": [asdict(page.span(match.start(), match.end()))]}
+                )
         seen = set()
         for footnote in candidates:
             marker = re.match(r"^\s*(\*+|†|‡|\[\d+\])", footnote["text"])
             source = footnote["sources"][0]
             location = (source["page_number"], source["start"], source["end"])
-            if location not in seen and marker and source["page_number"] in table["pages"] and any(
-                cell["text"].rstrip().endswith(marker[1]) for cell in table["cells"]
+            if (
+                location not in seen
+                and marker
+                and source["page_number"] in table["pages"]
+                and any(cell["text"].rstrip().endswith(marker[1]) for cell in table["cells"])
             ):
                 table["footnotes"].append(footnote | {"marker": marker[1]})
                 seen.add(location)

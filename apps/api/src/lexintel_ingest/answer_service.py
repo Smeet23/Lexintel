@@ -4,19 +4,18 @@ The service runs `codex exec` once per request in an empty temporary directory w
 read-only sandbox, the user's Codex config ignored, and a JSON schema for the reply.
 """
 
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from threading import BoundedSemaphore
-from time import perf_counter
 import json
 import os
 import re
 import shutil
 import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import BoundedSemaphore
+from time import perf_counter
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-
 
 CODEX = os.getenv("LEXINTEL_CODEX_BIN", "codex")
 MODEL = os.getenv("LEXINTEL_CODEX_MODEL", "")
@@ -98,23 +97,39 @@ def _run(prompt, output_schema, timeout=None):
         schema, output = Path(work, "schema.json"), Path(work, "answer.json")
         schema.write_text(json.dumps(output_schema))
         command = [
-            CODEX, "exec", "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config",
-            "-c", f"model_reasoning_effort={EFFORT}", "--output-schema", str(schema), "-o", str(output),
-            "-C", work, "-",
+            CODEX,
+            "exec",
+            "-s",
+            "read-only",
+            "--skip-git-repo-check",
+            "--ephemeral",
+            "--ignore-user-config",
+            "-c",
+            f"model_reasoning_effort={EFFORT}",
+            "--output-schema",
+            str(schema),
+            "-o",
+            str(output),
+            "-C",
+            work,
+            "-",
         ]
         if MODEL:
             command[2:2] = ["-m", MODEL]
         started = perf_counter()
         try:
-            run = subprocess.run(command, input=prompt, capture_output=True, text=True,
-                                 timeout=timeout or TIMEOUT, cwd=work)
+            run = subprocess.run(
+                command, input=prompt, capture_output=True, text=True, timeout=timeout or TIMEOUT, cwd=work
+            )
         except subprocess.TimeoutExpired:
-            raise HTTPException(504, "Codex timed out")
+            raise HTTPException(504, "Codex timed out") from None
         log = run.stdout + run.stderr
         if run.returncode != 0 or not output.exists():
             raise HTTPException(502, f"Codex failed ({run.returncode})")
         return {
-            "text": output.read_text(), "model": _model(log),
-            "prompt_tokens": _tokens(log), "completion_tokens": 0,
+            "text": output.read_text(),
+            "model": _model(log),
+            "prompt_tokens": _tokens(log),
+            "completion_tokens": 0,
             "seconds": perf_counter() - started,
         }

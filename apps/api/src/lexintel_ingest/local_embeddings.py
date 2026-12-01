@@ -19,7 +19,10 @@ class LocalEmbeddings:
             for batch in batched(texts, 16):
                 inputs = self.tokenizer(
                     [f"{kind}: {text}" for text in batch],
-                    max_length=512, padding=True, truncation=True, return_tensors="pt",
+                    max_length=512,
+                    padding=True,
+                    truncation=True,
+                    return_tensors="pt",
                 )
                 states = self.model(**inputs).last_hidden_state
                 mask = inputs["attention_mask"][..., None].bool()

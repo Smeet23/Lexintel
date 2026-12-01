@@ -1,8 +1,8 @@
 """Run the optional local MLX evidence model over benchmark questions or candidates."""
 
 import argparse
-from itertools import batched
 import json
+from itertools import batched
 from pathlib import Path
 from time import perf_counter
 
@@ -29,7 +29,7 @@ SELECT = (
 )
 
 RANK_PREFIX = (
-    '<|im_start|>system\nJudge whether the Document meets the requirements based on the Query and '
+    "<|im_start|>system\nJudge whether the Document meets the requirements based on the Query and "
     'the Instruct provided. Note that the answer can only be "yes" or "no".<|im_end|>\n<|im_start|>user\n'
 )
 RANK_SUFFIX = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
@@ -45,7 +45,7 @@ def parse_array(response):
     if start < 0 or end < start:
         return []
     try:
-        value = json.loads(response[start:end + 1])
+        value = json.loads(response[start : end + 1])
     except json.JSONDecodeError:
         return []
     return value if isinstance(value, list) else []
@@ -66,8 +66,8 @@ def rank_candidates(model, tokenizer, question, candidates):
     for batch in batched(candidates, 8):
         items = []
         for candidate in batch:
-            citation = f'{candidate.get("filing", "")} | {candidate["role"]} | {candidate["source"]}'
-            body = tokenize(f'{citation}\n{candidate["extract"]}')
+            citation = f"{candidate.get('filing', '')} | {candidate['role']} | {candidate['source']}"
+            body = tokenize(f"{citation}\n{candidate['extract']}")
             if len(body) > 700:
                 body = body[:500] + body[-200:]
             items.append(prefix + body + tail)
@@ -96,16 +96,27 @@ def main():
             started = perf_counter()
             if args.mode == "rerank":
                 ranks = rank_candidates(model, tokenizer, item["question"], item["candidates"])
-                out.write(json.dumps({"id": item["id"], "values": [idx for idx, _ in ranks],
-                                      "scores": ranks, "seconds": perf_counter() - started}) + "\n")
+                out.write(
+                    json.dumps(
+                        {
+                            "id": item["id"],
+                            "values": [idx for idx, _ in ranks],
+                            "scores": ranks,
+                            "seconds": perf_counter() - started,
+                        }
+                    )
+                    + "\n"
+                )
                 out.flush()
                 continue
-            message = json.dumps({"question": item["question"], **(
-                {"candidates": item["candidates"]} if args.mode == "select" else {}
-            )}, ensure_ascii=False)
+            message = json.dumps(
+                {"question": item["question"], **({"candidates": item["candidates"]} if args.mode == "select" else {})},
+                ensure_ascii=False,
+            )
             prompt = tokenizer.apply_chat_template(
                 [{"role": "system", "content": rules}, {"role": "user", "content": message}],
-                tokenize=False, add_generation_prompt=True,
+                tokenize=False,
+                add_generation_prompt=True,
             )
             response = generate(model, tokenizer, prompt, max_tokens=150, sampler=make_sampler(temp=0))
             values = parse_array(response)
@@ -114,8 +125,12 @@ def main():
             else:
                 valid = {candidate["id"] for candidate in item["candidates"]}
                 values = list(dict.fromkeys(n for n in values if type(n) is int and n in valid))[:5]
-            out.write(json.dumps({"id": item["id"], "values": values,
-                                  "seconds": perf_counter() - started}, ensure_ascii=False) + "\n")
+            out.write(
+                json.dumps(
+                    {"id": item["id"], "values": values, "seconds": perf_counter() - started}, ensure_ascii=False
+                )
+                + "\n"
+            )
             out.flush()
 
 

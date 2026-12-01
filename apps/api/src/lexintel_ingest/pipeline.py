@@ -1,10 +1,10 @@
 """Prepare a versioned document artifact for indexing. This process never calls an LLM."""
 
+import json
+import subprocess
 from argparse import ArgumentParser
 from pathlib import Path
 from zipfile import ZipFile
-import json
-import subprocess
 
 from .layout import extract_layout
 from .metadata import stamp
@@ -41,9 +41,20 @@ def _render_docx(source: Path, folder: Path):
 
     try:
         subprocess.run(
-            ["soffice", f"-env:UserInstallation={config}", "--headless", "--norestore",
-             "--convert-to", "pdf:writer_pdf_Export", "--outdir", str(folder), str(source.resolve())],
-            capture_output=True, check=True, timeout=100,
+            [
+                "soffice",
+                f"-env:UserInstallation={config}",
+                "--headless",
+                "--norestore",
+                "--convert-to",
+                "pdf:writer_pdf_Export",
+                "--outdir",
+                str(folder),
+                str(source.resolve()),
+            ],
+            capture_output=True,
+            check=True,
+            timeout=100,
         )
     except (OSError, subprocess.SubprocessError) as error:
         raise ParseError("Word preview conversion failed") from error
@@ -57,16 +68,19 @@ def _table_chunks(tables, title):
     for table in tables:
         header_cells = [cell for cell in table["cells"] if cell["column_header"]]
         for row in range(table["rows"]):
-            cells = [cell for cell in table["cells"]
-                     if cell["row"] == row and not cell["column_header"] and cell["source"]]
+            cells = [
+                cell for cell in table["cells"] if cell["row"] == row and not cell["column_header"] and cell["source"]
+            ]
             if not cells:
                 continue
             lines, evidence = [], []
             for cell in cells:
                 # A merged header can apply to multiple columns.
                 headers = [
-                    header for header in header_cells
-                    if header["source"] and header["row"] <= row
+                    header
+                    for header in header_cells
+                    if header["source"]
+                    and header["row"] <= row
                     and header["column"] <= cell["column"] < header["column"] + header["column_span"]
                 ]
                 label = " / ".join(h["source"]["text"] for h in headers) or f"Column {cell['column'] + 1}"
@@ -81,12 +95,18 @@ def _table_chunks(tables, title):
             unique = {(src["page_number"], src["start"], src["end"]): src for src in evidence}
             label = table["caption"] or f"Table {table['id']}"
             content = "\n".join(lines)
-            chunks.append({
-                "kind": "table_row", "section_name": label, "node_id": None,
-                "table_id": table["id"], "row": row,
-                "content": content, "search_text": "\n".join(x for x in (title, label, content) if x),
-                "source_spans": list(unique.values()),
-            })
+            chunks.append(
+                {
+                    "kind": "table_row",
+                    "section_name": label,
+                    "node_id": None,
+                    "table_id": table["id"],
+                    "row": row,
+                    "content": content,
+                    "search_text": "\n".join(x for x in (title, label, content) if x),
+                    "source_spans": list(unique.values()),
+                }
+            )
     return chunks
 
 
@@ -114,7 +134,9 @@ def parse_document(source: Path, kind: str, output: Path):
     blocks, tables = [], []
     if kind != "txt":
         try:
-            blocks, tables, layout_warnings = extract_layout(rendition, pages, any(m in {"ocr", "mixed"} for m in modes))
+            blocks, tables, layout_warnings = extract_layout(
+                rendition, pages, any(m in {"ocr", "mixed"} for m in modes)
+            )
             warnings.extend(layout_warnings)
         except Exception as error:
             warnings.append({"code": "layout_unavailable", "error_type": type(error).__name__})
@@ -133,8 +155,17 @@ def pages_from_artifact(artifact):
     pages = []
     for page in artifact["pages"]:
         boxes = tuple(tuple(box) if box else None for box in page["character_boxes"]) or (None,) * len(page["text"])
-        pages.append(Page(page["number"], page["label"], tuple(page["bounds"]), page["rotation"], page["status"],
-                          page["text"], boxes))
+        pages.append(
+            Page(
+                page["number"],
+                page["label"],
+                tuple(page["bounds"]),
+                page["rotation"],
+                page["status"],
+                page["text"],
+                boxes,
+            )
+        )
     return pages, [page["mode"] for page in artifact["pages"]]
 
 
@@ -142,10 +173,16 @@ def rebuild(artifact, document_type, subtype=None, *, method="user"):
     """Recompute profile, sections, chunks and references for a corrected document type."""
     pages, modes = pages_from_artifact(artifact)
     kind = artifact["profile"]["file_type"]
-    rebuilt = assemble(pages, modes, kind, artifact["layout_blocks"], artifact["tables"],
-                       [w for w in artifact["warnings"] if w.get("code") != "document_type_changed_after_layout"],
-                       artifact["profile"].get("native_properties", {}),
-                       override={"type": document_type, "subtype": subtype, "method": method})
+    rebuilt = assemble(
+        pages,
+        modes,
+        kind,
+        artifact["layout_blocks"],
+        artifact["tables"],
+        [w for w in artifact["warnings"] if w.get("code") != "document_type_changed_after_layout"],
+        artifact["profile"].get("native_properties", {}),
+        override={"type": document_type, "subtype": subtype, "method": method},
+    )
     for key in ("schema_version", "rendition", "sha256", "filename"):
         if key in artifact:
             rebuilt[key] = artifact[key]
@@ -157,9 +194,15 @@ def assemble(pages, modes, kind, blocks, tables, warnings, native_properties, ov
     """Classify, extract rule metadata, and build sections and chunks from parsed pages."""
     profile = classify(pages, blocks)
     if override:
-        profile["classification"] = {**profile["classification"], "rule_type": profile["type"],
-                                     "rule_subtype": profile.get("subtype"), "type": override["type"],
-                                     "subtype": override.get("subtype"), "method": override["method"], "confident": True}
+        profile["classification"] = {
+            **profile["classification"],
+            "rule_type": profile["type"],
+            "rule_subtype": profile.get("subtype"),
+            "type": override["type"],
+            "subtype": override.get("subtype"),
+            "method": override["method"],
+            "confident": True,
+        }
         profile["type"], profile["subtype"] = override["type"], override.get("subtype")
     profile = extract_rule_fields(extract_metadata(profile, pages), pages)
     profile["page_count"] = len(pages) if kind != "txt" else None
@@ -171,16 +214,20 @@ def assemble(pages, modes, kind, blocks, tables, warnings, native_properties, ov
             if field["status"] == "not_found":
                 field.update(status="unreadable", unreadable_pages=unreadable_pages)
     stamp(profile, status="rules")
-    profile["has_tables"] = bool(tables) if kind != "txt" and not any(
-        warning["code"] in {"layout_unavailable", "layout_partial"} for warning in warnings
-    ) else None
+    profile["has_tables"] = (
+        bool(tables)
+        if kind != "txt"
+        and not any(warning["code"] in {"layout_unavailable", "layout_partial"} for warning in warnings)
+        else None
+    )
     profile["file_type"] = kind
     profile["native_properties"] = native_properties
 
     sections, chunks = build_structure(pages, profile, blocks)
     profile["components"] = [
         {"node_id": node["id"], "role": node["kind"], "label": node["label"], "source": node["source"]}
-        for node in sections if node["kind"] in {"schedule", "exhibit", "annex", "annexure", "appendix"}
+        for node in sections
+        if node["kind"] in {"schedule", "exhibit", "annex", "annexure", "appendix"}
     ]
     chunks.extend(_table_chunks(tables, profile["metadata"]["title"]["value"]))
     if not chunks:
@@ -201,16 +248,28 @@ def assemble(pages, modes, kind, blocks, tables, warnings, native_properties, ov
         "rendition": "original",
         "coordinate_system": "PDF user space (left, bottom, right, top)" if kind != "txt" else None,
         "pages": [
-            {"number": page.number, "label": page.label, "bounds": page.bounds,
-             "rotation": page.rotation, "status": page.status, "text": page.text,
-             "mode": mode, "character_boxes": [
-                [round(coordinate, 3) for coordinate in box] if box else None for box in page.character_boxes
-            ] if kind != "txt" else []}
+            {
+                "number": page.number,
+                "label": page.label,
+                "bounds": page.bounds,
+                "rotation": page.rotation,
+                "status": page.status,
+                "text": page.text,
+                "mode": mode,
+                "character_boxes": [
+                    [round(coordinate, 3) for coordinate in box] if box else None for box in page.character_boxes
+                ]
+                if kind != "txt"
+                else [],
+            }
             for page, mode in zip(pages, modes, strict=True)
         ],
-        "layout_blocks": blocks, "sections": sections, "tables": tables,
+        "layout_blocks": blocks,
+        "sections": sections,
+        "tables": tables,
         "references": extract_references(pages, sections, profile["type"]),
-        "chunks": chunks, "warnings": warnings,
+        "chunks": chunks,
+        "warnings": warnings,
         "preview_file": None,
     }
 

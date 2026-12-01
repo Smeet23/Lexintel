@@ -159,8 +159,12 @@ class ClassifierAndRuleTests(unittest.TestCase):
         self.assertEqual(fields["lock_in_period"]["value"], {"value": 6, "unit": "months"})
 
     def test_specific_titles_win_over_agreement_wording(self):
-        trust, _ = profile_for("TRUST AGREEMENT\nThis Trust Agreement is made and entered into this 5th day of March, 2024 by and between A and B.\nIN WITNESS WHEREOF")
-        addendum, _ = profile_for("ADDENDUM NO. 2\nThis Addendum is to the Services Agreement dated 1 January 2024 between A and B.\nIN WITNESS WHEREOF")
+        trust, _ = profile_for(
+            "TRUST AGREEMENT\nThis Trust Agreement is made and entered into this 5th day of March, 2024 by and between A and B.\nIN WITNESS WHEREOF"
+        )
+        addendum, _ = profile_for(
+            "ADDENDUM NO. 2\nThis Addendum is to the Services Agreement dated 1 January 2024 between A and B.\nIN WITNESS WHEREOF"
+        )
         self.assertEqual(trust["type"], "trust")
         self.assertEqual(addendum["type"], "amendment")
 
@@ -174,7 +178,7 @@ class ClassifierAndRuleTests(unittest.TestCase):
             profile, pages = profile_for(text)
             for field in profile["metadata"].values():
                 for span in field["sources"]:
-                    self.assertEqual(pages[0].text[span["start"]:span["end"]], span["text"])
+                    self.assertEqual(pages[0].text[span["start"] : span["end"]], span["text"])
 
 
 class FakeModel:
@@ -205,13 +209,17 @@ class ModelExtractionTests(unittest.TestCase):
     def test_verified_values_fill_gaps_and_unverified_quotes_are_rejected(self):
         profile, pages = profile_for(LEASE)
         fields = [f for f in resolve_fields("agreement", "lease") if f.key not in {"document_date", "language"}]
-        model = FakeModel(self.reply(
-            fields,
-            property_address=items(("Ahmedabad", "", "made at Ahmedabad on this")),
-            governing_law=items(("laws of India", "", "governed by the laws of India")),
-            parties=items(("Mr. A", "licensor", "between Mr. A (the Licensor)"), ("Mr. B", "licensee", "Mr. B (the Licensee)")),
-            agreement_date=items(("5th day of March, 2024", "", "on this 5th day of March, 2024")),
-        ))
+        model = FakeModel(
+            self.reply(
+                fields,
+                property_address=items(("Ahmedabad", "", "made at Ahmedabad on this")),
+                governing_law=items(("laws of India", "", "governed by the laws of India")),
+                parties=items(
+                    ("Mr. A", "licensor", "between Mr. A (the Licensor)"), ("Mr. B", "licensee", "Mr. B (the Licensee)")
+                ),
+                agreement_date=items(("5th day of March, 2024", "", "on this 5th day of March, 2024")),
+            )
+        )
         profile["classification"]["confident"] = True
         self.assertFalse(extract_with_model(profile, pages, model))
         fields_out = profile["metadata"]
@@ -226,13 +234,17 @@ class ModelExtractionTests(unittest.TestCase):
         self.assertIn("rent", schema["properties"])
         for field in fields_out.values():
             for span in field["sources"]:
-                self.assertEqual(pages[0].text[span["start"]:span["end"]], span["text"])
+                self.assertEqual(pages[0].text[span["start"] : span["end"]], span["text"])
 
     def test_disagreement_with_a_rule_is_conflicting_not_replaced(self):
         profile, pages = profile_for(LEASE)
         profile["classification"]["confident"] = True
         fields = [f for f in resolve_fields("agreement", "lease") if f.key not in {"document_date", "language"}]
-        extract_with_model(profile, pages, FakeModel(self.reply(fields, rent=items(("Rs. 1,00,000/-", "", "security deposit of Rs. 1,00,000/-")))))
+        extract_with_model(
+            profile,
+            pages,
+            FakeModel(self.reply(fields, rent=items(("Rs. 1,00,000/-", "", "security deposit of Rs. 1,00,000/-")))),
+        )
         rent = profile["metadata"]["rent"]
         self.assertEqual(rent["status"], "conflicting")
         self.assertEqual(rent["value"]["amount"], 25000)
@@ -256,7 +268,12 @@ class ModelExtractionTests(unittest.TestCase):
     def test_user_corrections_survive_reextraction(self):
         profile, pages = profile_for(LEASE)
         profile["classification"]["confident"] = True
-        profile["metadata"]["rent"] = {"value": {"amount": 30000, "currency": "INR"}, "status": "found", "method": "user", "sources": []}
+        profile["metadata"]["rent"] = {
+            "value": {"amount": 30000, "currency": "INR"},
+            "status": "found",
+            "method": "user",
+            "sources": [],
+        }
         fields = [f for f in resolve_fields("agreement", "lease") if f.key not in {"document_date", "language"}]
         model = FakeModel(self.reply([f for f in fields if f.key != "rent"]))
         extract_with_model(profile, pages, model)
@@ -306,8 +323,18 @@ class ArtifactServiceTests(unittest.TestCase):
         artifact = self.artifact(LEASE)
         corrected, _ = apply_corrections(artifact, fields={"rent": {"amount": 1, "currency": "INR"}})
         updated = json.loads(json.dumps(artifact))
-        updated["profile"]["metadata"]["rent"] = {"value": {"amount": 9}, "status": "found", "method": "model", "sources": []}
-        updated["profile"]["metadata"]["property_address"] = {"value": "Ahmedabad", "status": "found", "method": "model", "sources": []}
+        updated["profile"]["metadata"]["rent"] = {
+            "value": {"amount": 9},
+            "status": "found",
+            "method": "model",
+            "sources": [],
+        }
+        updated["profile"]["metadata"]["property_address"] = {
+            "value": "Ahmedabad",
+            "status": "found",
+            "method": "model",
+            "sources": [],
+        }
         merged = merge_model_metadata(corrected, updated)
         self.assertEqual(merged["profile"]["metadata"]["rent"]["value"]["amount"], 1)
         self.assertEqual(merged["profile"]["metadata"]["property_address"]["value"], "Ahmedabad")

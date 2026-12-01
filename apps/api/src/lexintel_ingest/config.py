@@ -1,13 +1,11 @@
+import os
 from dataclasses import dataclass
 from pathlib import Path
-import os
 
 
 @dataclass(frozen=True)
 class Settings:
-    database_url: str = os.getenv(
-        "DATABASE_URL", "postgresql://lexintel:lexintel-local@127.0.0.1/lexintel"
-    )
+    database_url: str = os.getenv("DATABASE_URL", "postgresql://lexintel:lexintel-local@127.0.0.1/lexintel")
     storage: Path = Path(os.getenv("LEXINTEL_STORAGE", "/var/lib/lexintel/files"))
     max_upload_bytes: int = 50 * 1024 * 1024
     max_upload_files: int = 20

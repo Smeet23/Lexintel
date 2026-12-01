@@ -1,7 +1,8 @@
 """Artifact-level metadata operations shared by the worker and the API."""
-from datetime import UTC, datetime
+
 import copy
 import logging
+from datetime import UTC, datetime
 
 from ..structure import _field
 from . import stamp
@@ -86,7 +87,11 @@ def _single(field, value):
             raise CorrectionError(f"{field.key} expects {{amount, currency}}")
         return {"amount": value["amount"], "currency": value.get("currency")}
     if kind == ValueType.DURATION:
-        if not isinstance(value, dict) or not isinstance(value.get("value"), (int, float)) or value.get("unit") not in {"days", "weeks", "months", "years"}:
+        if (
+            not isinstance(value, dict)
+            or not isinstance(value.get("value"), (int, float))
+            or value.get("unit") not in {"days", "weeks", "months", "years"}
+        ):
             raise CorrectionError(f"{field.key} expects {{value, unit}}")
         return {"value": value["value"], "unit": value["unit"]}
     if kind == ValueType.LABEL:
@@ -119,7 +124,8 @@ def apply_corrections(artifact, *, document_type=None, subtype=None, fields=None
         else:
             profile["subtype"] = subtype
             profile.setdefault("classification", {"type": document_type}).update(
-                subtype=subtype, method="user", confident=True)
+                subtype=subtype, method="user", confident=True
+            )
             profile.setdefault("metadata_schema", {})["subtype"] = subtype
     if fields:
         definitions = {field.key: field for field in resolve_fields(profile["type"], profile.get("subtype"))}
@@ -147,8 +153,13 @@ def metadata_view(artifact):
     subtype = profile.get("subtype")
     fields = [field.as_dict() for field in resolve_fields(kind, subtype)]
     return {
-        "type": kind, "subtype": subtype, "classification": profile.get("classification"),
-        "schema": describe(kind), "fields": fields,
-        "values": profile["metadata"], "extraction": profile.get("extraction"),
-        "page_count": profile.get("page_count"), "file_type": profile.get("file_type"),
+        "type": kind,
+        "subtype": subtype,
+        "classification": profile.get("classification"),
+        "schema": describe(kind),
+        "fields": fields,
+        "values": profile["metadata"],
+        "extraction": profile.get("extraction"),
+        "page_count": profile.get("page_count"),
+        "file_type": profile.get("file_type"),
     }

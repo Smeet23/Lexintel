@@ -1,12 +1,12 @@
 """Ingestion integration checks against a disposable PostgreSQL database."""
 
+import os
+import unittest
 from hashlib import sha256
 from io import BytesIO
 from types import SimpleNamespace
-from uuid import UUID
-import os
-import unittest
 from unittest.mock import Mock, patch
+from uuid import UUID
 
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
@@ -18,7 +18,6 @@ from lexintel_ingest.db import connection
 from lexintel_ingest.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
 from lexintel_ingest.rank_service import _index_batch
 from lexintel_ingest.worker import claim_job, run_once
-
 
 AGREEMENT = b"""MASTER SERVICES AGREEMENT
 Made as of January 15, 2025 between Alpha Ltd ("Supplier") and Beta Ltd ("Customer").
@@ -75,8 +74,13 @@ def render_scan(mixed=False):
     raster = Image.new("RGB", (1500, 640), "white")
     draw = ImageDraw.Draw(raster)
     font = ImageFont.load_default(size=54)
-    draw.multiline_text((90, 100), "EXHIBIT A DELIVERY RECORD\n\nCourier delivered the notice on May 2, 2025.",
-                        fill="black", font=font, spacing=24)
+    draw.multiline_text(
+        (90, 100),
+        "EXHIBIT A DELIVERY RECORD\n\nCourier delivered the notice on May 2, 2025.",
+        fill="black",
+        font=font,
+        spacing=24,
+    )
     stream = BytesIO()
     pdf = Canvas(stream)
     if mixed:
@@ -117,7 +121,9 @@ class OfflineEmbedder:
         return EmbeddingBatch(vectors, sum(len(passage.split()) for passage in texts))
 
 
-@unittest.skipUnless(os.getenv("LEXINTEL_INTEGRATION_TESTS") == "1", "requires a dedicated PostgreSQL database and parser tools")
+@unittest.skipUnless(
+    os.getenv("LEXINTEL_INTEGRATION_TESTS") == "1", "requires a dedicated PostgreSQL database and parser tools"
+)
 class IngestionIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.api = TestClient(app)
@@ -132,7 +138,8 @@ class IngestionIntegrationTests(unittest.TestCase):
 
     def _matter(self, files):
         response = self.api.post(
-            "/matters", data={"name": "LexIntel integration fixture"},
+            "/matters",
+            data={"name": "LexIntel integration fixture"},
             files=[("files", (name, content)) for name, content in files],
         )
         self.assertEqual(response.status_code, 201, response.text)
@@ -152,7 +159,7 @@ class IngestionIntegrationTests(unittest.TestCase):
         for chunk in artifact["chunks"]:
             for span in chunk["source_spans"]:
                 page = artifact["pages"][span["page_number"] - 1]
-                self.assertEqual(page["text"][span["start"]:span["end"]], span["text"])
+                self.assertEqual(page["text"][span["start"] : span["end"]], span["text"])
         return artifact
 
     def test_pdf_ocr_docx_and_amendment_workflow(self):
@@ -176,19 +183,28 @@ class IngestionIntegrationTests(unittest.TestCase):
         contract = self._artifact(matter_id, documents["agreement.pdf"])
         self.assertEqual(contract["profile"]["type"], "agreement")
         self.assertEqual(contract["profile"]["metadata"]["effective_date"]["value"], "2025-02-01")
-        self.assertNotIn("layout_unavailable", [warning["code"] for warning in contract["warnings"]], contract["warnings"])
-        fee = next(chunk for chunk in contract["chunks"] if "USD 500" in chunk["content"] and chunk["kind"] == "table_row")
+        self.assertNotIn(
+            "layout_unavailable", [warning["code"] for warning in contract["warnings"]], contract["warnings"]
+        )
+        fee = next(
+            chunk for chunk in contract["chunks"] if "USD 500" in chunk["content"] and chunk["kind"] == "table_row"
+        )
         self.assertIn("per day", fee["content"])
         self.assertTrue(any(source["rectangles"] for source in fee["source_spans"]))
-        early = next(chunk for chunk in contract["chunks"] if "USD 1200" in chunk["content"] and chunk["kind"] == "table_row")
+        early = next(
+            chunk for chunk in contract["chunks"] if "USD 1200" in chunk["content"] and chunk["kind"] == "table_row"
+        )
         self.assertIn("first year", early["content"])
 
         amendment = self._artifact(matter_id, documents["amendment.txt"])
         self.assertEqual(amendment["profile"]["type"], "amendment")
-        self.assertTrue(any(
-            ref["relation"] == "replaces" and ref.get("target_document_id") == documents["agreement.pdf"]["id"]
-            for ref in amendment["references"]
-        ), amendment["references"])
+        self.assertTrue(
+            any(
+                ref["relation"] == "replaces" and ref.get("target_document_id") == documents["agreement.pdf"]["id"]
+                for ref in amendment["references"]
+            ),
+            amendment["references"],
+        )
 
         for filename, mode in (("scan.pdf", "ocr"), ("mixed.pdf", "mixed")):
             scan = self._artifact(matter_id, documents[filename])
@@ -272,7 +288,8 @@ class IngestionIntegrationTests(unittest.TestCase):
         self.assertEqual(misuse.status_code, 404)
 
         missing = self.api.post(
-            f"{first_url}/ask", json={"question": "nonexistentzzfoo", "conversation_id": conversation},
+            f"{first_url}/ask",
+            json={"question": "nonexistentzzfoo", "conversation_id": conversation},
         )
         self.assertEqual(missing.json()["sources"], [])
         self.assertIn("No matching passages", missing.json()["answer"])
@@ -286,7 +303,8 @@ class IngestionIntegrationTests(unittest.TestCase):
             patch("lexintel_ingest.retrieval._ranked_references", return_value=[(UUID(foreign), 0, fingerprint)]),
         ):
             fallback = self.api.post(
-                f"{first_url}/ask", json={"question": "approved payment", "conversation_id": conversation},
+                f"{first_url}/ask",
+                json={"question": "approved payment", "conversation_id": conversation},
             ).json()
         self.assertEqual(fallback["model"], "bm25")
         self.assertEqual([source["document_name"] for source in fallback["sources"]], ["statement.txt"])
@@ -308,9 +326,9 @@ class IngestionIntegrationTests(unittest.TestCase):
                    WHERE document_id = %s""",
                 (document,),
             )
-            self.assertIsNone(conn.execute(
-                "SELECT 1 FROM local_passage_vectors WHERE document_id = %s", (document,)
-            ).fetchone())
+            self.assertIsNone(
+                conn.execute("SELECT 1 FROM local_passage_vectors WHERE document_id = %s", (document,)).fetchone()
+            )
 
         self.assertTrue(_index_batch(embedder))
         embedder.encode.assert_called_with(["Updated retention period"], "passage")
@@ -320,7 +338,9 @@ class IngestionIntegrationTests(unittest.TestCase):
         claim = claim_job()
         self.assertIsNotNone(claim)
         with connection() as conn:
-            conn.execute("UPDATE ingestion_jobs SET lease_until = now() - interval '1 second' WHERE id = %s", (claim.id,))
+            conn.execute(
+                "UPDATE ingestion_jobs SET lease_until = now() - interval '1 second' WHERE id = %s", (claim.id,)
+            )
         self.assertTrue(run_once(self.embedder))
         ready = self._documents(matter_id)["expired.txt"]
         self.assertEqual(ready["ingestion_status"], "ready")

@@ -1,10 +1,10 @@
 """Rank matter passages and return the exact evidence available to the reader."""
 
+import logging
+import re
 from collections import Counter
 from unicodedata import name
 from uuid import UUID
-import logging
-import re
 
 import httpx
 
@@ -15,11 +15,62 @@ RESULT_LIMIT = 5
 CANDIDATE_LIMIT = 20
 FUSION_DEPTH = 15
 
-STOP_WORDS = frozenset("""
-a an and are as at be been before by could did do does for from had has have how in into is it
-its may of on or should than that the their them there these they this to was were what when
-where which who why will with would you
-""".split())
+STOP_WORDS = frozenset(
+    [
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "been",
+        "before",
+        "by",
+        "could",
+        "did",
+        "do",
+        "does",
+        "for",
+        "from",
+        "had",
+        "has",
+        "have",
+        "how",
+        "in",
+        "into",
+        "is",
+        "it",
+        "its",
+        "may",
+        "of",
+        "on",
+        "or",
+        "should",
+        "than",
+        "that",
+        "the",
+        "their",
+        "them",
+        "there",
+        "these",
+        "they",
+        "this",
+        "to",
+        "was",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "why",
+        "will",
+        "with",
+        "would",
+        "you",
+    ]
+)
 
 
 def lexical_query(question):
@@ -67,8 +118,9 @@ def reciprocal_rank_fusion(lexical, dense, key):
 
 def _ranked_references(matter_id, question):
     with httpx.Client(timeout=httpx.Timeout(3.0, connect=0.4), trust_env=False) as client:
-        response = client.post(f"{settings.ranker_url.rstrip('/')}/rank",
-                               json={"matter_id": str(matter_id), "question": question})
+        response = client.post(
+            f"{settings.ranker_url.rstrip('/')}/rank", json={"matter_id": str(matter_id), "question": question}
+        )
         response.raise_for_status()
     passages = response.json()["passages"]
     if not isinstance(passages, list) or len(passages) > RESULT_LIMIT:
@@ -95,7 +147,7 @@ def search_passages(conn, matter_id, question):
         else:
             if not references:
                 return [], "hybrid_reranked"
-            ids, ordinals, fingerprints = zip(*references)
+            ids, ordinals, fingerprints = zip(*references, strict=True)
             rows = conn.execute(
                 """
                 SELECT d.id AS document_id, d.name AS document_name, d.file_type, rank.ordinal,

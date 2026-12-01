@@ -1,10 +1,10 @@
 """Inspect the native text layer of a legal PDF and preserve its source locations."""
 
+import re
 from contextlib import closing
 from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
-import re
 from typing import Literal
 
 import pypdfium2 as pdfium
@@ -22,7 +22,9 @@ PLEADING_TITLE = re.compile(
     r"^\s*(?:(?:FIRST|SECOND|AMENDED)\s+)*(?:COMPLAINT|ANSWER|PETITION)(?:\s+(?:FOR|TO)\b[^\n]*)?\s*$",
     re.IGNORECASE | re.MULTILINE,
 )
-COURT_CAPTION = re.compile(r"^\s*(?:IN THE )?(?:UNITED STATES |SUPREME |HIGH |DISTRICT ).*\bCOURT\b", re.IGNORECASE | re.MULTILINE)
+COURT_CAPTION = re.compile(
+    r"^\s*(?:IN THE )?(?:UNITED STATES |SUPREME |HIGH |DISTRICT ).*\bCOURT\b", re.IGNORECASE | re.MULTILINE
+)
 BOUNDARY = re.compile(r"^\s*(?:[IVXLCDM]+\.\s+[A-Z]|(?:ARTICLE|COUNT|EXHIBIT|SCHEDULE|ANNEX)\s+[A-Z0-9]+\b)")
 DOTTED_NUMBER = re.compile(r"^\s*(?:SECTION\s+)?(?P<label>\d+(?:\.\d+)+(?:\([\w]+\))*)\.?[ \t]+(?=\S)", re.IGNORECASE)
 PARAGRAPH_NUMBER = re.compile(r"^\s*(?:¶\s*)?(?P<label>\d{1,4})[.)][ \t]+(?=\S)")
@@ -83,7 +85,7 @@ class ParsedDocument:
 
 
 def enclose(boxes: list[Rectangle]) -> Rectangle:
-    left, bottom, right, top = zip(*boxes)
+    left, bottom, right, top = zip(*boxes, strict=True)
     return min(left), min(bottom), max(right), max(top)
 
 
@@ -188,4 +190,6 @@ def inspect_pdf(path: Path) -> ParsedDocument:
                 pages.append(read_page(page, index + 1, document.get_page_label(index) or None))
     page_records = tuple(pages)
     document_type = _document_type(page_records)
-    return ParsedDocument(sha256(source).hexdigest(), document_type, page_records, _provisions(page_records, document_type))
+    return ParsedDocument(
+        sha256(source).hexdigest(), document_type, page_records, _provisions(page_records, document_type)
+    )

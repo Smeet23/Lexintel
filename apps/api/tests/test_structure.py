@@ -11,13 +11,13 @@ def page(text, number=1):
 class MetadataTests(unittest.TestCase):
     def test_agreement_dates_roles_and_clause_links_are_evidence_backed(self):
         document = page(
-            'MASTER SERVICES AGREEMENT\n'
+            "MASTER SERVICES AGREEMENT\n"
             'Made as of January 15, 2025 between Alpha Ltd ("Supplier") and Beta Ltd ("Customer").\n'
-            'Effective Date: February 1, 2025\n'
-            'ARTICLE VII TERMINATION\n'
-            '7.2 Notice. See Section 7.3(b).\n'
-            '7.3 Exceptions.\n'
-            '7.3(b) Fraud permits immediate termination.\n'
+            "Effective Date: February 1, 2025\n"
+            "ARTICLE VII TERMINATION\n"
+            "7.2 Notice. See Section 7.3(b).\n"
+            "7.3 Exceptions.\n"
+            "7.3(b) Fraud permits immediate termination.\n"
         )
         profile = extract_metadata(classify([document], []), [document])
         self.assertEqual(profile["type"], "agreement")
@@ -31,7 +31,7 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(references[0]["target_node_id"], clause["id"])
         for chunk in chunks:
             for source in chunk["source_spans"]:
-                self.assertEqual(document.text[source["start"]:source["end"]], source["text"])
+                self.assertEqual(document.text[source["start"] : source["end"]], source["text"])
 
     def test_ambiguous_date_is_preserved_as_evidence(self):
         document = page("SERVICES AGREEMENT\nEffective Date: 03/04/2025\n")
@@ -51,24 +51,26 @@ class MetadataTests(unittest.TestCase):
 class JudgmentChunkTests(unittest.TestCase):
     def test_nested_paragraphs_override_layout_fragment_and_keep_the_order_separate(self):
         first = page(
-            '2025 INSC 1067\nReportable\nJUDGMENT\n'
-            '5. We consider the law.\n'
-            '5.6 A bench in Prathvi Raj\nChauhan (supra) said, “The provision applies.”\n'
-            '5.6.1 The same case considered an exception.\n'
+            "2025 INSC 1067\nReportable\nJUDGMENT\n"
+            "5. We consider the law.\n"
+            "5.6 A bench in Prathvi Raj\nChauhan (supra) said, “The provision applies.”\n"
+            "5.6.1 The same case considered an exception.\n"
         )
         second = page(
-            '10. In the result, the order dated\n'
-            '29.04.2025 is set aside.\n'
-            '10.1 The observations are limited to this appeal.\n',
+            "10. In the result, the order dated\n"
+            "29.04.2025 is set aside.\n"
+            "10.1 The observations are limited to this appeal.\n",
             2,
         )
         pages = [first, second]
         misplaced_heading = first.text.index("Chauhan")
-        blocks = [{
-            "kind": "section_header",
-            "text": "Chauhan (supra) said, “The provision applies.”",
-            "sources": [{"page_number": 1, "start": misplaced_heading}],
-        }]
+        blocks = [
+            {
+                "kind": "section_header",
+                "text": "Chauhan (supra) said, “The provision applies.”",
+                "sources": [{"page_number": 1, "start": misplaced_heading}],
+            }
+        ]
         profile = extract_metadata(classify(pages, []), pages)
         nodes, chunks = build_structure(pages, profile, blocks)
 
@@ -82,8 +84,7 @@ class JudgmentChunkTests(unittest.TestCase):
 
     def test_long_judgment_paragraph_overlaps_one_sentence_across_pages(self):
         sentences = [
-            f"The court considered written submission {number} and reviewed the record."
-            for number in range(36)
+            f"The court considered written submission {number} and reviewed the record." for number in range(36)
         ]
         first = page("JUDGMENT\n1. " + " ".join(sentences[:19]))
         second = page(" ".join(sentences[19:]), 2)
@@ -102,7 +103,7 @@ class JudgmentChunkTests(unittest.TestCase):
         for chunk in paragraphs:
             self.assertLessEqual(len(chunk["content"]), CHUNK_CHARACTERS)
             for span in chunk["source_spans"]:
-                self.assertEqual(pages[span["page_number"] - 1].text[span["start"]:span["end"]], span["text"])
+                self.assertEqual(pages[span["page_number"] - 1].text[span["start"] : span["end"]], span["text"])
         self.assertTrue(all(sentence in previous or sentence in following for sentence in sentences))
 
     def test_long_sentence_is_not_repeated(self):

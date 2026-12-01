@@ -1,12 +1,12 @@
 """Read PDF text and repair scanned or mixed pages with local Tesseract OCR."""
 
+import csv
+import subprocess
 from collections import defaultdict
 from contextlib import closing
 from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
-import csv
-import subprocess
 
 import pypdfium2 as pdfium
 from pypdfium2 import raw
@@ -26,7 +26,7 @@ def _area(box: Rectangle) -> float:
 def _native_lines(page: Page):
     start = 0
     for text in page.text.split("\n"):
-        boxes = page.character_boxes[start:start + len(text)]
+        boxes = page.character_boxes[start : start + len(text)]
         if text.strip():
             yield text, boxes
         start += len(text) + 1
@@ -45,7 +45,10 @@ def _ocr_lines(page, images, previous_boxes):
         bitmap.to_pil().save(buffer, format="PNG")
         process = subprocess.run(
             ["tesseract", "stdin", "stdout", "-l", settings.ocr_languages, "--psm", "3", "tsv"],
-            input=buffer.getvalue(), capture_output=True, check=True, timeout=55,
+            input=buffer.getvalue(),
+            capture_output=True,
+            check=True,
+            timeout=55,
         )
         converter = bitmap.get_posconv(page)
         rows = csv.DictReader(process.stdout.decode("utf-8").splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE)
@@ -61,10 +64,10 @@ def _ocr_lines(page, images, previous_boxes):
             if area <= 0:
                 continue
             if previous_boxes:
-                if not any(_intersection(box, image) > area * .5 for image in images):
+                if not any(_intersection(box, image) > area * 0.5 for image in images):
                     continue
                 overlap = sum(_intersection(box, native_box) for native_box in previous_boxes)
-                if overlap >= area * .4:
+                if overlap >= area * 0.4:
                     continue
             key = tuple(row[k] for k in ("block_num", "par_num", "line_num"))
             lines[key].append((text, box))
@@ -80,7 +83,7 @@ def _ocr_lines(page, images, previous_boxes):
                 boxes.append(None)
             boxes.extend([box] * len(word))
         output.append((text, tuple(boxes)))
-    return output, words > 0 and low_confidence / words > .15
+    return output, words > 0 and low_confidence / words > 0.15
 
 
 def _reading_position(line, page):
@@ -102,10 +105,8 @@ def _read_with_ocr(pdf_page, page: Page):
         warnings.append({"code": "native_geometry_incomplete", "page": page.number})
 
     page_area = _area(page.bounds)
-    images = [
-        image.get_bounds() for image in pdf_page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE])
-    ]
-    images = [box for box in images if _intersection(box, page.bounds) >= page_area * .025]
+    images = [image.get_bounds() for image in pdf_page.get_objects(filter=[raw.FPDF_PAGEOBJ_IMAGE])]
+    images = [box for box in images if _intersection(box, page.bounds) >= page_area * 0.025]
     native = bool(page.text.strip())
     if native and not images:
         return page, "native", warnings

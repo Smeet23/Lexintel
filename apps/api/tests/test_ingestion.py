@@ -13,11 +13,13 @@ class EmbeddingProtocolTests(unittest.TestCase):
 
         def respond(request):
             seen.append(request.read())
-            return httpx.Response(200, json={
-                "data": [{"index": 1, "embedding": [1] * DIMENSIONS},
-                         {"index": 0, "embedding": [2] * DIMENSIONS}],
-                "usage": {"prompt_tokens": 7},
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "data": [{"index": 1, "embedding": [1] * DIMENSIONS}, {"index": 0, "embedding": [2] * DIMENSIONS}],
+                    "usage": {"prompt_tokens": 7},
+                },
+            )
 
         with httpx.Client(base_url="https://provider.test", transport=httpx.MockTransport(respond)) as client:
             result = OpenRouterEmbedder(client).embed(["First", "Second"])

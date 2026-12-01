@@ -1,11 +1,6 @@
 """Run leased ingestion jobs, save parsed artifacts, and index validated chunks."""
 
-from dataclasses import dataclass
-from hashlib import sha256
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from threading import Event, Thread
-from uuid import UUID, uuid4
+import contextlib
 import json
 import logging
 import os
@@ -14,6 +9,12 @@ import socket
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
+from uuid import UUID, uuid4
 
 import httpx
 import psycopg
@@ -21,7 +22,7 @@ from psycopg.types.json import Jsonb
 
 from .config import embedding_key, settings
 from .db import connection
-from .embeddings import Embedder, EmbeddingFailure, MAX_BATCH_ITEMS, MAX_INPUT_BYTES, MODEL, OpenRouterEmbedder
+from .embeddings import MAX_BATCH_ITEMS, MAX_INPUT_BYTES, MODEL, Embedder, EmbeddingFailure, OpenRouterEmbedder
 from .metadata.extractor import AnswerServiceModel
 from .metadata.service import enrich
 
@@ -89,9 +90,7 @@ def _lease_parameters(job):
 
 def _require_lease(conn, job) -> None:
     # Use the same document-before-job lock order as deletion.
-    document = conn.execute(
-        "SELECT id FROM documents WHERE id = %s FOR KEY SHARE", (job.document_id,)
-    ).fetchone()
+    document = conn.execute("SELECT id FROM documents WHERE id = %s FOR KEY SHARE", (job.document_id,)).fetchone()
     if document is None:
         raise LeaseLost
     row = conn.execute(
@@ -129,27 +128,28 @@ def _run_parser(job, directory: Path, lost: Event):
         if sha256(original.read()).hexdigest() != job.sha256:
             raise EmbeddingFailure("source_changed", "Original file does not match its recorded hash")
     parser_environment = {
-        key: value for key, value in os.environ.items()
+        key: value
+        for key, value in os.environ.items()
         if key not in {"OPENROUTER_API_KEY", "OPENROUTER_API_KEY_FILE", "DATABASE_URL"}
     }
     task = subprocess.Popen(
         [sys.executable, "-m", "lexintel_ingest.pipeline", str(path), job.file_type, str(directory)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=parser_environment,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=parser_environment,
         start_new_session=True,
     )
     deadline = time.monotonic() + settings.parser_timeout
     try:
         while task.poll() is None:
-            if lost.wait(.25):
+            if lost.wait(0.25):
                 raise LeaseLost
             if time.monotonic() >= deadline:
                 raise EmbeddingFailure("parser_timeout", "Document processing exceeded its time limit", retryable=True)
     finally:
         if task.poll() is None:
-            try:
+            with contextlib.suppress(ProcessLookupError):
                 os.killpg(task.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
             task.wait()
 
     if task.returncode:
@@ -277,16 +277,26 @@ def _index(job, artifact, embedder: Embedder, lost):
     for start in range(0, len(remaining), MAX_BATCH_ITEMS):
         if lost.is_set():
             raise LeaseLost
-        batch = remaining[start:start + MAX_BATCH_ITEMS]
+        batch = remaining[start : start + MAX_BATCH_ITEMS]
         result = embedder.embed([unique[key] for key in batch])
-        values = {key: json.dumps(vector, separators=(",", ":"))
-                  for key, vector in zip(batch, result.vectors, strict=True)}
+        values = {
+            key: json.dumps(vector, separators=(",", ":")) for key, vector in zip(batch, result.vectors, strict=True)
+        }
         _save_vectors(job, values, result.input_tokens)
         cached.update(values)
 
     records = [
-        (job.document_id, ordinal, chunk["kind"], chunk["section_name"], chunk["content"],
-         chunk["search_text"], Jsonb(chunk["source_spans"]), MODEL, cached[key])
+        (
+            job.document_id,
+            ordinal,
+            chunk["kind"],
+            chunk["section_name"],
+            chunk["content"],
+            chunk["search_text"],
+            Jsonb(chunk["source_spans"]),
+            MODEL,
+            cached[key],
+        )
         for ordinal, (key, chunk) in enumerate(zip(keys, chunks, strict=True))
     ]
     with connection() as conn:
@@ -349,7 +359,8 @@ def run_once(embedder: Embedder | None = None) -> bool:
                 raise EmbeddingFailure("unreadable_key_file", "Embedding key file could not be read") from error
             if key:
                 with httpx.Client(
-                    base_url="https://openrouter.ai", headers={"Authorization": f"Bearer {key}"},
+                    base_url="https://openrouter.ai",
+                    headers={"Authorization": f"Bearer {key}"},
                     timeout=httpx.Timeout(45, connect=10),
                 ) as client:
                     _index(job, artifact, OpenRouterEmbedder(client), lost)
@@ -364,10 +375,8 @@ def run_once(embedder: Embedder | None = None) -> bool:
             logger.info("Job %s ended after its lease expired", job.id)
         logger.info("Job %s stopped with %s", job.id, error.code)
     except Exception as error:
-        try:
+        with contextlib.suppress(LeaseLost, psycopg.Error):
             _fail(job, EmbeddingFailure("worker_error", "Unexpected ingestion worker error", retryable=True))
-        except (LeaseLost, psycopg.Error):
-            pass
         logger.error("Job %s failed with %s", job.id, type(error).__name__)
     finally:
         stopped.set()

@@ -25,9 +25,9 @@ file from its working directory (``apps/api`` when run through ``pnpm scrape``) 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import logging
 import os
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -81,7 +81,7 @@ class R2Config:
     public_base_url: str = ""
 
     @classmethod
-    def from_env(cls) -> "R2Config | None":
+    def from_env(cls) -> R2Config | None:
         """Build a config from the environment, or ``None`` when R2 is not configured.
 
         A partially configured environment raises ``StorageError`` so a missing
@@ -174,7 +174,7 @@ class R2Storage:
             if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") == 404:
                 return False
             raise StorageError(f"Unable to check {key}: {error}") from error
-        except (ClientError, BotoCoreError, OSError) as error:
+        except (BotoCoreError, OSError) as error:
             raise StorageError(f"Unable to check {key}: {error}") from error
         return True
 
@@ -217,7 +217,7 @@ def load_dotenv(path: Path | None = None) -> int:
     return applied
 
 
-def load_storage() -> "R2Storage | None":
+def load_storage() -> R2Storage | None:
     """Return an R2 client when configured, or ``None`` when storage is local-only.
 
     Raises ``StorageError`` when the environment names R2 but is incomplete.
@@ -233,10 +233,7 @@ def load_storage() -> "R2Storage | None":
 def describe(config: R2Config) -> str:
     """Return a human-readable target description for logs and the CLI summary."""
     target = config.resolved_endpoint
-    if config.prefix:
-        target = f"{target}/{config.bucket}/{config.prefix}"
-    else:
-        target = f"{target}/{config.bucket}"
+    target = f"{target}/{config.bucket}/{config.prefix}" if config.prefix else f"{target}/{config.bucket}"
     return target
 
 

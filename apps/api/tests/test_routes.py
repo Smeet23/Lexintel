@@ -3,8 +3,8 @@
 Regenerate the snapshot with: python -m tests.test_routes
 """
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from lexintel_ingest.api import app
 

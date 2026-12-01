@@ -1,9 +1,9 @@
 """Evaluate grounded answers through the API without a model judge."""
 
 import argparse
-from difflib import SequenceMatcher
 import json
 import math
+from difflib import SequenceMatcher
 from pathlib import Path
 from time import perf_counter
 
@@ -26,22 +26,27 @@ def score(item, response, seconds):
     status = response["answer_status"]
     facts = [
         {
-            "fact": fact["fact"], "evidence": fact["evidence"],
-            "supported": any(fact_supported(fact["evidence"], c["quote"])
-                             for c in response["citations"]),
-            "retrieved": any(normalize(fact["evidence"]) in normalize(s["content"])
-                             for s in response["sources"]),
+            "fact": fact["fact"],
+            "evidence": fact["evidence"],
+            "supported": any(fact_supported(fact["evidence"], c["quote"]) for c in response["citations"]),
+            "retrieved": any(normalize(fact["evidence"]) in normalize(s["content"]) for s in response["sources"]),
         }
         for fact in item.get("required_facts", [])
     ]
     return {
-        "id": item["id"], "matter": item["matter"], "question": item["question"],
-        "answerable": item["answerable"], "status": status,
+        "id": item["id"],
+        "matter": item["matter"],
+        "question": item["question"],
+        "answerable": item["answerable"],
+        "status": status,
         "correct_abstention": not item["answerable"] and status in {"abstained", "unsupported"},
         "false_abstention": item["answerable"] and status != "answered",
-        "facts": facts, "all_facts_supported": bool(facts) and all(f["supported"] for f in facts),
-        "seconds": seconds, "local_tokens": response["local_tokens"],
-        "verification": response["verification"], "response": response,
+        "facts": facts,
+        "all_facts_supported": bool(facts) and all(f["supported"] for f in facts),
+        "seconds": seconds,
+        "local_tokens": response["local_tokens"],
+        "verification": response["verification"],
+        "response": response,
     }
 
 
@@ -59,17 +64,19 @@ def summarize(rows):
     for label, group in (("Answerable", answerable), ("Unanswerable", unanswerable)):
         for status in ("answered", "abstained", "unsupported", "error", "retrieval_only"):
             summary[f"{label}: {status}"] = sum(r["status"] == status for r in group)
-    summary.update({
-        "Correct abstention": f"{sum(r['correct_abstention'] for r in rows)}/{len(unanswerable)}",
-        "False abstention": f"{sum(r['false_abstention'] for r in rows)}/{len(answerable)}",
-        "Fact support": f"{sum(f['supported'] for f in facts)}/{len(facts)}",
-        "All facts supported": f"{sum(r['all_facts_supported'] for r in answerable)}/{len(answerable)}",
-        "Evidence retrieved": f"{sum(f['retrieved'] for f in facts)}/{len(facts)}",
-        "Citation validity": f"{verified}/{total}",
-        "Latency p50 (s)": round(percentile([r["seconds"] for r in rows], .5), 3),
-        "Latency p95 (s)": round(percentile([r["seconds"] for r in rows], .95), 3),
-        "Local tokens": sum(r["local_tokens"] for r in rows),
-    })
+    summary.update(
+        {
+            "Correct abstention": f"{sum(r['correct_abstention'] for r in rows)}/{len(unanswerable)}",
+            "False abstention": f"{sum(r['false_abstention'] for r in rows)}/{len(answerable)}",
+            "Fact support": f"{sum(f['supported'] for f in facts)}/{len(facts)}",
+            "All facts supported": f"{sum(r['all_facts_supported'] for r in answerable)}/{len(answerable)}",
+            "Evidence retrieved": f"{sum(f['retrieved'] for f in facts)}/{len(facts)}",
+            "Citation validity": f"{verified}/{total}",
+            "Latency p50 (s)": round(percentile([r["seconds"] for r in rows], 0.5), 3),
+            "Latency p95 (s)": round(percentile([r["seconds"] for r in rows], 0.95), 3),
+            "Local tokens": sum(r["local_tokens"] for r in rows),
+        }
+    )
     return summary
 
 

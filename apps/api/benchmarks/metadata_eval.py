@@ -7,16 +7,17 @@ Rules-only by default. With --model, uncertain documents are classified by the m
 schema field is offered to it; model replies are cached under .cache/metadata-model so reruns are free.
 PDFs are read from their text layer only (no OCR, no layout model), so scanned pages count as unreadable.
 """
-from argparse import ArgumentParser
-from collections import Counter, defaultdict
-from hashlib import sha256
-from pathlib import Path
-from urllib.request import Request, urlopen
+
 import json
 import os
 import re
 import sys
 import time
+from argparse import ArgumentParser
+from collections import Counter, defaultdict
+from hashlib import sha256
+from pathlib import Path
+from urllib.request import Request, urlopen
 
 from lexintel_ingest.metadata import stamp
 from lexintel_ingest.metadata.extractor import AnswerServiceModel, ModelError, extract_with_model
@@ -35,6 +36,7 @@ def load_pages(path):
     if path.suffix == ".txt":
         return [_text_page(path)]
     from lexintel_ingest.pdf_pages import load_pdf
+
     try:
         pages, _, _ = load_pdf(path)
     except Exception:
@@ -62,7 +64,9 @@ def documents(split):
         # The download manifest that maps files to index rows was not kept, so only the family is known:
         # every indexed item is an act, rules, regulation, notification or circular.
         for path in sorted((GUJARAT / "files").glob("*.pdf")):
-            out.append(("gujarat", path, {"file": path.name, "type": "statute|notification", "subtype": None, "fields": {}}))
+            out.append(
+                ("gujarat", path, {"file": path.name, "type": "statute|notification", "subtype": None, "fields": {}})
+            )
     return out
 
 
@@ -123,7 +127,7 @@ def text_match(predicted, gold):
     if a == b or (len(a) >= 4 and a in b) or (len(b) >= 4 and b in a):
         return True
     ta, tb = _tokens(predicted), _tokens(gold)
-    return bool(ta and tb) and len(ta & tb) / len(ta | tb) >= .6
+    return bool(ta and tb) and len(ta & tb) / len(ta | tb) >= 0.6
 
 
 def value_match(field, predicted, gold):
@@ -132,7 +136,11 @@ def value_match(field, predicted, gold):
     if isinstance(gold, dict) and "amount" in gold:
         return isinstance(predicted, dict) and float(predicted.get("amount") or -1) == float(gold["amount"])
     if isinstance(gold, dict) and "unit" in gold:
-        return isinstance(predicted, dict) and predicted.get("value") == gold["value"] and predicted.get("unit") == gold["unit"]
+        return (
+            isinstance(predicted, dict)
+            and predicted.get("value") == gold["value"]
+            and predicted.get("unit") == gold["unit"]
+        )
     if isinstance(gold, dict) and "name" in gold:
         name = predicted.get("name") if isinstance(predicted, dict) else predicted
         return text_match(name, gold["name"])
@@ -168,7 +176,7 @@ def spans_valid(profile, pages):
         for span in field.get("sources", []):
             total += 1
             page = pages[span["page_number"] - 1]
-            if page.text[span["start"]:span["end"]] != span["text"]:
+            if page.text[span["start"] : span["end"]] != span["text"]:
                 bad += 1
     return total, bad
 
@@ -215,16 +223,25 @@ def main():
             counts[2] += fn
             if (fp or fn) and args.verbose:
                 predicted = profile["metadata"].get(key, {})
-                errors.append(f"{split}/{path.name}: {key} predicted {json.dumps(predicted.get('value'), ensure_ascii=False)[:120]} "
-                              f"[{predicted.get('status')}/{predicted.get('method')}] gold {json.dumps(value, ensure_ascii=False)[:120]}")
+                errors.append(
+                    f"{split}/{path.name}: {key} predicted {json.dumps(predicted.get('value'), ensure_ascii=False)[:120]} "
+                    f"[{predicted.get('status')}/{predicted.get('method')}] gold {json.dumps(value, ensure_ascii=False)[:120]}"
+                )
 
     lines = [f"Mode: {'rules + ' + model.name if model else 'rules only'}", ""]
-    lines += ["| Split | Documents | Unreadable | Type accuracy | Subtype accuracy |", "| --- | ---: | ---: | ---: | ---: |"]
+    lines += [
+        "| Split | Documents | Unreadable | Type accuracy | Subtype accuracy |",
+        "| --- | ---: | ---: | ---: | ---: |",
+    ]
     for split, stats in by_split.items():
         read = stats["docs"] - stats["unread"]
         subtype = f"{stats['subtype'][1]}/{stats['subtype'][0]}" if stats["subtype"][0] else "–"
         lines.append(f"| {split} | {stats['docs']} | {stats['unread']} | {stats['type']}/{read} | {subtype} |")
-    lines += ["", "| Split | Field | Precision | Recall | TP | FP | FN |", "| --- | --- | ---: | ---: | ---: | ---: | ---: |"]
+    lines += [
+        "",
+        "| Split | Field | Precision | Recall | TP | FP | FN |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
     totals = defaultdict(lambda: [0, 0, 0])
     for (split, key), (tp, fp, fn) in sorted(fields.items()):
         precision = f"{tp / (tp + fp):.0%}" if tp + fp else "–"
@@ -234,12 +251,15 @@ def main():
             totals[split][index] += value
     lines += ["", "| Split | All fields precision | All fields recall |", "| --- | ---: | ---: |"]
     for split, (tp, fp, fn) in totals.items():
-        lines.append(f"| {split} | {tp / max(1, tp + fp):.0%} ({tp}/{tp + fp}) | {tp / max(1, tp + fn):.0%} ({tp}/{tp + fn}) |")
+        lines.append(
+            f"| {split} | {tp / max(1, tp + fp):.0%} ({tp}/{tp + fp}) | {tp / max(1, tp + fn):.0%} ({tp}/{tp + fn}) |"
+        )
     lines += ["", f"Evidence spans matching page text: {span_total - span_bad}/{span_total}"]
     if model:
         lines.append(f"Model calls this run (uncached): {model.calls}, {model.seconds:.0f} s")
-    lines += ["", "Type confusions:"] + [f"- {gold} → {pred}: {n}" for stats in by_split.values()
-                                         for (gold, pred), n in stats["confusion"].items()]
+    lines += ["", "Type confusions:"] + [
+        f"- {gold} → {pred}: {n}" for stats in by_split.values() for (gold, pred), n in stats["confusion"].items()
+    ]
     report = "\n".join(lines)
     print(report)
     if args.verbose:

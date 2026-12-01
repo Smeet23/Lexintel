@@ -1,6 +1,8 @@
 """Compare overlap policies against fixed answer locations using PostgreSQL BM25."""
 
 import argparse
+import json
+import re
 from collections import Counter
 from math import ceil
 from pathlib import Path
@@ -8,8 +10,6 @@ from statistics import median
 from time import perf_counter
 from urllib.request import urlopen
 from uuid import NAMESPACE_URL, uuid4, uuid5
-import json
-import re
 
 import psycopg
 from psycopg.rows import dict_row
@@ -18,7 +18,6 @@ from psycopg.types.json import Jsonb
 from lexintel_ingest.native_pdf import Page
 from lexintel_ingest.retrieval import CANDIDATE_LIMIT, rank_passages, reciprocal_rank_fusion, source_pages
 from lexintel_ingest.structure import build_structure
-
 
 HERE = Path(__file__).resolve().parent
 TOP_K = 5
@@ -72,13 +71,14 @@ def label_sources(corpus, questions):
         words = list(TOKEN.finditer(page["text"]))
         anchor = tokens(item["anchor"])
         starts = [
-            pos for pos in range(len(words) - len(anchor) + 1)
-            if [word.group().casefold() for word in words[pos:pos + len(anchor)]] == anchor
+            pos
+            for pos in range(len(words) - len(anchor) + 1)
+            if [word.group().casefold() for word in words[pos : pos + len(anchor)]] == anchor
         ]
         if len(starts) != 1:
             raise ValueError(f"{item['id']}: expected one anchor on page {item['page']}, found {len(starts)}")
         start = starts[0]
-        offsets = [(word.start(), word.end()) for word in words[start:start + len(anchor)]]
+        offsets = [(word.start(), word.end()) for word in words[start : start + len(anchor)]]
         labeled.append(item | {"offsets": offsets})
     return labeled
 
@@ -90,8 +90,7 @@ def variant(corpus, overlap):
             result[key] = artifact
             continue
         pages = [
-            Page(p["number"], p["label"], p["bounds"], p["rotation"], p["status"],
-                 p["text"], p["character_boxes"])
+            Page(p["number"], p["label"], p["bounds"], p["rotation"], p["status"], p["text"], p["character_boxes"])
             for p in artifact["pages"]
         ]
         _, text = build_structure(pages, artifact["profile"], artifact["layout_blocks"], judgment_overlap=overlap)
@@ -113,11 +112,18 @@ def stage_variant(conn, corpus, documents):
         identifier = conn.execute(
             """INSERT INTO documents (id, matter_id, name, file_type, sha256, original_path)
                VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-            (uuid5(NAMESPACE_URL, doc["sha256"]), matter, doc["name"],
-             artifact["profile"]["file_type"], doc["sha256"], doc["name"]),
+            (
+                uuid5(NAMESPACE_URL, doc["sha256"]),
+                matter,
+                doc["name"],
+                artifact["profile"]["file_type"],
+                doc["sha256"],
+                doc["name"],
+            ),
         ).fetchone()["id"]
-        conn.execute("INSERT INTO parsed_documents (document_id, artifact) VALUES (%s, %s)",
-                     (identifier, Jsonb(artifact)))
+        conn.execute(
+            "INSERT INTO parsed_documents (document_id, artifact) VALUES (%s, %s)", (identifier, Jsonb(artifact))
+        )
         ids[identifier] = key
     return matter, ids
 
@@ -152,7 +158,7 @@ def score(questions, results, corpus):
             valid_citations += bool(spans) and all(
                 1 <= s["page_number"] <= len(pages)
                 and 0 <= s["start"] < s["end"] <= len(pages[s["page_number"] - 1]["text"])
-                and pages[s["page_number"] - 1]["text"][s["start"]:s["end"]] == s["text"]
+                and pages[s["page_number"] - 1]["text"][s["start"] : s["end"]] == s["text"]
                 for s in spans
             )
         positions = Counter(
@@ -165,19 +171,31 @@ def score(questions, results, corpus):
         repetition += duplicates
         total_characters += positions.total()
         top_one += gold_rank == 1
-        hits.append({
-            "id": item["id"], "gold_rank": gold_rank, "candidate_rank": candidate_rank,
-            "duplicate_source_characters": duplicates,
-            "top": [{
-                "document": row["document_key"], "pages": source_pages(row["passage"]),
-                "section": row["passage"]["section_name"], "ordinal": row["ordinal"],
-            } for row in top],
-        })
+        hits.append(
+            {
+                "id": item["id"],
+                "gold_rank": gold_rank,
+                "candidate_rank": candidate_rank,
+                "duplicate_source_characters": duplicates,
+                "top": [
+                    {
+                        "document": row["document_key"],
+                        "pages": source_pages(row["passage"]),
+                        "section": row["passage"]["section_name"],
+                        "ordinal": row["ordinal"],
+                    }
+                    for row in top
+                ],
+            }
+        )
     found = sum(item["gold_rank"] is not None for item in hits)
     return {
-        "questions": len(questions), "evidence_hit_at_5": found, "evidence_hit_at_1": top_one,
+        "questions": len(questions),
+        "evidence_hit_at_5": found,
+        "evidence_hit_at_1": top_one,
         "evidence_hit_at_20": sum(item["candidate_rank"] is not None for item in hits),
-        "valid_source_references": valid_citations, "source_references": citations,
+        "valid_source_references": valid_citations,
+        "source_references": citations,
         "duplicate_source_characters": repetition,
         "retrieved_source_characters": total_characters,
         "duplicate_source_percent": round(100 * repetition / max(1, total_characters), 2),
@@ -189,8 +207,11 @@ def semantic_results(model_path, corpus, questions):
     from lexintel_ingest.local_embeddings import LocalEmbeddings
 
     embed = LocalEmbeddings(model_path)
-    rows = [{"document_key": key, "ordinal": ordinal, "passage": passage}
-            for key, artifact in corpus.items() for ordinal, passage in enumerate(artifact["chunks"])]
+    rows = [
+        {"document_key": key, "ordinal": ordinal, "passage": passage}
+        for key, artifact in corpus.items()
+        for ordinal, passage in enumerate(artifact["chunks"])
+    ]
     passages = embed.encode([row["passage"]["search_text"] for row in rows], "passage")
     rankings, seconds = [], []
     for item in questions:
@@ -224,6 +245,7 @@ def rerank(model_path, questions, ranking_sets):
             seconds.append(perf_counter() - started)
         reranked[name] = (results, seconds)
     return reranked
+
 
 def latency(seconds):
     return {
@@ -264,17 +286,19 @@ def main():
                     seconds.append(perf_counter() - started)
             lexical_results[label] = rankings
             query_seconds[label] = seconds
-            output[label] = score(questions, rankings, corpus) | latency(seconds) | {"chunk_count": sum(
-                len(artifact["chunks"]) for artifact in current.values()
-            )}
+            output[label] = (
+                score(questions, rankings, corpus)
+                | latency(seconds)
+                | {"chunk_count": sum(len(artifact["chunks"]) for artifact in current.values())}
+            )
     reranker_inputs = {"bm25_reranked": lexical_results["sentence_overlap"]}
     query_seconds["bm25_reranked"] = query_seconds["sentence_overlap"]
     if args.e5:
         dense, dense_seconds = semantic_results(args.e5, variant(corpus, True), questions)
         hybrid, fusion_seconds = fuse(lexical_results["sentence_overlap"], dense)
-        hybrid_seconds = [sum(stages) for stages in zip(
-            query_seconds["sentence_overlap"], dense_seconds, fusion_seconds, strict=True
-        )]
+        hybrid_seconds = [
+            sum(stages) for stages in zip(query_seconds["sentence_overlap"], dense_seconds, fusion_seconds, strict=True)
+        ]
         output["local_e5"] = score(questions, dense, corpus) | latency(dense_seconds)
         output["hybrid"] = score(questions, hybrid, corpus) | latency(hybrid_seconds)
         reranker_inputs["hybrid_reranked"] = hybrid

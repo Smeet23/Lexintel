@@ -22,15 +22,15 @@ already exists in R2 is not downloaded again. Pass ``--no-r2`` to keep a run loc
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
-from html.parser import HTMLParser
 import json
 import logging
-from pathlib import Path
 import re
 import time
-from typing import Iterator, Sequence
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from html.parser import HTMLParser
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
@@ -46,8 +46,7 @@ FORM_ID = "sciapi-services-judgements-judgement-date"
 DATE_FORMAT = "%d-%m-%Y"
 MAX_WINDOW_DAYS = 31
 USER_AGENT = (
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 )
 PDF_HOST = "api.sci.gov.in"
 
@@ -336,7 +335,7 @@ class JudgmentScraper:
             self._client.close()
             self._client = None  # type: ignore[assignment]
 
-    def __enter__(self) -> "JudgmentScraper":
+    def __enter__(self) -> JudgmentScraper:
         return self
 
     def __exit__(self, *exc_info: object) -> None:
@@ -425,9 +424,7 @@ class JudgmentScraper:
             raise ScrapeError("Search returned invalid result HTML")
         return parse_results(html)
 
-    def iter_judgments(
-        self, start: date, end: date, stats: ScrapeStats | None = None
-    ) -> Iterator[Judgment]:
+    def iter_judgments(self, start: date, end: date, stats: ScrapeStats | None = None) -> Iterator[Judgment]:
         """Yield every judgment in a period, splitting it into valid search windows."""
         stats = stats if stats is not None else ScrapeStats()
         for window_start, window_end in split_window(start, end):
@@ -566,7 +563,7 @@ class JudgmentScraper:
                         "source": JUDGEMENT_DATE_URL,
                         "from_date": start.isoformat(),
                         "to_date": end.isoformat(),
-                        "scraped_at": datetime.now(timezone.utc).isoformat(),
+                        "scraped_at": datetime.now(UTC).isoformat(),
                         "storage": self._manifest_storage_description(),
                         "judgments": [self._manifest_entry(judgment) for judgment in judgments],
                     },
@@ -609,7 +606,9 @@ class JudgmentScraper:
         silent no-op.
         """
         if self.storage is None:
-            raise StorageError("R2 is not configured; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET")
+            raise StorageError(
+                "R2 is not configured; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET"
+            )
         stats = stats if stats is not None else ScrapeStats()
         uploaded = 0
         for path in sorted(directory.glob("*.pdf")):
@@ -673,7 +672,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="DIR",
         help="Upload the PDFs already on disk in DIR to R2 instead of scraping; needs R2 credentials",
     )
-    parser.add_argument("--dry-run", action="store_true", help="With --sync, report what would be uploaded without writing")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="With --sync, report what would be uploaded without writing"
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
     args = parser.parse_args(argv)
     if args.delay < 0:
@@ -735,7 +736,9 @@ def _run_sync(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     except StorageError as error:
         parser.exit(1, f"{error}\n")
     if storage is None:
-        parser.exit(1, "R2 is not configured; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET\n")
+        parser.exit(
+            1, "R2 is not configured; set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET\n"
+        )
     logger.info("Syncing %s to R2 at %s%s", args.sync, describe(storage.config), " (dry run)" if args.dry_run else "")
 
     stats = ScrapeStats()

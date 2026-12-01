@@ -1,11 +1,29 @@
 """Turn raw quoted values into typed values. Every function returns None when unsure."""
-from datetime import date
-import re
 
-MONTHS = {name: index for index, names in enumerate((
-    ("january", "jan"), ("february", "feb"), ("march", "mar"), ("april", "apr"), ("may",), ("june", "jun"),
-    ("july", "jul"), ("august", "aug"), ("september", "sep", "sept"), ("october", "oct"),
-    ("november", "nov"), ("december", "dec")), start=1) for name in names}
+import re
+from datetime import date
+
+MONTHS = {
+    name: index
+    for index, names in enumerate(
+        (
+            ("january", "jan"),
+            ("february", "feb"),
+            ("march", "mar"),
+            ("april", "apr"),
+            ("may",),
+            ("june", "jun"),
+            ("july", "jul"),
+            ("august", "aug"),
+            ("september", "sep", "sept"),
+            ("october", "oct"),
+            ("november", "nov"),
+            ("december", "dec"),
+        ),
+        start=1,
+    )
+    for name in names
+}
 MONTH = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?"
 ORDINAL = r"(?:st|nd|rd|th)?"
 DATE_PATTERN = (
@@ -54,10 +72,23 @@ def find_date(text, *, day_first=None):
     return None
 
 
-CURRENCIES = (("INR", r"₹|\bRs\.?|\bINR\b|\bRupees\b"), ("USD", r"\$|\bUSD\b|\bUS\s?Dollars?\b|\bDollars?\b"),
-              ("GBP", r"£|\bGBP\b|\bPounds?\b"), ("EUR", r"€|\bEUR\b|\bEuros?\b"))
-_SCALE = {"lakh": 100_000, "lakhs": 100_000, "lac": 100_000, "lacs": 100_000, "crore": 10_000_000,
-          "crores": 10_000_000, "million": 1_000_000, "billion": 1_000_000_000, "thousand": 1000}
+CURRENCIES = (
+    ("INR", r"₹|\bRs\.?|\bINR\b|\bRupees\b"),
+    ("USD", r"\$|\bUSD\b|\bUS\s?Dollars?\b|\bDollars?\b"),
+    ("GBP", r"£|\bGBP\b|\bPounds?\b"),
+    ("EUR", r"€|\bEUR\b|\bEuros?\b"),
+)
+_SCALE = {
+    "lakh": 100_000,
+    "lakhs": 100_000,
+    "lac": 100_000,
+    "lacs": 100_000,
+    "crore": 10_000_000,
+    "crores": 10_000_000,
+    "million": 1_000_000,
+    "billion": 1_000_000_000,
+    "thousand": 1000,
+}
 
 
 def parse_money(raw):
@@ -75,9 +106,27 @@ def parse_money(raw):
     return {"amount": amount, "currency": currency}
 
 
-NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
-                "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15, "eighteen": 18, "twenty": 20, "thirty": 30,
-                "forty-five": 45, "sixty": 60, "ninety": 90}
+NUMBER_WORDS = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "fifteen": 15,
+    "eighteen": 18,
+    "twenty": 20,
+    "thirty": 30,
+    "forty-five": 45,
+    "sixty": 60,
+    "ninety": 90,
+}
 UNITS = {"day": "days", "week": "weeks", "month": "months", "year": "years"}
 
 
@@ -87,7 +136,9 @@ def parse_duration(raw):
     text = raw.lower()
     match = re.search(r"(\d+|" + "|".join(NUMBER_WORDS) + r")\s*(?:\([^)]{1,20}\)\s*)?(day|week|month|year)s?\b", text)
     if not match:
-        match = re.search(r"(?:\(\s*)?(\d+)\s*\)?\s*(?:calendar\s+|working\s+|business\s+)?(day|week|month|year)s?\b", text)
+        match = re.search(
+            r"(?:\(\s*)?(\d+)\s*\)?\s*(?:calendar\s+|working\s+|business\s+)?(day|week|month|year)s?\b", text
+        )
     if not match:
         return None
     value = int(match[1]) if match[1].isdigit() else NUMBER_WORDS[match[1]]
@@ -95,13 +146,42 @@ def parse_duration(raw):
 
 
 INDIAN_STATES = {
-    "andhra pradesh": "AP", "arunachal pradesh": "AR", "assam": "AS", "bihar": "BR", "chhattisgarh": "CT",
-    "goa": "GA", "gujarat": "GJ", "haryana": "HR", "himachal pradesh": "HP", "jharkhand": "JH",
-    "karnataka": "KA", "kerala": "KL", "madhya pradesh": "MP", "maharashtra": "MH", "bombay": "MH",
-    "manipur": "MN", "meghalaya": "ML", "mizoram": "MZ", "nagaland": "NL", "odisha": "OR", "orissa": "OR",
-    "punjab": "PB", "rajasthan": "RJ", "sikkim": "SK", "tamil nadu": "TN", "madras": "TN", "telangana": "TG",
-    "tripura": "TR", "uttar pradesh": "UP", "allahabad": "UP", "uttarakhand": "UT", "west bengal": "WB",
-    "calcutta": "WB", "delhi": "DL", "jammu": "JK", "kashmir": "JK",
+    "andhra pradesh": "AP",
+    "arunachal pradesh": "AR",
+    "assam": "AS",
+    "bihar": "BR",
+    "chhattisgarh": "CT",
+    "goa": "GA",
+    "gujarat": "GJ",
+    "haryana": "HR",
+    "himachal pradesh": "HP",
+    "jharkhand": "JH",
+    "karnataka": "KA",
+    "kerala": "KL",
+    "madhya pradesh": "MP",
+    "maharashtra": "MH",
+    "bombay": "MH",
+    "manipur": "MN",
+    "meghalaya": "ML",
+    "mizoram": "MZ",
+    "nagaland": "NL",
+    "odisha": "OR",
+    "orissa": "OR",
+    "punjab": "PB",
+    "rajasthan": "RJ",
+    "sikkim": "SK",
+    "tamil nadu": "TN",
+    "madras": "TN",
+    "telangana": "TG",
+    "tripura": "TR",
+    "uttar pradesh": "UP",
+    "allahabad": "UP",
+    "uttarakhand": "UT",
+    "west bengal": "WB",
+    "calcutta": "WB",
+    "delhi": "DL",
+    "jammu": "JK",
+    "kashmir": "JK",
 }
 _STATE = re.compile(r"\b(" + "|".join(sorted(INDIAN_STATES, key=len, reverse=True)) + r")\b", re.I)
 
@@ -113,8 +193,11 @@ def jurisdiction_from(text):
     lowered = text.lower()
     if "supreme court of india" in lowered or re.search(r"\blaws? of (?:the republic of )?india\b", lowered):
         return "IN"
-    indian = re.search(r"\bhigh court\b|\bgovernment of\b|\bdistrict court\b|\bsessions\b|\bcivil judge\b|"
-                       r"\bconsumer\b|\bindia\b|\bsachivalaya\b|\bgandhinagar\b", lowered)
+    indian = re.search(
+        r"\bhigh court\b|\bgovernment of\b|\bdistrict court\b|\bsessions\b|\bcivil judge\b|"
+        r"\bconsumer\b|\bindia\b|\bsachivalaya\b|\bgandhinagar\b",
+        lowered,
+    )
     if indian and (state := _STATE.search(lowered)):
         return "IN-" + INDIAN_STATES[state[1].lower()]
     if indian and "india" in lowered:
@@ -136,7 +219,7 @@ def detect_language(text):
     best = max(counts, key=counts.get)
     if counts[best] > latin:
         return best
-    return "en" if latin / len(letters) > .6 else None
+    return "en" if latin / len(letters) > 0.6 else None
 
 
 def has_number(identifier):

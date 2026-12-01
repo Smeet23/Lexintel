@@ -1,20 +1,18 @@
 """Persist matter-scoped evidence search conversations."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
-
-import logging
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, StringConstraints
 
-from .answer import build_prompt, parse_output, render, verify, Result
+from .answer import Result, build_prompt, parse_output, render, verify
 from .config import settings
 from .db import connection
 from .retrieval import search_passages, serialize_source
-
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/matters/{matter_id}")
@@ -50,9 +48,13 @@ def _new_conversation(conn, matter_id):
 
 def _generate(question, sources):
     with httpx.Client(timeout=settings.answer_timeout, trust_env=False) as client:
-        response = client.post(f"{settings.answer_url.rstrip('/')}/generate", json={
-            "messages": build_prompt(question, sources), "max_tokens": 1024,
-        })
+        response = client.post(
+            f"{settings.answer_url.rstrip('/')}/generate",
+            json={
+                "messages": build_prompt(question, sources),
+                "max_tokens": 1024,
+            },
+        )
         response.raise_for_status()
         data = response.json()
     model = data["model"]
@@ -69,8 +71,11 @@ def _generate(question, sources):
 def _restore_query(row):
     stored = row["citations"]
     if isinstance(stored, dict):
-        return row | {"citations": stored["sources"], "verified_citations": stored["citations"],
-                      "answer_status": stored["answer_status"]}
+        return row | {
+            "citations": stored["sources"],
+            "verified_citations": stored["citations"],
+            "answer_status": stored["answer_status"],
+        }
     return row
 
 
@@ -87,7 +92,8 @@ def ask(matter_id: UUID, request: AskRequest):
         sources = [serialize_source(row, method) for row in ranked]
     answer = (
         f"{len(sources)} matching {'passage' if len(sources) == 1 else 'passages'} from this matter."
-        if sources else "No matching passages in this matter. Try a case name, clause number, or phrase from the document."
+        if sources
+        else "No matching passages in this matter. Try a case name, clause number, or phrase from the document."
     )
     result = Result("retrieval_only")
     model, local_tokens = method, 0
@@ -99,9 +105,15 @@ def ask(matter_id: UUID, request: AskRequest):
             result = Result("error")
         if result.status in {"answered", "abstained", "unsupported"}:
             answer = render(result)
-    stored = sources if result.status in {"retrieval_only", "error"} else {
-        "sources": sources, "citations": result.citations, "answer_status": result.status,
-    }
+    stored = (
+        sources
+        if result.status in {"retrieval_only", "error"}
+        else {
+            "sources": sources,
+            "citations": result.citations,
+            "answer_status": result.status,
+        }
+    )
     with connection() as conn:
         _matter(conn, matter_id)
         if request.conversation_id:
@@ -116,10 +128,18 @@ def ask(matter_id: UUID, request: AskRequest):
             (matter_id, conversation_id, request.question, answer, Jsonb(stored)),
         ).fetchone()["id"]
     return {
-        "answer": answer, "sources": sources, "citations": result.citations, "matter_id": matter_id,
-        "query": request.question, "query_id": query_id, "conversation_id": conversation_id,
-        "model": model, "tokens_used": 0, "local_tokens": local_tokens,
-        "answer_status": result.status, "verification": result.verification,
+        "answer": answer,
+        "sources": sources,
+        "citations": result.citations,
+        "matter_id": matter_id,
+        "query": request.question,
+        "query_id": query_id,
+        "conversation_id": conversation_id,
+        "model": model,
+        "tokens_used": 0,
+        "local_tokens": local_tokens,
+        "answer_status": result.status,
+        "verification": result.verification,
     }
 
 
@@ -168,8 +188,9 @@ def get_conversation(matter_id: UUID, conversation_id: UUID):
 @router.delete("/conversations/{conversation_id}")
 def delete_conversation(matter_id: UUID, conversation_id: UUID):
     with connection() as conn:
-        result = conn.execute("DELETE FROM conversations WHERE matter_id = %s AND id = %s",
-                              (matter_id, conversation_id))
+        result = conn.execute(
+            "DELETE FROM conversations WHERE matter_id = %s AND id = %s", (matter_id, conversation_id)
+        )
         if not result.rowcount:
             raise HTTPException(404, "Conversation not found")
     return {"id": conversation_id, "deleted": True}
@@ -181,7 +202,8 @@ def list_queries(matter_id: UUID, limit: Annotated[int, Query(ge=1, le=200)] = 5
         _matter(conn, matter_id)
         rows = conn.execute(
             "SELECT id, question, answer, citations, created_at FROM matter_queries "
-            "WHERE matter_id = %s ORDER BY created_at DESC, id DESC LIMIT %s", (matter_id, limit)
+            "WHERE matter_id = %s ORDER BY created_at DESC, id DESC LIMIT %s",
+            (matter_id, limit),
         ).fetchall()
     return [_restore_query(row) for row in rows]
 
@@ -189,8 +211,7 @@ def list_queries(matter_id: UUID, limit: Annotated[int, Query(ge=1, le=200)] = 5
 @router.delete("/queries/{query_id}")
 def delete_query(matter_id: UUID, query_id: UUID):
     with connection() as conn:
-        result = conn.execute("DELETE FROM matter_queries WHERE matter_id = %s AND id = %s",
-                              (matter_id, query_id))
+        result = conn.execute("DELETE FROM matter_queries WHERE matter_id = %s AND id = %s", (matter_id, query_id))
         if not result.rowcount:
             raise HTTPException(404, "Query not found")
     return {"id": query_id, "deleted": True}

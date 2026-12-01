@@ -1,11 +1,5 @@
 """Local matter and ingestion endpoints used by the existing frontend."""
 
-from collections import Counter
-from contextlib import ExitStack
-from dataclasses import dataclass
-from hashlib import sha256
-from pathlib import Path
-from tempfile import NamedTemporaryFile
 import asyncio
 import codecs
 import json
@@ -13,14 +7,20 @@ import logging
 import os
 import re
 import time
+from collections import Counter
+from contextlib import ExitStack
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 from uuid import UUID, uuid4
 from zipfile import BadZipFile, ZipFile
 
 from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
-from psycopg.types.json import Jsonb
-from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from .chat import router as chat_router
@@ -142,7 +142,10 @@ def _stage_file(file: UploadFile, cleanup: ExitStack) -> Upload:
 
 
 def _require_matter(conn, matter_id: UUID) -> dict:
-    row = conn.execute("SELECT m.*, (SELECT count(*) FROM matter_queries q WHERE q.matter_id = m.id) AS queries_count FROM matters m WHERE id = %s", (matter_id,)).fetchone()
+    row = conn.execute(
+        "SELECT m.*, (SELECT count(*) FROM matter_queries q WHERE q.matter_id = m.id) AS queries_count FROM matters m WHERE id = %s",
+        (matter_id,),
+    ).fetchone()
     if row is None:
         raise HTTPException(404, "Matter not found")
     return row
@@ -155,9 +158,7 @@ def _documents(conn, matter_id: UUID):
 
 
 def _document(conn, matter_id: UUID, document_id: UUID):
-    row = conn.execute(
-        DOCUMENT_SELECT + " WHERE d.matter_id = %s AND d.id = %s", (matter_id, document_id)
-    ).fetchone()
+    row = conn.execute(DOCUMENT_SELECT + " WHERE d.matter_id = %s AND d.id = %s", (matter_id, document_id)).fetchone()
     if row is None:
         raise HTTPException(404, "Document not found")
     return row
@@ -186,9 +187,10 @@ def _matter_response(matter, documents):
 
 
 def _document_response(doc):
-    return {
-        key: value for key, value in doc.items() if key not in {"original_path", "preview_path"}
-    } | {"status": _ui_status([doc["ingestion_status"]]), "summary": None}
+    return {key: value for key, value in doc.items() if key not in {"original_path", "preview_path"}} | {
+        "status": _ui_status([doc["ingestion_status"]]),
+        "summary": None,
+    }
 
 
 def _record_upload(conn, matter_id: UUID, upload: Upload, created_paths: list[Path]):
@@ -225,14 +227,10 @@ def _save_files(files: list[UploadFile], *, matter_id: UUID | None = None, name:
         try:
             with connection() as conn:
                 if matter_id is None:
-                    matter = conn.execute(
-                        "INSERT INTO matters (name) VALUES (%s) RETURNING *", (name,)
-                    ).fetchone()
+                    matter = conn.execute("INSERT INTO matters (name) VALUES (%s) RETURNING *", (name,)).fetchone()
                     matter_id = matter["id"]
                 else:
-                    matter = conn.execute(
-                        "SELECT * FROM matters WHERE id = %s FOR KEY SHARE", (matter_id,)
-                    ).fetchone()
+                    matter = conn.execute("SELECT * FROM matters WHERE id = %s FOR KEY SHARE", (matter_id,)).fetchone()
                     if matter is None:
                         raise HTTPException(404, "Matter not found")
                 documents = [_record_upload(conn, matter_id, upload, created_paths) for upload in uploads]
@@ -262,7 +260,9 @@ def create_matter(name: str = Form(..., min_length=1, max_length=200), files: li
 @app.get("/matters")
 def list_matters():
     with connection() as conn:
-        matters = conn.execute("SELECT m.*, (SELECT count(*) FROM matter_queries q WHERE q.matter_id = m.id) AS queries_count FROM matters m ORDER BY created_at DESC").fetchall()
+        matters = conn.execute(
+            "SELECT m.*, (SELECT count(*) FROM matter_queries q WHERE q.matter_id = m.id) AS queries_count FROM matters m ORDER BY created_at DESC"
+        ).fetchall()
         return [_matter_response(matter, _documents(conn, matter["id"])) for matter in matters]
 
 
@@ -274,8 +274,13 @@ def get_matter(matter_id: UUID):
 
 
 @app.get("/matters/{matter_id}/documents")
-def list_documents(matter_id: UUID, type: str | None = None, date_from: str | None = None,
-                   date_to: str | None = None, party: str | None = None):
+def list_documents(
+    matter_id: UUID,
+    type: str | None = None,
+    date_from: str | None = None,
+    date_to: str | None = None,
+    party: str | None = None,
+):
     with connection() as conn:
         _require_matter(conn, matter_id)
         if not any((type, date_from, date_to, party)):
@@ -288,8 +293,10 @@ def list_documents(matter_id: UUID, type: str | None = None, date_from: str | No
             if bound:
                 if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", bound):
                     raise HTTPException(422, "Dates must be YYYY-MM-DD")
-                conditions.append(f"p.artifact #>> '{{profile,metadata,document_date,status}}' = 'found' "
-                                  f"AND p.artifact #>> '{{profile,metadata,document_date,value}}' {operator} %s")
+                conditions.append(
+                    f"p.artifact #>> '{{profile,metadata,document_date,status}}' = 'found' "
+                    f"AND p.artifact #>> '{{profile,metadata,document_date,value}}' {operator} %s"
+                )
                 params.append(bound)
         if party:
             conditions.append("p.artifact #>> '{profile,metadata,parties,value}' ILIKE %s")
@@ -316,9 +323,7 @@ def get_document(matter_id: UUID, document_id: UUID):
 def get_artifact(matter_id: UUID, document_id: UUID):
     with connection() as conn:
         _document(conn, matter_id, document_id)
-        row = conn.execute(
-            "SELECT artifact FROM parsed_documents WHERE document_id = %s", (document_id,)
-        ).fetchone()
+        row = conn.execute("SELECT artifact FROM parsed_documents WHERE document_id = %s", (document_id,)).fetchone()
         if row is None:
             raise HTTPException(409, "Document has not been parsed yet")
         artifact = row["artifact"]
@@ -420,7 +425,9 @@ def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrectio
     with connection() as conn:
         artifact = _parsed(conn, matter_id, document_id, lock=True)
         try:
-            artifact, changed = apply_corrections(artifact, document_type=body.type, subtype=body.subtype, fields=body.fields)
+            artifact, changed = apply_corrections(
+                artifact, document_type=body.type, subtype=body.subtype, fields=body.fields
+            )
         except CorrectionError as error:
             raise HTTPException(422, str(error)) from error
         except ValueError as error:
@@ -529,11 +536,14 @@ def list_chunks(matter_id: UUID, document_id: UUID | None = None):
             CROSS JOIN LATERAL jsonb_array_elements(p.artifact -> 'chunks') WITH ORDINALITY AS entry(chunk, ordinal)
             LEFT JOIN document_chunks c ON c.document_id = d.id AND c.ordinal = entry.ordinal - 1
             WHERE d.matter_id = %s
-            """ + condition + " ORDER BY d.created_at, d.id, entry.ordinal",
+            """
+            + condition
+            + " ORDER BY d.created_at, d.id, entry.ordinal",
             params,
         ).fetchall()
     return [
-        row | {
+        row
+        | {
             "page_num": str(row["source_spans"][0]["page_number"] or ""),
             "concepts": [],
         }
@@ -572,8 +582,11 @@ def cancel_matter(matter_id: UUID):
             """,
             (matter_id, list(ACTIVE | {"awaiting_index"})),
         )
-        return {"id": matter_id, "cancelled": cursor.rowcount > 0,
-                "status": _matter_response({"id": matter_id}, _documents(conn, matter_id))["status"]}
+        return {
+            "id": matter_id,
+            "cancelled": cursor.rowcount > 0,
+            "status": _matter_response({"id": matter_id}, _documents(conn, matter_id))["status"],
+        }
 
 
 def _remove_files(rows) -> None:
@@ -621,16 +634,32 @@ def _progress_snapshot(matter_id: UUID):
         return None
 
     active = [status for status in counts if status in ACTIVE]
-    chosen = min(active, key=lambda status: STATUSES[status][2]) if active else (
-        next((status for status in ("failed", "awaiting_index", "ready_with_warnings", "ready", "cancelled")
-              if counts[status]), "ready")
+    chosen = (
+        min(active, key=lambda status: STATUSES[status][2])
+        if active
+        else (
+            next(
+                (
+                    status
+                    for status in ("failed", "awaiting_index", "ready_with_warnings", "ready", "cancelled")
+                    if counts[status]
+                ),
+                "ready",
+            )
+        )
     )
     stage, step, _, message = STATUSES[chosen]
     progress = round(sum(STATUSES[status][2] * count for status, count in counts.items()) / len(docs))
     return {
-        "stage": stage, "step": step, "total_steps": 4, "progress": progress,
-        "overall_progress": progress, "message": message, "current": len(docs) - sum(counts[s] for s in active),
-        "total": len(docs), "error": message if stage == "error" else None,
+        "stage": stage,
+        "step": step,
+        "total_steps": 4,
+        "progress": progress,
+        "overall_progress": progress,
+        "message": message,
+        "current": len(docs) - sum(counts[s] for s in active),
+        "total": len(docs),
+        "error": message if stage == "error" else None,
     }
 
 
@@ -639,7 +668,7 @@ async def stream_progress(matter_id: UUID, request: Request):
     await run_in_threadpool(get_matter, matter_id)
 
     async def events():
-        yield 'event: connected\ndata: {}\n\n'
+        yield "event: connected\ndata: {}\n\n"
         last = None
         last_send = time.monotonic()
         while not await request.is_disconnected():

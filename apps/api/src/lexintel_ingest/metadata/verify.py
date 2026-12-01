@@ -1,4 +1,5 @@
 """Find a model-supplied quote in the page text and return exact page offsets for it."""
+
 import re
 
 _FOLD = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'", "–": "-", "—": "-", "…": ".", " ": " "})

@@ -8,7 +8,9 @@ class LocalReranker:
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
-        self.model = AutoModelForSequenceClassification.from_pretrained(model_path, local_files_only=True).to(device).eval()
+        self.model = (
+            AutoModelForSequenceClassification.from_pretrained(model_path, local_files_only=True).to(device).eval()
+        )
         self.device = device
 
     def score(self, question, candidates):
@@ -18,8 +20,12 @@ class LocalReranker:
         with torch.inference_mode():
             for batch in batched(candidates, 16):
                 inputs = self.tokenizer(
-                    [question] * len(batch), [row["passage"]["search_text"] for row in batch],
-                    max_length=512, padding=True, truncation="only_second", return_tensors="pt",
+                    [question] * len(batch),
+                    [row["passage"]["search_text"] for row in batch],
+                    max_length=512,
+                    padding=True,
+                    truncation="only_second",
+                    return_tensors="pt",
                 ).to(self.device)
                 scores.extend(self.model(**inputs).logits.reshape(-1).tolist())
         return scores
