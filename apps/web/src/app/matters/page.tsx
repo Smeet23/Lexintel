@@ -128,6 +128,7 @@ export default function MattersPage() {
           size="icon"
           className="h-8 w-8"
           title="Delete matter"
+          aria-label={`Delete ${item.name}`}
           onClick={(e) => {
             e.stopPropagation()
             setPendingDelete(item)
