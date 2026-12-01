@@ -9,6 +9,7 @@ from unittest import mock
 
 import botocore.exceptions
 
+from lexintel.scraper.r2 import R2Config, StorageError, load_dotenv, load_storage, object_key
 from lexintel.scraper.sci import (
     Judgment,
     JudgmentScraper,
@@ -19,7 +20,6 @@ from lexintel.scraper.sci import (
     parse_results,
     split_window,
 )
-from lexintel.scraper.r2 import R2Config, StorageError, load_dotenv, load_storage, object_key
 
 RESULTS = """
 <div class="distTableContent">

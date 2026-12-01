@@ -8,8 +8,8 @@ from fastapi.testclient import TestClient
 
 from lexintel.api import app
 from lexintel.db import connection
-from lexintel.metadata import resolve_fields
 from lexintel.ingestion.worker import run_once
+from lexintel.metadata import resolve_fields
 from test_integration import OfflineEmbedder
 
 NOTICE = b"""R. K. MEHTA

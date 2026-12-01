@@ -16,8 +16,8 @@ from reportlab.pdfgen.canvas import Canvas
 from lexintel.api import app
 from lexintel.db import connection
 from lexintel.ingestion.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
-from lexintel.ranking.service import _index_batch
 from lexintel.ingestion.worker import claim_job, run_once
+from lexintel.ranking.service import _index_batch
 
 AGREEMENT = b"""MASTER SERVICES AGREEMENT
 Made as of January 15, 2025 between Alpha Ltd ("Supplier") and Beta Ltd ("Customer").
