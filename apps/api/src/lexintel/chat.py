@@ -9,10 +9,10 @@ from fastapi import APIRouter, HTTPException, Query
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, StringConstraints
 
-from .answer import Result, build_prompt, parse_output, render, verify
-from .config import settings
-from .db import connection
-from .retrieval import search_passages, serialize_source
+from lexintel.answer import Result, build_prompt, parse_output, render, verify
+from lexintel.config import settings
+from lexintel.db import connection
+from lexintel.retrieval import search_passages, serialize_source
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/matters/{matter_id}")

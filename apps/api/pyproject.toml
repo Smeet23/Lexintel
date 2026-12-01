@@ -54,8 +54,11 @@ target-version = "py312"
 src = ["src", "tests", "benchmarks"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM"]
+select = ["E", "F", "I", "B", "UP", "SIM", "TID"]
 ignore = ["E501"]  # the formatter owns line length
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI declares request parameters as call defaults.

@@ -12,11 +12,11 @@ from argparse import ArgumentParser
 
 from psycopg.types.json import Jsonb
 
-from ..config import settings
-from ..db import connection
-from ..pipeline import ParseError, assemble, pages_from_artifact
-from .extractor import AnswerServiceModel
-from .service import enrich
+from lexintel.config import settings
+from lexintel.db import connection
+from lexintel.metadata.extractor import AnswerServiceModel
+from lexintel.metadata.service import enrich
+from lexintel.pipeline import ParseError, assemble, pages_from_artifact
 
 logger = logging.getLogger(__name__)
 

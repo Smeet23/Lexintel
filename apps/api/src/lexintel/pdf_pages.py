@@ -11,8 +11,8 @@ from pathlib import Path
 import pypdfium2 as pdfium
 from pypdfium2 import raw
 
-from .config import settings
-from .native_pdf import Page, Rectangle, enclose, read_page
+from lexintel.config import settings
+from lexintel.native_pdf import Page, Rectangle, enclose, read_page
 
 
 def _intersection(a: Rectangle, b: Rectangle) -> float:

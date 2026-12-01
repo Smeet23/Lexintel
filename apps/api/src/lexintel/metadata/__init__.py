@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from .registry import REGISTRY, SCHEMA_VERSION, TYPES, describe, primary_date, resolve_fields
+from lexintel.metadata.registry import REGISTRY, SCHEMA_VERSION, TYPES, describe, primary_date, resolve_fields
 
 EXTRACTOR_VERSION = 1
 

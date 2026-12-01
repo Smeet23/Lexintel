@@ -8,7 +8,7 @@ from uuid import UUID
 
 import httpx
 
-from .config import settings
+from lexintel.config import settings
 
 logger = logging.getLogger(__name__)
 RESULT_LIMIT = 5

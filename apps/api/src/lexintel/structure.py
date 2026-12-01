@@ -6,8 +6,8 @@ from collections import Counter
 from dataclasses import asdict
 from datetime import date, datetime
 
-from .metadata.classifier import classify_rules
-from .native_pdf import DOTTED_NUMBER, PARAGRAPH_NUMBER
+from lexintel.metadata.classifier import classify_rules
+from lexintel.native_pdf import DOTTED_NUMBER, PARAGRAPH_NUMBER
 
 DATE = r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})"
 DOTTED_REFERENCE = r"\d+(?:\.\d+)*(?:\([\w]+\))*"

@@ -8,7 +8,7 @@ the worker can ask the model, and a weak score falls back to ``unknown``.
 import re
 from dataclasses import asdict, dataclass
 
-from .registry import TYPES
+from lexintel.metadata.registry import TYPES
 
 OPENING_LINES = 80
 TOP_LINES = 25

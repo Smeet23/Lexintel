@@ -7,8 +7,7 @@ of text it was read from.
 
 import re
 
-from ..structure import _field, _lines, _span
-from .normalize import (
+from lexintel.metadata.normalize import (
     DATE_PATTERN,
     detect_language,
     has_number,
@@ -17,7 +16,8 @@ from .normalize import (
     parse_date,
     parse_money,
 )
-from .registry import primary_date
+from lexintel.metadata.registry import primary_date
+from lexintel.structure import _field, _lines, _span
 
 DATE = DATE_PATTERN
 MONEY = r"(?:Rs\.?|₹|INR|USD|US\$|\$)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:/-|lakhs?|lacs?|crores?|million))?"
@@ -712,7 +712,7 @@ def _cause_title(fields):
 
 
 def _embedded_date(text, day_first):
-    from .normalize import find_date
+    from lexintel.metadata.normalize import find_date
 
     return find_date(text, day_first=day_first)
 

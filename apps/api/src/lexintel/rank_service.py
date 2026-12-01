@@ -11,10 +11,17 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, StringConstraints
 
-from .db import connection
-from .local_embeddings import LocalEmbeddings
-from .local_reranker import LocalReranker
-from .retrieval import CANDIDATE_LIMIT, FUSION_DEPTH, RESULT_LIMIT, lexical_query, rank_passages, reciprocal_rank_fusion
+from lexintel.db import connection
+from lexintel.local_embeddings import LocalEmbeddings
+from lexintel.local_reranker import LocalReranker
+from lexintel.retrieval import (
+    CANDIDATE_LIMIT,
+    FUSION_DEPTH,
+    RESULT_LIMIT,
+    lexical_query,
+    rank_passages,
+    reciprocal_rank_fusion,
+)
 
 logger = logging.getLogger(__name__)
 MODEL_FILES = [

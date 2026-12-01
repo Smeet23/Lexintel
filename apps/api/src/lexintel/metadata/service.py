@@ -4,11 +4,11 @@ import copy
 import logging
 from datetime import UTC, datetime
 
-from ..structure import _field
-from . import stamp
-from .extractor import ModelError, StructuredModel, extract_with_model
-from .registry import REGISTRY, TYPES, ValueType, describe, resolve_fields
-from .rules import derive_document_date
+from lexintel.metadata import stamp
+from lexintel.metadata.extractor import ModelError, StructuredModel, extract_with_model
+from lexintel.metadata.registry import REGISTRY, TYPES, ValueType, describe, resolve_fields
+from lexintel.metadata.rules import derive_document_date
+from lexintel.structure import _field
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def enrich(artifact, model: StructuredModel):
 
     Returns the (possibly rebuilt) artifact and whether its chunks changed.
     """
-    from ..pipeline import pages_from_artifact, rebuild
+    from lexintel.pipeline import pages_from_artifact, rebuild
 
     pages, _ = pages_from_artifact(artifact)
     profile = artifact["profile"]
@@ -70,7 +70,7 @@ def _typed(field, value):
 
 
 def _single(field, value):
-    from .normalize import parse_date
+    from lexintel.metadata.normalize import parse_date
 
     kind = field.value_type
     if kind == ValueType.DATE:
@@ -106,7 +106,7 @@ def _single(field, value):
 
 def apply_corrections(artifact, *, document_type=None, subtype=None, fields=None):
     """Apply user corrections. Returns (artifact, chunks_changed)."""
-    from ..pipeline import rebuild
+    from lexintel.pipeline import rebuild
 
     changed = False
     profile = artifact["profile"]

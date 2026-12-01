@@ -20,11 +20,11 @@ import httpx
 import psycopg
 from psycopg.types.json import Jsonb
 
-from .config import embedding_key, settings
-from .db import connection
-from .embeddings import MAX_BATCH_ITEMS, MAX_INPUT_BYTES, MODEL, Embedder, EmbeddingFailure, OpenRouterEmbedder
-from .metadata.extractor import AnswerServiceModel
-from .metadata.service import enrich
+from lexintel.config import embedding_key, settings
+from lexintel.db import connection
+from lexintel.embeddings import MAX_BATCH_ITEMS, MAX_INPUT_BYTES, MODEL, Embedder, EmbeddingFailure, OpenRouterEmbedder
+from lexintel.metadata.extractor import AnswerServiceModel
+from lexintel.metadata.service import enrich
 
 logger = logging.getLogger(__name__)
 

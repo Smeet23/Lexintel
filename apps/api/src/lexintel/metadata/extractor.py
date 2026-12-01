@@ -12,12 +12,12 @@ from typing import Protocol
 
 import httpx
 
-from ..structure import _field
-from . import stamp
-from .normalize import has_number, jurisdiction_from, normalize_value
-from .registry import REGISTRY, TYPES, resolve_fields
-from .rules import _india, derive_document_date
-from .verify import Locator
+from lexintel.metadata import stamp
+from lexintel.metadata.normalize import has_number, jurisdiction_from, normalize_value
+from lexintel.metadata.registry import REGISTRY, TYPES, resolve_fields
+from lexintel.metadata.rules import _india, derive_document_date
+from lexintel.metadata.verify import Locator
+from lexintel.structure import _field
 
 PASSAGE_CHARACTERS = 1500
 CONTEXT_CHARACTERS = 28000

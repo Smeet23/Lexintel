@@ -5,8 +5,8 @@ from dataclasses import asdict
 from itertools import pairwise
 from pathlib import Path
 
-from .config import settings
-from .native_pdf import Page, Rectangle
+from lexintel.config import settings
+from lexintel.native_pdf import Page, Rectangle
 
 
 def text_key(text: str) -> str:

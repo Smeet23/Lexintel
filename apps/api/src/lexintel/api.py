@@ -23,11 +23,11 @@ from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from .chat import router as chat_router
-from .config import settings
-from .db import connection
-from .metadata import TYPES, describe
-from .metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata, metadata_view
+from lexintel.chat import router as chat_router
+from lexintel.config import settings
+from lexintel.db import connection
+from lexintel.metadata import TYPES, describe
+from lexintel.metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata, metadata_view
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="LexIntel")
@@ -395,7 +395,7 @@ def _run_extraction(document_id: UUID):
 
 
 def _extract(document_id: UUID):
-    from .worker import metadata_model
+    from lexintel.worker import metadata_model
 
     model = metadata_model()
     with connection() as conn:

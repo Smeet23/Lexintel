@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pypdfium2 import PdfiumError
 
-from .native_pdf import inspect_pdf
+from lexintel.native_pdf import inspect_pdf
 
 
 def main() -> None:
