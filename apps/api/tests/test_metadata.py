@@ -10,7 +10,7 @@ from lexintel.metadata.rules import extract_rule_fields
 from lexintel.metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata
 from lexintel.metadata.verify import Locator
 from lexintel.parsing.native_pdf import Page
-from lexintel.parsing.pipeline import parse_document
+from lexintel.parsing.pipeline import parse_document, rebuild
 from lexintel.parsing.structure import classify, extract_metadata
 
 
@@ -298,30 +298,30 @@ class ArtifactServiceTests(unittest.TestCase):
     def test_model_failure_leaves_a_partial_artifact(self):
         artifact = self.artifact(LEASE)
         artifact["profile"]["classification"]["confident"] = True
-        artifact, changed = enrich(artifact, FakeModel(ModelError("ConnectError")))
+        artifact, changed = enrich(artifact, FakeModel(ModelError("ConnectError")), rebuild=rebuild)
         self.assertFalse(changed)
         self.assertEqual(artifact["profile"]["extraction"]["status"], "partial")
         self.assertEqual(artifact["profile"]["metadata"]["rent"]["value"]["amount"], 25000)
 
     def test_type_correction_rebuilds_chunks_and_keeps_user_fields(self):
         artifact = self.artifact(LEASE)
-        artifact, changed = apply_corrections(artifact, fields={"title": "Licence of Flat 4"})
+        artifact, changed = apply_corrections(artifact, rebuild=rebuild, fields={"title": "Licence of Flat 4"})
         self.assertFalse(changed)
         self.assertEqual(artifact["profile"]["metadata"]["title"]["previous"]["value"], "LEAVE AND LICENCE AGREEMENT")
-        rebuilt, changed = apply_corrections(artifact, document_type="correspondence")
+        rebuilt, changed = apply_corrections(artifact, rebuild=rebuild, document_type="correspondence")
         self.assertTrue(changed)
         self.assertEqual(rebuilt["profile"]["type"], "correspondence")
         self.assertEqual(rebuilt["profile"]["classification"]["method"], "user")
         self.assertEqual(rebuilt["profile"]["metadata"]["title"]["value"], "Licence of Flat 4")
         self.assertTrue(rebuilt["chunks"])
         with self.assertRaises(CorrectionError):
-            apply_corrections(rebuilt, fields={"rent": "x"})
+            apply_corrections(rebuilt, rebuild=rebuild, fields={"rent": "x"})
         with self.assertRaises(CorrectionError):
-            apply_corrections(artifact, fields={"agreement_date": "sometime"})
+            apply_corrections(artifact, rebuild=rebuild, fields={"agreement_date": "sometime"})
 
     def test_background_merge_keeps_corrections_made_meanwhile(self):
         artifact = self.artifact(LEASE)
-        corrected, _ = apply_corrections(artifact, fields={"rent": {"amount": 1, "currency": "INR"}})
+        corrected, _ = apply_corrections(artifact, rebuild=rebuild, fields={"rent": {"amount": 1, "currency": "INR"}})
         updated = json.loads(json.dumps(artifact))
         updated["profile"]["metadata"]["rent"] = {
             "value": {"amount": 9},
@@ -351,8 +351,8 @@ class BackfillTests(unittest.TestCase):
         fresh, changed = refresh(artifact)
         self.assertFalse(changed)
         self.assertEqual(fresh["profile"]["metadata"]["rent"]["value"]["amount"], 25000)
-        corrected, _ = apply_corrections(artifact, document_type="correspondence", fields=None)
-        corrected, _ = apply_corrections(corrected, fields={"subject": "Flat 4"})
+        corrected, _ = apply_corrections(artifact, rebuild=rebuild, document_type="correspondence", fields=None)
+        corrected, _ = apply_corrections(corrected, rebuild=rebuild, fields={"subject": "Flat 4"})
         fresh, changed = refresh(corrected)
         self.assertEqual(fresh["profile"]["type"], "correspondence")
         self.assertEqual(fresh["profile"]["metadata"]["subject"]["value"], "Flat 4")

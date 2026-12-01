@@ -34,6 +34,7 @@ from lexintel.ingestion.jobs import (
 )
 from lexintel.metadata import extractor
 from lexintel.metadata.service import enrich
+from lexintel.parsing.pipeline import rebuild
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +95,7 @@ def _enrich(artifact: dict, lost: Event) -> dict:
     model = extractor.default_model()
     if model is None:
         return artifact
-    artifact, _ = enrich(artifact, model)
+    artifact, _ = enrich(artifact, model, rebuild=rebuild)
     if lost.is_set():
         raise LeaseLost
     return artifact

@@ -13,6 +13,7 @@ from lexintel.errors import Conflict
 from lexintel.metadata import TYPES, describe, queries
 from lexintel.metadata.service import CorrectionError, apply_corrections, metadata_view
 from lexintel.metadata.tasks import mark_running, run_extraction
+from lexintel.parsing.pipeline import rebuild
 
 router = APIRouter()
 
@@ -55,7 +56,7 @@ def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrectio
         artifact = _parsed(conn, matter_id, document_id, lock=True)
         try:
             artifact, changed = apply_corrections(
-                artifact, document_type=body.type, subtype=body.subtype, fields=body.fields
+                artifact, rebuild=rebuild, document_type=body.type, subtype=body.subtype, fields=body.fields
             )
         except CorrectionError as error:
             raise HTTPException(422, str(error)) from error

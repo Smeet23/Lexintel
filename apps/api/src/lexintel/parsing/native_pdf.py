@@ -193,3 +193,22 @@ def inspect_pdf(path: Path) -> ParsedDocument:
     return ParsedDocument(
         sha256(source).hexdigest(), document_type, page_records, _provisions(page_records, document_type)
     )
+
+
+def pages_from_artifact(artifact):
+    """Rebuild Page objects from a stored artifact so structure can be recomputed without re-parsing."""
+    pages = []
+    for page in artifact["pages"]:
+        boxes = tuple(tuple(box) if box else None for box in page["character_boxes"]) or (None,) * len(page["text"])
+        pages.append(
+            Page(
+                page["number"],
+                page["label"],
+                tuple(page["bounds"]),
+                page["rotation"],
+                page["status"],
+                page["text"],
+                boxes,
+            )
+        )
+    return pages, [page["mode"] for page in artifact["pages"]]

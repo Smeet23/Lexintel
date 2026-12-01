@@ -8,6 +8,7 @@ from lexintel.db import connection
 from lexintel.documents.queries import get_artifact
 from lexintel.metadata import extractor, queries
 from lexintel.metadata.service import enrich, merge_model_metadata
+from lexintel.parsing.pipeline import rebuild
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ def extract(document_id: UUID) -> None:
     if artifact is None or model is None:
         return
     # The model call can take minutes: run it with no transaction open, then merge into the current row.
-    updated, changed = enrich(artifact, model)
+    updated, changed = enrich(artifact, model, rebuild=rebuild)
     with connection() as conn:
         current = get_artifact(conn, document_id, lock=True)
         if current is None:

@@ -16,7 +16,8 @@ from lexintel.documents.queries import get_artifact
 from lexintel.metadata import queries
 from lexintel.metadata.extractor import AnswerServiceModel
 from lexintel.metadata.service import enrich
-from lexintel.parsing.pipeline import ParseError, assemble, pages_from_artifact
+from lexintel.parsing.native_pdf import pages_from_artifact
+from lexintel.parsing.pipeline import ParseError, assemble, rebuild
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ def main():
             logger.warning("%s: skipped (%s)", row["name"], type(error).__name__)
             continue
         if model:
-            updated, model_changed = enrich(updated, model)
+            updated, model_changed = enrich(updated, model, rebuild=rebuild)
             chunks_changed = chunks_changed or model_changed
         after = updated["profile"]["type"]
         changed_types += before != after

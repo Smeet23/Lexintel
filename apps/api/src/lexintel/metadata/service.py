@@ -2,28 +2,33 @@
 
 import copy
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from lexintel.metadata import stamp
 from lexintel.metadata.extractor import ModelError, StructuredModel, extract_with_model
+from lexintel.metadata.normalize import parse_date
 from lexintel.metadata.registry import REGISTRY, TYPES, ValueType, describe, resolve_fields
 from lexintel.metadata.rules import derive_document_date
+from lexintel.parsing.native_pdf import pages_from_artifact
 from lexintel.parsing.text import make_field
 
 logger = logging.getLogger(__name__)
+
+# Recomputes an artifact's structure for a new document type: parsing.pipeline.rebuild.
+Rebuild = Callable[..., dict]
 
 
 class CorrectionError(ValueError):
     pass
 
 
-def enrich(artifact, model: StructuredModel):
+def enrich(artifact, model: StructuredModel, *, rebuild: Rebuild):
     """Run model classification and extraction on a parsed artifact. Never raises for model failures.
 
+    `rebuild` is parsing.pipeline.rebuild, used when the model changes the document type.
     Returns the (possibly rebuilt) artifact and whether its chunks changed.
     """
-    from lexintel.parsing.pipeline import pages_from_artifact, rebuild
-
     pages, _ = pages_from_artifact(artifact)
     profile = artifact["profile"]
     try:
@@ -70,8 +75,6 @@ def _typed(field, value):
 
 
 def _single(field, value):
-    from lexintel.metadata.normalize import parse_date
-
     kind = field.value_type
     if kind == ValueType.DATE:
         parsed = parse_date(str(value))
@@ -104,10 +107,8 @@ def _single(field, value):
     return text
 
 
-def apply_corrections(artifact, *, document_type=None, subtype=None, fields=None):
-    """Apply user corrections. Returns (artifact, chunks_changed)."""
-    from lexintel.parsing.pipeline import rebuild
-
+def apply_corrections(artifact, *, rebuild: Rebuild, document_type=None, subtype=None, fields=None):
+    """Apply user corrections. `rebuild` is parsing.pipeline.rebuild. Returns (artifact, chunks_changed)."""
     changed = False
     profile = artifact["profile"]
     if document_type is not None:

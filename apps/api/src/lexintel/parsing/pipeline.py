@@ -9,7 +9,7 @@ from zipfile import ZipFile
 from lexintel.metadata import stamp
 from lexintel.metadata.rules import extract_rule_fields
 from lexintel.parsing.layout import extract_layout
-from lexintel.parsing.native_pdf import Page
+from lexintel.parsing.native_pdf import Page, pages_from_artifact
 from lexintel.parsing.pdf_pages import load_pdf
 from lexintel.parsing.structure import build_structure, classify, extract_metadata, extract_references
 
@@ -148,25 +148,6 @@ def parse_document(source: Path, kind: str, output: Path):
     artifact["preview_file"] = preview.name if preview else None
     artifact["rendition"] = "rendered_pdf" if preview else "original"
     return artifact
-
-
-def pages_from_artifact(artifact):
-    """Rebuild Page objects from a stored artifact so structure can be recomputed without re-parsing."""
-    pages = []
-    for page in artifact["pages"]:
-        boxes = tuple(tuple(box) if box else None for box in page["character_boxes"]) or (None,) * len(page["text"])
-        pages.append(
-            Page(
-                page["number"],
-                page["label"],
-                tuple(page["bounds"]),
-                page["rotation"],
-                page["status"],
-                page["text"],
-                boxes,
-            )
-        )
-    return pages, [page["mode"] for page in artifact["pages"]]
 
 
 def rebuild(artifact, document_type, subtype=None, *, method="user"):

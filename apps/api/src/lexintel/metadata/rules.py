@@ -10,6 +10,7 @@ import re
 from lexintel.metadata.normalize import (
     DATE_PATTERN,
     detect_language,
+    find_date,
     has_number,
     jurisdiction_from,
     normalize_value,
@@ -714,7 +715,6 @@ def _cause_title(fields):
 
 
 def _embedded_date(text, day_first):
-    from lexintel.metadata.normalize import find_date
 
     return find_date(text, day_first=day_first)
 
