@@ -14,6 +14,16 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-edi
 USER lexintel
 CMD ["uvicorn", "lexintel.http.app:app", "--host", "0.0.0.0", "--port", "8000"]
 
+FROM base AS ranking
+ENV HF_HUB_DISABLE_XET=1 HF_HUB_DISABLE_TELEMETRY=1 TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=2
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --group ranking --no-install-project
+RUN useradd --create-home --uid 10001 lexintel && install -d -o lexintel -g lexintel /home/lexintel/.cache/huggingface
+COPY src ./src
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --group ranking --no-editable
+USER lexintel
+CMD ["uvicorn", "lexintel.ranking.service:app", "--host", "0.0.0.0", "--port", "8001"]
+
 FROM base AS parser-tools
 RUN <<'INSTALL'
 set -eu

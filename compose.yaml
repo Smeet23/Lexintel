@@ -76,16 +76,7 @@ services:
     init: true
     build:
       context: ./apps/api
-      target: worker
-    command:
-      [
-        "uvicorn",
-        "lexintel.ranking.service:app",
-        "--host",
-        "0.0.0.0",
-        "--port",
-        "8001",
-      ]
+      target: ranking
     environment:
       DATABASE_URL: postgresql://lexintel:lexintel-local@db/lexintel
       HF_HOME: /home/lexintel/.cache/huggingface
