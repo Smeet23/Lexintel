@@ -109,6 +109,11 @@ def render_word():
 )
 class IngestionIntegrationTests(unittest.TestCase):
     def setUp(self):
+        # No model and no answer service, wherever the suite runs: one worker pass parses and finishes a
+        # document, and Ask returns retrieved passages. test_metadata_integration covers the model phase.
+        settings = config.override(answer_url="")
+        settings.__enter__()
+        self.addCleanup(settings.__exit__, None, None, None)
         self.api = TestClient(app)
         self.matter_ids = []
         self.assertEqual(self.api.get("/health").status_code, 200)
