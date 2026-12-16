@@ -1,13 +1,13 @@
 import json
-from pathlib import Path
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from reportlab.pdfgen.canvas import Canvas
 
-from lexintel_ingest.native_pdf import inspect_pdf
+from lexintel.parsing.native_pdf import inspect_pdf
 
 
 class NativePdfTests(unittest.TestCase):
@@ -41,7 +41,7 @@ class NativePdfTests(unittest.TestCase):
             self.assertAlmostEqual(first_line[0], 40)
             self.assertGreater(first_line[1], second_line[3])
             first_page = document.pages[0]
-            self.assertEqual(first_page.text[first_span.start:first_span.end], first_span.text)
+            self.assertEqual(first_page.text[first_span.start : first_span.end], first_span.text)
 
             offset = first_page.text.index("30 days")
             phrase = first_page.span(offset, offset + len("30 days"))
@@ -52,7 +52,7 @@ class NativePdfTests(unittest.TestCase):
             self.assertEqual(len(document.provisions[1].spans), 1)
 
             result = subprocess.run(
-                [sys.executable, "-m", "lexintel_ingest", str(path)],
+                [sys.executable, "-m", "lexintel.parsing.cli", str(path)],
                 check=True,
                 capture_output=True,
                 text=True,

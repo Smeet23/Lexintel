@@ -1,32 +1,45 @@
 """Evaluate an offline evidence search cascade against source-span labels."""
 
 import argparse
-from collections import Counter, defaultdict
 import json
-from pathlib import Path
 import re
+from collections import Counter, defaultdict
+from pathlib import Path
 from time import perf_counter
 
 import numpy as np
 
-from filing_retrieval import (Filing, Intent, filing_bonus, gold_sources, identify_filing, page_role,
-                             passage_role, route, scoped_ids, snapshot)
-from lexintel_ingest.local_embeddings import LocalEmbeddings
-from lexintel_ingest.local_reranker import LocalReranker
-from lexintel_ingest.rank_service import EMBEDDING_MODEL, RERANKER_MODEL
-from lexintel_ingest.retrieval import STOP_WORDS, source_pages
+from filing_retrieval import (
+    Filing,
+    Intent,
+    filing_bonus,
+    gold_sources,
+    identify_filing,
+    page_role,
+    passage_role,
+    route,
+    scoped_ids,
+    snapshot,
+)
+from lexintel.ranking.embeddings import LocalEmbeddings
+from lexintel.ranking.reranker import LocalReranker
+from lexintel.ranking.service import EMBEDDING_MODEL, RERANKER_MODEL
+from lexintel.search.retrieval import STOP_WORDS, source_pages
 from retrieval import is_gold
 
 GLOBAL_LIMIT = 22
 SCOPED_LIMIT = 32
 MODEL_POOL = 18
 WORDS = re.compile(r"[^\W_]+")
-NOISE = STOP_WORDS | set("the s t asked say said told did happen effect result about within use".split())
+NOISE = STOP_WORDS | set(
+    ["the", "s", "t", "asked", "say", "said", "told", "did", "happen", "effect", "result", "about", "within", "use"]
+)
 LEGAL_ACTION = re.compile(
     r"\b(?:we (?:affirm|reverse|vacate|remand|conclude|hold)|"
     r"(?:judgment|order|conviction)(?: of (?:the )?[\w’'-]+(?: [\w’'-]+){0,6})?"
     r" (?:is|are) (?:affirmed|reversed|vacated|quashed)|"
-    r"it is (?:so ordered|ordered accordingly)|we are inclined to remit)\b", re.I
+    r"it is (?:so ordered|ordered accordingly)|we are inclined to remit)\b",
+    re.I,
 )
 REMEDY = re.compile(
     r"\b(?:respectfully (?:asks?|requests?|submits?)|"
@@ -91,7 +104,9 @@ def classify(document):
 
 def question_intent(question):
     text = question.casefold()
-    party_match = re.search(r"\bdid (\w+) (?:ask|say|argue|request)|\b(\w+)[’']s (?:reply|opposition|certiorari|merits brief)", text)
+    party_match = re.search(
+        r"\bdid (\w+) (?:ask|say|argue|request)|\b(\w+)[’']s (?:reply|opposition|certiorari|merits brief)", text
+    )
     party = next((part for part in party_match.groups() if part), "") if party_match else ""
     request = re.search(r"\b(?:disposition|request|ask)\b", text)
     if "reply brief" in text:
@@ -117,7 +132,9 @@ def classify_role(passage, filing, roles):
         return "requested_disposition"
     if role == "front_matter" and re.search(
         r"^\s*(?:jurisdiction|opinions below|statement of the case|summary of argument|introduction)\s*\n"
-        r"\s*\w[^\n.]{46}", passage["content"], re.I | re.M,
+        r"\s*\w[^\n.]{46}",
+        passage["content"],
+        re.I | re.M,
     ):
         return "submission" if filing.kind else ""
     if filing.kind in {"reply_brief", "cert_opposition"} and not role:
@@ -145,8 +162,13 @@ def within_filing_query(question, intent):
         text = re.sub(rf"\b{re.escape(intent.party)}[’']?s?\b", " ", text, flags=re.I)
     if intent.court:
         text = re.sub(re.escape(intent.court), " ", text, flags=re.I)
-    text = re.sub(r"\b(?:merits brief|district court|supreme court|jury instructions|"
-                  r"federal circuit|(?:19|20)\d{2})\b", " ", text, flags=re.I)
+    text = re.sub(
+        r"\b(?:merits brief|district court|supreme court|jury instructions|"
+        r"federal circuit|(?:19|20)\d{2})\b",
+        " ",
+        text,
+        flags=re.I,
+    )
     if intent.role == "requested_disposition":
         text += " affirm reverse vacate remand dismiss judgment conclusion"
     return normalized(text)
@@ -174,10 +196,10 @@ class Cascade:
         self.embedder = embedder
         self.reranker = reranker
         self.indices = np.arange(len(rows))
-        self.embeddings = np.asarray([
-            json.loads(row["embedding"]) if isinstance(row["embedding"], str) else row["embedding"]
-            for row in rows
-        ], dtype=np.float32)
+        self.embeddings = np.asarray(
+            [json.loads(row["embedding"]) if isinstance(row["embedding"], str) else row["embedding"] for row in rows],
+            dtype=np.float32,
+        )
         self.lexical = LexicalIndex([row["passage"]["content"] for row in rows])
         self.lexical_headings = LexicalIndex([row["passage"]["search_text"] for row in rows])
         self.filings = {key: classify(doc) for key, doc in documents.items()}
@@ -204,11 +226,13 @@ class Cascade:
         def search(subset, depth):
             rankings = []
             for query, dense in zip(queries, similarities, strict=True):
-                rankings.extend([
-                    self.lexical.rank(query, subset, depth),
-                    self.lexical_headings.rank(query, subset, depth),
-                    best(dense, subset, depth),
-                ])
+                rankings.extend(
+                    [
+                        self.lexical.rank(query, subset, depth),
+                        self.lexical_headings.rank(query, subset, depth),
+                        best(dense, subset, depth),
+                    ]
+                )
             return rankings
 
         broad = rank_fusion(search(self.indices, 32), GLOBAL_LIMIT, self.body_weight)
@@ -216,21 +240,25 @@ class Cascade:
         scoped_rankings = search(scoped_subset, 42) if len(scoped_subset) else []
         scoped = rank_fusion(scoped_rankings, SCOPED_LIMIT, self.body_weight)
         # Reserve a small lane for decisive evidence whose text may share few query words.
-        operative = np.asarray([
-            i for i in scoped_subset if passage_strength(self.roles[i], intent) > 0 and self.roles[i] in
-            {"blank_form", "verdict", "holding", "disposition", "requested_disposition", "dissent"}
-        ], dtype=int)
+        operative = np.asarray(
+            [
+                i
+                for i in scoped_subset
+                if passage_strength(self.roles[i], intent) > 0
+                and self.roles[i]
+                in {"blank_form", "verdict", "holding", "disposition", "requested_disposition", "dissent"}
+            ],
+            dtype=int,
+        )
         direct = rank_fusion(search(operative, 8), 8, self.body_weight) if len(operative) else []
         pool = list(dict.fromkeys([*scoped, *direct, *broad]))
         return pool, intent, set(preferred), scoped, direct
 
     def rank(self, question, rewrites):
         pool, intent, preferred, scoped, direct = self.collect(question, rewrites)
-        rankable = [
-            {"passage": {"search_text": normalized(self.rows[i]["passage"]["content"])}}
-            for i in pool
-        ]
+        rankable = [{"passage": {"search_text": normalized(self.rows[i]["passage"]["content"])}} for i in pool]
         logits = self.reranker.score(question, rankable)
+
         def key(index, logit):
             row = self.rows[index]
             filing = self.filings[row["document_id"]]
@@ -239,6 +267,7 @@ class Cascade:
             if role_weight > 0 and intent.role in {"blank_form", "requested_disposition", "disposition"}:
                 role_weight *= 2
             return logit + filing_weight + role_weight
+
         ranked = [index for index, logit in sorted(zip(pool, logits, strict=True), key=lambda pair: -key(*pair))]
         selector = list(dict.fromkeys([*ranked[:9], *scoped[:5], *direct[:4], *ranked[9:]]))[:MODEL_POOL]
         return ranked, selector
@@ -258,12 +287,18 @@ class Cascade:
             row = self.rows[index]
             identifier = row["document_id"]
             filing = self.filings[identifier]
-            result.append({
-                "id": index, "source": self.documents[identifier]["name"],
-                "role": self.roles[index], "pages": source_pages(row["passage"]),
-                "filing": ", ".join(part for part in (filing.kind, filing.court, filing.year, filing.party) if part),
-                "extract": normalized(row["passage"]["content"]).replace("\uf0fc", "[checked]"),
-            })
+            result.append(
+                {
+                    "id": index,
+                    "source": self.documents[identifier]["name"],
+                    "role": self.roles[index],
+                    "pages": source_pages(row["passage"]),
+                    "filing": ", ".join(
+                        part for part in (filing.kind, filing.court, filing.year, filing.party) if part
+                    ),
+                    "extract": normalized(row["passage"]["content"]).replace("\uf0fc", "[checked]"),
+                }
+            )
         return result
 
 
@@ -278,8 +313,10 @@ def main():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--reference", action="store_true")
     args = parser.parse_args()
+
     def includes(item):
         return args.matter is None or item["matter_id"] == args.matter
+
     documents = {d["id"]: d for path in args.documents for d in load_jsonl(path) if includes(d)}
     rows = [r for path in args.passages for r in load_jsonl(path) if includes(r)]
     suite = json.loads(args.suite.read_text())
@@ -299,9 +336,14 @@ def main():
             ranked, shortlist = cascade.rank(item["question"], rewrites.get(item["id"], []))
             hits = [idx for idx in ranked if matches(rows[idx], labels[item["id"]])]
             result = {
-                "id": item["id"], "question": item["question"], "ranked": ranked, "hits": hits,
-                "candidates": cascade.evidence(shortlist), "seconds": perf_counter() - started,
-                "documents": len(documents), "passages": len(rows),
+                "id": item["id"],
+                "question": item["question"],
+                "ranked": ranked,
+                "hits": hits,
+                "candidates": cascade.evidence(shortlist),
+                "seconds": perf_counter() - started,
+                "documents": len(documents),
+                "passages": len(rows),
             }
             if args.reference:
                 baseline = cascade.reference(item["question"])

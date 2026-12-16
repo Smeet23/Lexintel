@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "PYTHONPATH=src uv run --locked uvicorn lexintel_ingest.api:app --reload --host 127.0.0.1 --port 8000",
-    "answer": "PYTHONPATH=src uv run --locked uvicorn lexintel_ingest.answer_service:app --host 127.0.0.1 --port 8002",
-    "worker": "PYTHONPATH=src uv run --locked python -m lexintel_ingest.worker",
-    "test": "PYTHONPATH=src uv run --locked python -m unittest discover -s tests -v",
-    "cli": "PYTHONPATH=src uv run --locked -m lexintel_ingest",
-    "scrape": "PYTHONPATH=src uv run --locked --group storage -m lexintel_ingest.sci_scraper"
+    "dev": "uv run --locked uvicorn lexintel.http.app:app --reload --host 127.0.0.1 --port 8000",
+    "answer": "uv run --locked uvicorn lexintel.codex.service:app --host 127.0.0.1 --port 8002",
+    "worker": "uv run --locked python -m lexintel.ingestion.worker",
+    "test": "uv run --locked --group storage python -m unittest discover -s tests -v",
+    "cli": "uv run --locked lexintel-inspect",
+    "scrape": "uv run --locked --group storage -m lexintel.scraper.sci",
+    "lint": "uv run --locked ruff check src tests benchmarks && uv run --locked ruff format --check src tests benchmarks",
+    "format": "uv run --locked ruff check --fix src tests benchmarks && uv run --locked ruff format src tests benchmarks",
+    "format:check": "uv run --locked ruff format --check src tests benchmarks",
+    "openapi": "uv run --locked python -m lexintel.http.export_openapi > ../web/src/lib/api/openapi.json",
+    "migrate": "uv run --locked python -m lexintel.db.migrate"
   }
 }

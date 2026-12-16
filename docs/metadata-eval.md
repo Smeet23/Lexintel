@@ -62,9 +62,9 @@ The rest of the 76 scored fields are listed per field in the report the script p
 
 ```bash
 cd apps/api
-PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split all            # rules only
+uv run --locked python benchmarks/metadata_eval.py --split all            # rules only
 pnpm dev:answer &                                                                          # from the repo root
-PYTHONPATH=src uv run --locked python benchmarks/metadata_eval.py --split heldout --model http://127.0.0.1:8002 --verbose
+uv run --locked python benchmarks/metadata_eval.py --split heldout --model http://127.0.0.1:8002 --verbose
 ```
 
 Model replies are cached in `.cache/metadata-model/`, keyed by the prompt. Delete that folder to call the model again.

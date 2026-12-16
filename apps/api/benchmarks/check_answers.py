@@ -1,10 +1,9 @@
 """Check the grounded-answer benchmark against local corpus exports."""
 
 import argparse
-from collections import Counter, defaultdict
 import json
+from collections import Counter, defaultdict
 from pathlib import Path
-
 
 MATTERS = {
     "heldout": "053b86cb-6736-4c72-b07e-95325abaf5eb",
@@ -34,12 +33,9 @@ def check(corpus):
         for chunk in load(corpus / f"{matter_id}-chunks.json"):
             chunks[chunk["id"].split(":", 1)[0]].append(chunk["content"])
         for q in suite["questions"]:
-            sha = (suite["documents"][q["document"]]["sha256"]
-                   if matter == "heldout" else q["document"])
+            sha = suite["documents"][q["document"]]["sha256"] if matter == "heldout" else q["document"]
             expected[q["id"]] = (matter, q["question"])
-            passages[q["id"]] = [
-                content for doc_id in docs[sha] for content in chunks[doc_id]
-            ]
+            passages[q["id"]] = [content for doc_id in docs[sha] for content in chunks[doc_id]]
             if not passages[q["id"]]:
                 problems.append(f"{q['id']}: gold document has no passages")
 
@@ -105,7 +101,9 @@ def check(corpus):
         for problem in problems:
             print(problem)
         return 1
-    print(f"OK: {sum(answered.values())} answerable and {sum(unanswerable.values())} unanswerable items; all evidence verified.")
+    print(
+        f"OK: {sum(answered.values())} answerable and {sum(unanswerable.values())} unanswerable items; all evidence verified."
+    )
     return 0
 
 

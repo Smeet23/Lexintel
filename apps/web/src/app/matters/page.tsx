@@ -3,20 +3,11 @@
 import React, { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
-import {
-  Briefcase,
-  Plus,
-  Search,
-  Filter,
-  MoreHorizontal,
-  Loader2,
-  Upload,
-  Square,
-} from "lucide-react"
-import AppLayout from "@/layouts/AppLayout"
-import PageHeader from "@/components/PageHeader"
-import ErrorState from "@/components/ErrorState"
-import DataTable from "@/components/DataTable"
+import { Briefcase, Plus, Search, Filter, Trash2, Loader2, Upload, Square } from "lucide-react"
+import AppLayout from "@/components/layout/AppLayout"
+import PageHeader from "@/components/common/PageHeader"
+import ErrorState from "@/components/common/ErrorState"
+import DataTable from "@/components/common/DataTable"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,16 +19,10 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { formatRelativeTime } from "@/lib/utils"
-import { useMatters, useCreateMatter, useDeleteMatter } from "@/hooks/use-matters"
-import type { MatterResponse } from "@/lib/api-services"
+import { useCreateMatter, useDeleteMatter, useMatters } from "@/features/matters/hooks"
+import type { Matter } from "@/lib/api/types"
 
 function mapStatus(status: string): "active" | "review" | "closed" {
   if (status === "ready") return "active"
@@ -66,6 +51,7 @@ export default function MattersPage() {
   const { data: matters, isLoading, isError, refetch } = useMatters()
   const createMatter = useCreateMatter()
   const deleteMatter = useDeleteMatter()
+  const [pendingDelete, setPendingDelete] = useState<Matter | null>(null)
 
   const allMatters = matters || []
 
@@ -106,7 +92,7 @@ export default function MattersPage() {
     {
       key: "title",
       header: "Matter",
-      render: (item: MatterResponse) => (
+      render: (item: Matter) => (
         <div className="flex items-center gap-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface">
             <Briefcase className="h-4 w-4 text-foreground" />
@@ -121,26 +107,34 @@ export default function MattersPage() {
     {
       key: "status",
       header: "Status",
-      render: (item: MatterResponse) => (
-        <Badge variant={mapStatus(item.status)}>
-          {statusLabel(item.status)}
-        </Badge>
-      ),
+      render: (item: Matter) => <Badge variant={mapStatus(item.status)}>{statusLabel(item.status)}</Badge>,
     },
     {
       key: "lastActivity",
       header: "Last Activity",
-      render: (item: MatterResponse) => (
-        <span className="text-muted text-sm">{item.updated_at ? formatRelativeTime(item.updated_at) : formatRelativeTime(item.created_at)}</span>
+      render: (item: Matter) => (
+        <span className="text-muted text-sm">
+          {item.updated_at ? formatRelativeTime(item.updated_at) : formatRelativeTime(item.created_at)}
+        </span>
       ),
     },
     {
       key: "actions",
       header: "",
       className: "w-12",
-      render: () => (
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => e.stopPropagation()}>
-          <MoreHorizontal className="h-4 w-4 text-muted" />
+      render: (item: Matter) => (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          title="Delete matter"
+          aria-label={`Delete ${item.name}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            setPendingDelete(item)
+          }}
+        >
+          <Trash2 className="h-4 w-4 text-muted" />
         </Button>
       ),
     },
@@ -268,7 +262,10 @@ export default function MattersPage() {
               {selectedFiles.length > 0 ? (
                 <div className="space-y-2">
                   {selectedFiles.map((file, idx) => (
-                    <div key={`${file.name}-${idx}`} className="flex items-center gap-3 rounded-lg border border-border p-3">
+                    <div
+                      key={`${file.name}-${idx}`}
+                      className="flex items-center gap-3 rounded-lg border border-border p-3"
+                    >
                       <Briefcase className="h-4 w-4 text-muted shrink-0" />
                       <span className="text-sm text-foreground flex-1 truncate">{file.name}</span>
                       <span className="text-xs text-muted shrink-0">{file.type.split("/").pop()?.toUpperCase()}</span>
@@ -306,7 +303,11 @@ export default function MattersPage() {
           <DialogFooter>
             {createMatter.isPending ? (
               <>
-                <Button variant="outline" onClick={handleStopUpload} className="text-destructive border-destructive/50 hover:bg-destructive/10">
+                <Button
+                  variant="outline"
+                  onClick={handleStopUpload}
+                  className="text-destructive border-destructive/50 hover:bg-destructive/10"
+                >
                   <Square className="h-4 w-4" />
                   Stop
                 </Button>
@@ -317,13 +318,17 @@ export default function MattersPage() {
               </>
             ) : (
               <>
-                <Button variant="outline" onClick={() => { setShowNewDialog(false); setNewTitle(""); setSelectedFiles([]) }}>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowNewDialog(false)
+                    setNewTitle("")
+                    setSelectedFiles([])
+                  }}
+                >
                   Cancel
                 </Button>
-                <Button
-                  onClick={handleCreateMatter}
-                  disabled={!newTitle.trim() || selectedFiles.length === 0}
-                >
+                <Button onClick={handleCreateMatter} disabled={!newTitle.trim() || selectedFiles.length === 0}>
                   Create Matter
                 </Button>
               </>
@@ -332,10 +337,35 @@ export default function MattersPage() {
           {createMatter.isError &&
             (createMatter.error as { name?: string; code?: string })?.name !== "AbortError" &&
             (createMatter.error as { name?: string; code?: string })?.code !== "ERR_CANCELED" && (
-            <p className="text-sm text-red-600 mt-2">
-              Failed to create matter. Please try again.
-            </p>
-          )}
+              <p className="text-sm text-red-600 mt-2">Failed to create matter. Please try again.</p>
+            )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete matter?</DialogTitle>
+            <DialogDescription>
+              {pendingDelete?.name} and its {pendingDelete?.documents_count === 1 ? "document" : "documents"},
+              conversations and questions will be deleted. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingDelete(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleteMatter.isPending}
+              onClick={() =>
+                pendingDelete && deleteMatter.mutate(pendingDelete.id, { onSuccess: () => setPendingDelete(null) })
+              }
+            >
+              {deleteMatter.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Delete"}
+            </Button>
+          </DialogFooter>
+          {deleteMatter.isError && <p className="text-sm text-red-600 mt-2">Could not delete the matter.</p>}
         </DialogContent>
       </Dialog>
     </AppLayout>

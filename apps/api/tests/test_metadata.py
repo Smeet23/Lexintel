@@ -3,15 +3,15 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from lexintel_ingest.metadata import REGISTRY, TYPES, describe, resolve_fields
-from lexintel_ingest.metadata.extractor import ModelError, extract_with_model, output_schema
-from lexintel_ingest.metadata.normalize import jurisdiction_from, parse_date, parse_duration, parse_money
-from lexintel_ingest.metadata.rules import extract_rule_fields
-from lexintel_ingest.metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata
-from lexintel_ingest.metadata.verify import Locator
-from lexintel_ingest.native_pdf import Page
-from lexintel_ingest.pipeline import parse_document
-from lexintel_ingest.structure import classify, extract_metadata
+from lexintel.metadata import REGISTRY, TYPES, describe, resolve_fields
+from lexintel.metadata.classifier import classify
+from lexintel.metadata.extractor import ModelError, extract_with_model, output_schema
+from lexintel.metadata.normalize import jurisdiction_from, parse_date, parse_duration, parse_money
+from lexintel.metadata.rules import extract_rule_fields
+from lexintel.metadata.service import CorrectionError, apply_corrections, enrich, merge_model_metadata
+from lexintel.metadata.verify import Locator
+from lexintel.parsing.native_pdf import Page
+from lexintel.parsing.pipeline import parse_document, rebuild
 
 
 def page(text, number=1):
@@ -20,7 +20,7 @@ def page(text, number=1):
 
 def profile_for(text):
     pages = [page(text)]
-    return extract_rule_fields(extract_metadata(classify(pages, []), pages), pages), pages
+    return extract_rule_fields(classify(pages, []), pages), pages
 
 
 JUDGMENT = """2025 INSC 999
@@ -159,8 +159,12 @@ class ClassifierAndRuleTests(unittest.TestCase):
         self.assertEqual(fields["lock_in_period"]["value"], {"value": 6, "unit": "months"})
 
     def test_specific_titles_win_over_agreement_wording(self):
-        trust, _ = profile_for("TRUST AGREEMENT\nThis Trust Agreement is made and entered into this 5th day of March, 2024 by and between A and B.\nIN WITNESS WHEREOF")
-        addendum, _ = profile_for("ADDENDUM NO. 2\nThis Addendum is to the Services Agreement dated 1 January 2024 between A and B.\nIN WITNESS WHEREOF")
+        trust, _ = profile_for(
+            "TRUST AGREEMENT\nThis Trust Agreement is made and entered into this 5th day of March, 2024 by and between A and B.\nIN WITNESS WHEREOF"
+        )
+        addendum, _ = profile_for(
+            "ADDENDUM NO. 2\nThis Addendum is to the Services Agreement dated 1 January 2024 between A and B.\nIN WITNESS WHEREOF"
+        )
         self.assertEqual(trust["type"], "trust")
         self.assertEqual(addendum["type"], "amendment")
 
@@ -174,7 +178,7 @@ class ClassifierAndRuleTests(unittest.TestCase):
             profile, pages = profile_for(text)
             for field in profile["metadata"].values():
                 for span in field["sources"]:
-                    self.assertEqual(pages[0].text[span["start"]:span["end"]], span["text"])
+                    self.assertEqual(pages[0].text[span["start"] : span["end"]], span["text"])
 
 
 class FakeModel:
@@ -205,13 +209,17 @@ class ModelExtractionTests(unittest.TestCase):
     def test_verified_values_fill_gaps_and_unverified_quotes_are_rejected(self):
         profile, pages = profile_for(LEASE)
         fields = [f for f in resolve_fields("agreement", "lease") if f.key not in {"document_date", "language"}]
-        model = FakeModel(self.reply(
-            fields,
-            property_address=items(("Ahmedabad", "", "made at Ahmedabad on this")),
-            governing_law=items(("laws of India", "", "governed by the laws of India")),
-            parties=items(("Mr. A", "licensor", "between Mr. A (the Licensor)"), ("Mr. B", "licensee", "Mr. B (the Licensee)")),
-            agreement_date=items(("5th day of March, 2024", "", "on this 5th day of March, 2024")),
-        ))
+        model = FakeModel(
+            self.reply(
+                fields,
+                property_address=items(("Ahmedabad", "", "made at Ahmedabad on this")),
+                governing_law=items(("laws of India", "", "governed by the laws of India")),
+                parties=items(
+                    ("Mr. A", "licensor", "between Mr. A (the Licensor)"), ("Mr. B", "licensee", "Mr. B (the Licensee)")
+                ),
+                agreement_date=items(("5th day of March, 2024", "", "on this 5th day of March, 2024")),
+            )
+        )
         profile["classification"]["confident"] = True
         self.assertFalse(extract_with_model(profile, pages, model))
         fields_out = profile["metadata"]
@@ -226,13 +234,17 @@ class ModelExtractionTests(unittest.TestCase):
         self.assertIn("rent", schema["properties"])
         for field in fields_out.values():
             for span in field["sources"]:
-                self.assertEqual(pages[0].text[span["start"]:span["end"]], span["text"])
+                self.assertEqual(pages[0].text[span["start"] : span["end"]], span["text"])
 
     def test_disagreement_with_a_rule_is_conflicting_not_replaced(self):
         profile, pages = profile_for(LEASE)
         profile["classification"]["confident"] = True
         fields = [f for f in resolve_fields("agreement", "lease") if f.key not in {"document_date", "language"}]
-        extract_with_model(profile, pages, FakeModel(self.reply(fields, rent=items(("Rs. 1,00,000/-", "", "security deposit of Rs. 1,00,000/-")))))
+        extract_with_model(
+            profile,
+            pages,
+            FakeModel(self.reply(fields, rent=items(("Rs. 1,00,000/-", "", "security deposit of Rs. 1,00,000/-")))),
+        )
         rent = profile["metadata"]["rent"]
         self.assertEqual(rent["status"], "conflicting")
         self.assertEqual(rent["value"]["amount"], 25000)
@@ -256,7 +268,12 @@ class ModelExtractionTests(unittest.TestCase):
     def test_user_corrections_survive_reextraction(self):
         profile, pages = profile_for(LEASE)
         profile["classification"]["confident"] = True
-        profile["metadata"]["rent"] = {"value": {"amount": 30000, "currency": "INR"}, "status": "found", "method": "user", "sources": []}
+        profile["metadata"]["rent"] = {
+            "value": {"amount": 30000, "currency": "INR"},
+            "status": "found",
+            "method": "user",
+            "sources": [],
+        }
         fields = [f for f in resolve_fields("agreement", "lease") if f.key not in {"document_date", "language"}]
         model = FakeModel(self.reply([f for f in fields if f.key != "rent"]))
         extract_with_model(profile, pages, model)
@@ -281,33 +298,43 @@ class ArtifactServiceTests(unittest.TestCase):
     def test_model_failure_leaves_a_partial_artifact(self):
         artifact = self.artifact(LEASE)
         artifact["profile"]["classification"]["confident"] = True
-        artifact, changed = enrich(artifact, FakeModel(ModelError("ConnectError")))
+        artifact, changed = enrich(artifact, FakeModel(ModelError("ConnectError")), rebuild=rebuild)
         self.assertFalse(changed)
         self.assertEqual(artifact["profile"]["extraction"]["status"], "partial")
         self.assertEqual(artifact["profile"]["metadata"]["rent"]["value"]["amount"], 25000)
 
     def test_type_correction_rebuilds_chunks_and_keeps_user_fields(self):
         artifact = self.artifact(LEASE)
-        artifact, changed = apply_corrections(artifact, fields={"title": "Licence of Flat 4"})
+        artifact, changed = apply_corrections(artifact, rebuild=rebuild, fields={"title": "Licence of Flat 4"})
         self.assertFalse(changed)
         self.assertEqual(artifact["profile"]["metadata"]["title"]["previous"]["value"], "LEAVE AND LICENCE AGREEMENT")
-        rebuilt, changed = apply_corrections(artifact, document_type="correspondence")
+        rebuilt, changed = apply_corrections(artifact, rebuild=rebuild, document_type="correspondence")
         self.assertTrue(changed)
         self.assertEqual(rebuilt["profile"]["type"], "correspondence")
         self.assertEqual(rebuilt["profile"]["classification"]["method"], "user")
         self.assertEqual(rebuilt["profile"]["metadata"]["title"]["value"], "Licence of Flat 4")
         self.assertTrue(rebuilt["chunks"])
         with self.assertRaises(CorrectionError):
-            apply_corrections(rebuilt, fields={"rent": "x"})
+            apply_corrections(rebuilt, rebuild=rebuild, fields={"rent": "x"})
         with self.assertRaises(CorrectionError):
-            apply_corrections(artifact, fields={"agreement_date": "sometime"})
+            apply_corrections(artifact, rebuild=rebuild, fields={"agreement_date": "sometime"})
 
     def test_background_merge_keeps_corrections_made_meanwhile(self):
         artifact = self.artifact(LEASE)
-        corrected, _ = apply_corrections(artifact, fields={"rent": {"amount": 1, "currency": "INR"}})
+        corrected, _ = apply_corrections(artifact, rebuild=rebuild, fields={"rent": {"amount": 1, "currency": "INR"}})
         updated = json.loads(json.dumps(artifact))
-        updated["profile"]["metadata"]["rent"] = {"value": {"amount": 9}, "status": "found", "method": "model", "sources": []}
-        updated["profile"]["metadata"]["property_address"] = {"value": "Ahmedabad", "status": "found", "method": "model", "sources": []}
+        updated["profile"]["metadata"]["rent"] = {
+            "value": {"amount": 9},
+            "status": "found",
+            "method": "model",
+            "sources": [],
+        }
+        updated["profile"]["metadata"]["property_address"] = {
+            "value": "Ahmedabad",
+            "status": "found",
+            "method": "model",
+            "sources": [],
+        }
         merged = merge_model_metadata(corrected, updated)
         self.assertEqual(merged["profile"]["metadata"]["rent"]["value"]["amount"], 1)
         self.assertEqual(merged["profile"]["metadata"]["property_address"]["value"], "Ahmedabad")
@@ -315,7 +342,7 @@ class ArtifactServiceTests(unittest.TestCase):
 
 class BackfillTests(unittest.TestCase):
     def test_refresh_keeps_user_type_and_fields_and_reports_unchanged_chunks(self):
-        from lexintel_ingest.metadata.backfill import refresh
+        from lexintel.metadata.backfill import refresh
 
         with TemporaryDirectory() as folder:
             source = Path(folder) / "lease.txt"
@@ -324,8 +351,8 @@ class BackfillTests(unittest.TestCase):
         fresh, changed = refresh(artifact)
         self.assertFalse(changed)
         self.assertEqual(fresh["profile"]["metadata"]["rent"]["value"]["amount"], 25000)
-        corrected, _ = apply_corrections(artifact, document_type="correspondence", fields=None)
-        corrected, _ = apply_corrections(corrected, fields={"subject": "Flat 4"})
+        corrected, _ = apply_corrections(artifact, rebuild=rebuild, document_type="correspondence", fields=None)
+        corrected, _ = apply_corrections(corrected, rebuild=rebuild, fields={"subject": "Flat 4"})
         fresh, changed = refresh(corrected)
         self.assertEqual(fresh["profile"]["type"], "correspondence")
         self.assertEqual(fresh["profile"]["metadata"]["subject"]["value"], "Flat 4")
@@ -333,11 +360,11 @@ class BackfillTests(unittest.TestCase):
 
 class PassageTests(unittest.TestCase):
     def test_long_single_page_keeps_opening_and_closing(self):
-        from lexintel_ingest.metadata.extractor import CONTEXT_CHARACTERS, _passages
+        from lexintel.metadata.extractor import CONTEXT_CHARACTERS, select_passages
 
         body = "\n\n".join(f"Clause {n}. " + "The parties agree. " * 60 for n in range(200))
         text = "LEASE AGREEMENT\n\n" + body + "\n\nSigned on 5 March 2024 by the Lessor."
-        passages = _passages([page(text)], resolve_fields("agreement"))
+        passages = select_passages([page(text)], resolve_fields("agreement"))
         joined = "".join(text for _, _, text in passages)
         self.assertIn("LEASE AGREEMENT", joined)
         self.assertIn("Signed on 5 March 2024", joined)
