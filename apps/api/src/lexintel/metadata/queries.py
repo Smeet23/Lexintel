@@ -6,13 +6,16 @@ embeds the new ones locally.
 
 from uuid import UUID
 
-from psycopg.types.json import Jsonb
+from lexintel.documents.queries import split_artifact
 
 ACTIVE_JOBS = ["queued", "parsing", "retrying"]
 
 
 def save_artifact(conn, document_id: UUID, artifact: dict) -> None:
-    conn.execute("UPDATE parsed_documents SET artifact = %s WHERE document_id = %s", (Jsonb(artifact), document_id))
+    conn.execute(
+        "UPDATE parsed_documents SET artifact = %s, source = %s WHERE document_id = %s",
+        (*split_artifact(artifact), document_id),
+    )
 
 
 def mark_extraction_partial(conn, document_id: UUID) -> None:

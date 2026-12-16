@@ -3,10 +3,9 @@
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
-from psycopg.types.json import Jsonb
-
 from lexintel.config import get_settings
 from lexintel.db import connection
+from lexintel.documents.queries import split_artifact
 
 
 class LeaseLost(Exception):
@@ -112,8 +111,8 @@ def publish_artifact(conn, job: Job, artifact: dict, preview_name: str | None) -
     if preview_name:
         conn.execute("UPDATE documents SET preview_path = %s WHERE id = %s", (preview_name, job.document_id))
     conn.execute(
-        "INSERT INTO parsed_documents (document_id, artifact) VALUES (%s, %s)",
-        (job.document_id, Jsonb(artifact)),
+        "INSERT INTO parsed_documents (document_id, artifact, source) VALUES (%s, %s, %s)",
+        (job.document_id, *split_artifact(artifact)),
     )
     finish_job(conn, job, has_warnings=bool(artifact["warnings"]))
 

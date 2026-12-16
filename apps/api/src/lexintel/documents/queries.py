@@ -2,7 +2,13 @@
 
 from uuid import UUID
 
+from psycopg.types.json import Jsonb
+
 from lexintel.errors import NotFound
+
+# Page text with a box per character, layout blocks and tables: about 30 times the size of the text.
+# They live in their own column so the queries that read profile, chunks or warnings never load them.
+SOURCE_KEYS = ("pages", "layout_blocks", "tables")
 
 DOCUMENT_SELECT = """
     SELECT d.*, j.id AS task_id, j.status AS ingestion_status, j.attempts,
@@ -110,13 +116,20 @@ def delete_document(conn, matter_id: UUID, document_id: UUID) -> dict:
     return row
 
 
+def split_artifact(artifact: dict) -> tuple[Jsonb, Jsonb]:
+    """The (artifact, source) column values for a whole artifact."""
+    light = {key: value for key, value in artifact.items() if key not in SOURCE_KEYS}
+    source = {key: artifact[key] for key in SOURCE_KEYS if key in artifact}
+    return Jsonb(light), Jsonb(source)
+
+
 def get_artifact(conn, document_id: UUID, *, lock: bool = False) -> dict | None:
-    """The parsed artifact, or None before parsing finishes. `lock` holds it for an update."""
+    """The whole parsed artifact, or None before parsing finishes. `lock` holds it for an update."""
     row = conn.execute(
-        "SELECT artifact FROM parsed_documents WHERE document_id = %s" + (" FOR UPDATE" if lock else ""),
+        "SELECT artifact, source FROM parsed_documents WHERE document_id = %s" + (" FOR UPDATE" if lock else ""),
         (document_id,),
     ).fetchone()
-    return None if row is None else row["artifact"]
+    return None if row is None else row["artifact"] | row["source"]
 
 
 def agreement_candidates(conn, matter_id: UUID) -> list[dict]:
