@@ -1,4 +1,4 @@
-"""Run leased ingestion jobs: parse in a subprocess, extract metadata, publish the artifact."""
+"""Run leased ingestion jobs: parse in a subprocess and publish the artifact, then extract model metadata."""
 
 import contextlib
 import json
@@ -30,9 +30,7 @@ from lexintel.ingestion.jobs import (
     renew_lease,
     require_lease,
 )
-from lexintel.metadata import extractor
-from lexintel.metadata.service import enrich
-from lexintel.parsing.pipeline import rebuild
+from lexintel.metadata import extractor, tasks
 
 logger = logging.getLogger(__name__)
 
@@ -85,20 +83,13 @@ def _run_parser(job: Job, directory: Path, lost: Event) -> dict:
     return json.loads((directory / "artifact.json").read_text())
 
 
-def _enrich(artifact: dict, lost: Event) -> dict:
-    model = extractor.default_model()
-    if model is None:
-        return artifact
-    artifact, _ = enrich(artifact, model, rebuild=rebuild)
-    if lost.is_set():
-        raise LeaseLost
-    return artifact
-
-
 def _save_artifact(job: Job, artifact: dict, directory: Path) -> None:
     temporary_preview = artifact.pop("preview_file")
     artifact["sha256"] = job.sha256
     artifact["filename"] = job.name
+    extract = extractor.default_model() is not None
+    if extract:
+        artifact["profile"].setdefault("extraction", {}).update(status="running", started_at=time.time())
     preview_path = None
     try:
         with connection() as conn:
@@ -106,11 +97,20 @@ def _save_artifact(job: Job, artifact: dict, directory: Path) -> None:
             if temporary_preview:
                 preview_path = get_settings().storage / f"{job.document_id}.{job.token}.preview.pdf"
                 os.replace(directory / temporary_preview, preview_path)
-            publish_artifact(conn, job, artifact, preview_path.name if preview_path else None)
+            publish_artifact(conn, job, artifact, preview_path.name if preview_path else None, extract=extract)
     except Exception:
         if preview_path:
             preview_path.unlink(missing_ok=True)
         raise
+
+
+def _extract(job: Job) -> None:
+    """Model metadata for a published document. A failure leaves rule metadata and still finishes the job."""
+    tasks.run_extraction(job.document_id)
+    with connection() as conn:
+        artifact = get_artifact(conn, job.document_id)
+        require_lease(conn, job)
+        finish_job(conn, job, has_warnings=bool(artifact and artifact["warnings"]))
 
 
 def _fail(job: Job, error: JobFailure) -> None:
@@ -125,6 +125,9 @@ def run_once() -> bool:
     heartbeat = Thread(target=_heartbeat, args=(job, stopped, lost), daemon=True)
     heartbeat.start()
     try:
+        if job.status == "extracting":
+            _extract(job)
+            return True
         with connection() as conn:
             existing = get_artifact(conn, job.document_id)
             if existing is not None:
@@ -134,8 +137,7 @@ def run_once() -> bool:
                 return True
         with TemporaryDirectory(prefix=".parse-", dir=get_settings().storage) as raw_directory:
             directory = Path(raw_directory)
-            parsed = _enrich(_run_parser(job, directory, lost), lost)
-            _save_artifact(job, parsed, directory)
+            _save_artifact(job, _run_parser(job, directory, lost), directory)
     except LeaseLost:
         logger.info("Job %s was cancelled or its lease expired", job.id)
     except JobFailure as error:

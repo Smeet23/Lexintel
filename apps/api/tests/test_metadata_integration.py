@@ -178,7 +178,14 @@ class MetadataIntegrationTests(unittest.TestCase):
             patch("lexintel.metadata.extractor.default_model", return_value=rerun_model),
         ):
             response = self.api.post(f"/matters/{matter}/documents/{notice['id']}/metadata/rerun")
-        self.assertEqual(response.status_code, 202, response.text)
+            self.assertEqual(response.status_code, 202, response.text)
+            # The job row is the queue: a second request is refused, and the worker runs the extraction.
+            self.assertEqual(self._documents(matter)["notice.txt"]["ingestion_status"], "extract_queued")
+            again = self.api.post(f"/matters/{matter}/documents/{notice['id']}/metadata/rerun")
+            self.assertEqual(again.status_code, 409)
+            while run_once():
+                pass
+        self.assertEqual(self._documents(matter)["notice.txt"]["ingestion_status"], "ready")
         view = self.api.get(f"/matters/{matter}/documents/{notice['id']}/metadata").json()
         self.assertEqual(view["extraction"]["status"], "complete")
         self.assertEqual(view["values"]["notice_date"]["value"], "2024-06-06")

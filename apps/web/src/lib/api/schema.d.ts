@@ -708,7 +708,7 @@ export interface components {
              * Ingestion Status
              * @enum {string}
              */
-            ingestion_status: "queued" | "parsing" | "retrying" | "ready" | "ready_with_warnings" | "failed" | "cancelled";
+            ingestion_status: "queued" | "parsing" | "retrying" | "extract_queued" | "extracting" | "ready" | "ready_with_warnings" | "failed" | "cancelled";
             /** Jurisdiction */
             jurisdiction: string | null;
             /**

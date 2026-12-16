@@ -42,6 +42,8 @@ const STATUS_BADGE: Record<string, "active" | "processing" | "error" | "closed">
 }
 
 const INGESTION_LABELS: Record<string, string> = {
+  extract_queued: "Ready · details pending",
+  extracting: "Ready · extracting details",
   ready_with_warnings: "Ready with warnings",
   retrying: "Retrying",
 }

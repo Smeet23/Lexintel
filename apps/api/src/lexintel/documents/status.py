@@ -8,6 +8,9 @@ STATUSES = {
     "queued": ("uploaded", 1, 12, "Document queued"),
     "parsing": ("chunking", 2, 35, "Extracting document content"),
     "retrying": ("chunking", 2, 35, "Waiting to retry processing"),
+    # Searchable already; only model metadata is pending, so these do not count as processing.
+    "extract_queued": ("ready", 3, 100, "Ready. Extracting document details"),
+    "extracting": ("ready", 3, 100, "Ready. Extracting document details"),
     "ready": ("ready", 3, 100, "Ingestion complete"),
     "ready_with_warnings": ("ready", 3, 100, "Ingestion complete with warnings"),
     "failed": ("error", 3, 100, "Ingestion failed"),
@@ -56,7 +59,18 @@ def progress_snapshot(documents) -> dict | None:
         if active
         else (
             next(
-                (status for status in ("failed", "ready_with_warnings", "ready", "cancelled") if counts[status]),
+                (
+                    status
+                    for status in (
+                        "failed",
+                        "extracting",
+                        "extract_queued",
+                        "ready_with_warnings",
+                        "ready",
+                        "cancelled",
+                    )
+                    if counts[status]
+                ),
                 "ready",
             )
         )

@@ -825,6 +825,8 @@
               "queued",
               "parsing",
               "retrying",
+              "extract_queued",
+              "extracting",
               "ready",
               "ready_with_warnings",
               "failed",

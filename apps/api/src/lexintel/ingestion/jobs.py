@@ -1,4 +1,9 @@
-"""SQL for ingestion jobs: claim with a lease, renew it, check it, and move the job between statuses."""
+"""SQL for ingestion jobs: claim with a lease, renew it, check it, and move the job between statuses.
+
+A job has two phases on one row. Parsing (`queued`, `retrying`, `parsing`) publishes the artifact with
+rule metadata, so the document is searchable at once. Model metadata (`extract_queued`, `extracting`)
+runs afterwards, and parse work is always claimed first.
+"""
 
 from dataclasses import dataclass
 from uuid import UUID, uuid4
@@ -32,6 +37,7 @@ class Job:
     file_type: str
     original_path: str
     sha256: str
+    status: str  # the phase claimed: "parsing" or "extracting"
 
 
 def claim_job() -> Job | None:
@@ -46,27 +52,35 @@ def claim_job() -> Job | None:
             """,
             (settings.max_attempts,),
         )
+        # The document is published before extraction, so an extraction that keeps dying just ends.
+        conn.execute(
+            """
+            UPDATE ingestion_jobs SET status = 'ready', lease_token = NULL, lease_until = NULL, updated_at = now()
+            WHERE status = 'extracting' AND lease_until < now() AND attempts >= %s
+            """,
+            (settings.max_attempts,),
+        )
         row = conn.execute(
             """
             WITH candidate AS (
-                SELECT j.id
+                SELECT j.id, j.status IN ('extract_queued', 'extracting') AS extract
                 FROM ingestion_jobs j
                 WHERE j.attempts < %s AND (
-                   (j.status IN ('queued', 'retrying') AND j.available_at <= now())
-                   OR (j.status = 'parsing' AND j.lease_until < now())
+                   (j.status IN ('queued', 'retrying', 'extract_queued') AND j.available_at <= now())
+                   OR (j.status IN ('parsing', 'extracting') AND j.lease_until < now())
                 )
-                ORDER BY j.available_at, j.created_at
+                ORDER BY j.status IN ('extract_queued', 'extracting'), j.available_at, j.created_at
                 LIMIT 1
                 FOR UPDATE OF j SKIP LOCKED
             )
             UPDATE ingestion_jobs j
-            SET status = 'parsing',
+            SET status = CASE WHEN candidate.extract THEN 'extracting' ELSE 'parsing' END,
                 lease_token = %s, lease_until = now() + (%s * interval '1 second'),
                 attempts = j.attempts + 1, error_code = NULL, error_detail = NULL, updated_at = now()
             FROM candidate, documents d
             WHERE j.id = candidate.id AND d.id = j.document_id
             RETURNING j.id, j.document_id, j.lease_token AS token, j.attempts,
-                      d.name, d.file_type, d.original_path, d.sha256
+                      d.name, d.file_type, d.original_path, d.sha256, j.status
             """,
             (settings.max_attempts, token, settings.lease_seconds),
         ).fetchone()
@@ -103,8 +117,8 @@ def renew_lease(job: Job) -> bool:
         return bool(cursor.rowcount)
 
 
-def publish_artifact(conn, job: Job, artifact: dict, preview_name: str | None) -> None:
-    """Store the parsed artifact (and the Word preview's file name) and finish the job.
+def publish_artifact(conn, job: Job, artifact: dict, preview_name: str | None, *, extract: bool) -> None:
+    """Store the parsed artifact (and the Word preview's file name); queue model metadata or finish.
 
     The insert fills the search passages through a trigger; the ranking service embeds them locally.
     """
@@ -114,7 +128,24 @@ def publish_artifact(conn, job: Job, artifact: dict, preview_name: str | None) -
         "INSERT INTO parsed_documents (document_id, artifact, source) VALUES (%s, %s, %s)",
         (job.document_id, *split_artifact(artifact)),
     )
-    finish_job(conn, job, has_warnings=bool(artifact["warnings"]))
+    if extract:
+        queue_extraction(conn, job.document_id)
+    else:
+        finish_job(conn, job, has_warnings=bool(artifact["warnings"]))
+
+
+def queue_extraction(conn, document_id) -> bool:
+    """Queue model metadata for a published document; False while its job is still parsing or extracting."""
+    row = conn.execute(
+        """
+        UPDATE ingestion_jobs SET status = 'extract_queued', attempts = 0, available_at = now(),
+            lease_token = NULL, lease_until = NULL, error_code = NULL, error_detail = NULL, updated_at = now()
+        WHERE document_id = %s AND status IN ('parsing', 'ready', 'ready_with_warnings')
+        RETURNING id
+        """,
+        (document_id,),
+    ).fetchone()
+    return row is not None
 
 
 def finish_job(conn, job: Job, *, has_warnings: bool) -> None:

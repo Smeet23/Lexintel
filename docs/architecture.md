@@ -58,7 +58,7 @@ apps/web (Next.js, :3000) ──HTTP──► api (FastAPI, :8000) ──► Pos
 | `conversations`, `matter_queries` | Chat | Questions, answers and the sources and verified citations saved with them |
 | `schema_migrations` | Migration runner | Applied migration versions |
 
-An ingestion job moves `queued → parsing → ready` (or `ready_with_warnings`). Publishing the artifact fills `lexical_passages` through a trigger, so the document is searchable at once; the ranking service adds its local vectors in the background, and search uses BM25 alone until they exist. A metadata correction that changes the passages rewrites the artifact in place, and the same trigger and cascade refresh search. Failures retry with backoff up to three attempts (`retrying`), then `failed`; `cancelled` is set by the user.
+An ingestion job moves `queued → parsing → extract_queued → extracting → ready` (or `ready_with_warnings`). Parsing publishes the artifact with rule metadata; model metadata (Codex) is a second phase on the same row, claimed only when no parse work is waiting, so uploads never queue behind the model. Re-extract and type corrections set the job back to `extract_queued`. Without a model the job goes straight from `parsing` to `ready`. Publishing the artifact fills `lexical_passages` through a trigger, so the document is searchable at once; the ranking service adds its local vectors in the background, and search uses BM25 alone until they exist. A metadata correction that changes the passages rewrites the artifact in place, and the same trigger and cascade refresh search. Failures retry with backoff up to three attempts (`retrying`), then `failed`; `cancelled` is set by the user.
 
 ## Frontend: `apps/web/src`
 

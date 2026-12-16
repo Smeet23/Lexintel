@@ -1,18 +1,18 @@
 """HTTP routes for document schemas and per-document metadata: view, correct and re-run."""
 
-import time
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from lexintel.config import get_settings
 from lexintel.db import connection
 from lexintel.documents.queries import get_artifact, get_document
 from lexintel.errors import Conflict
+from lexintel.ingestion.jobs import queue_extraction
 from lexintel.metadata import TYPES, describe, queries
 from lexintel.metadata.schemas import DocumentMetadataResponse, MetadataCorrection, SchemaDescription
 from lexintel.metadata.service import CorrectionError, apply_corrections, metadata_view
-from lexintel.metadata.tasks import mark_running, run_extraction
+from lexintel.metadata.tasks import mark_running
 from lexintel.parsing.pipeline import rebuild
 
 router = APIRouter()
@@ -45,7 +45,7 @@ def get_metadata(matter_id: UUID, document_id: UUID):
 
 
 @router.patch("/matters/{matter_id}/documents/{document_id}/metadata", response_model=DocumentMetadataResponse)
-def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrection, background: BackgroundTasks):
+def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrection):
     with connection() as conn:
         artifact = _parsed(conn, matter_id, document_id, lock=True)
         try:
@@ -57,9 +57,14 @@ def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrectio
         except ValueError as error:
             raise HTTPException(422, "The document could not be restructured for that type") from error
         queries.save_artifact(conn, document_id, artifact)
-        if changed and get_settings().answer_url:
+        # A new type has new fields: the worker extracts them with the model.
+        if (
+            changed
+            and get_settings().answer_url
+            and get_settings().metadata_model
+            and queue_extraction(conn, document_id)
+        ):
             mark_running(conn, document_id, artifact)
-            background.add_task(run_extraction, document_id)
         return metadata_view(artifact)
 
 
@@ -68,14 +73,13 @@ def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrectio
     status_code=202,
     response_model=DocumentMetadataResponse,
 )
-def rerun_metadata(matter_id: UUID, document_id: UUID, background: BackgroundTasks):
+def rerun_metadata(matter_id: UUID, document_id: UUID):
     if not get_settings().answer_url or not get_settings().metadata_model:
         raise HTTPException(409, "Metadata extraction model is not configured")
     with connection() as conn:
         artifact = _parsed(conn, matter_id, document_id, lock=True)
-        extraction = artifact["profile"].get("extraction", {})
-        if extraction.get("status") == "running" and time.time() - extraction.get("started_at", 0) < 900:
-            raise HTTPException(409, "Metadata extraction is already running")
+        # The worker runs it; the job row is the queue, so a restart cannot strand it.
+        if not queue_extraction(conn, document_id):
+            raise HTTPException(409, "Metadata extraction is already queued or running")
         mark_running(conn, document_id, artifact)
-    background.add_task(run_extraction, document_id)
     return metadata_view(artifact)

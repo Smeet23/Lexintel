@@ -8,7 +8,7 @@ from uuid import UUID
 
 from lexintel.documents.queries import split_artifact
 
-ACTIVE_JOBS = ["queued", "parsing", "retrying"]
+ACTIVE_JOBS = ["queued", "parsing", "retrying", "extract_queued", "extracting"]
 
 
 def save_artifact(conn, document_id: UUID, artifact: dict) -> None:

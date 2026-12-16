@@ -211,7 +211,7 @@ Extraction runs in two stages:
 
 1. **Rules**, inside the parser: a scored classifier and per-type patterns. They
    need no network and always run.
-2. **Model**, in the worker after parsing: when the rules are unsure of the type, the
+2. **Model**, in the worker after the document is published and searchable: when the rules are unsure of the type, the
    Codex answer service classifies the document. It then proposes the remaining
    fields from the opening, closing and most relevant passages. Every proposed
    value must quote the document. The quote is located in the page text and stored

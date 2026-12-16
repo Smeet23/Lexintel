@@ -1,4 +1,4 @@
-"""Run model metadata extraction for one stored document, outside the request that asked for it."""
+"""Model metadata extraction for one published document, run by the worker's extraction phase."""
 
 import logging
 import time
@@ -31,7 +31,11 @@ def extract(document_id: UUID) -> None:
     model = extractor.default_model()
     with connection() as conn:
         artifact = get_artifact(conn, document_id)
-    if artifact is None or model is None:
+    if artifact is None:
+        return
+    if model is None:  # The model was switched off after the job was queued.
+        with connection() as conn:
+            queries.mark_extraction_partial(conn, document_id)
         return
     # The model call can take minutes: run it with no transaction open, then merge into the current row.
     updated, changed = enrich(artifact, model, rebuild=rebuild)
