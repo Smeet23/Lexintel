@@ -15,7 +15,6 @@ from reportlab.pdfgen.canvas import Canvas
 from lexintel import config
 from lexintel.db import connection
 from lexintel.http.app import app
-from lexintel.ingestion.embeddings import DIMENSIONS, EmbeddingBatch, EmbeddingFailure
 from lexintel.ingestion.worker import claim_job, run_once
 from lexintel.ranking.service import index_batch
 
@@ -105,22 +104,6 @@ def render_word():
     return stream.getvalue()
 
 
-class OfflineEmbedder:
-    def __init__(self, failure_on=None):
-        self.requests = []
-        self.failure_on = failure_on
-
-    def embed(self, texts):
-        self.requests.append(tuple(texts))
-        if len(self.requests) == self.failure_on:
-            raise EmbeddingFailure("provider_http_429", "Simulated rate limit", retryable=True)
-        vectors = []
-        for passage in texts:
-            digest = sha256(passage.encode()).digest()
-            vectors.append([float(digest[i % len(digest)] + 1) / 256 for i in range(DIMENSIONS)])
-        return EmbeddingBatch(vectors, sum(len(passage.split()) for passage in texts))
-
-
 @unittest.skipUnless(
     os.getenv("LEXINTEL_INTEGRATION_TESTS") == "1", "requires a dedicated PostgreSQL database and parser tools"
 )
@@ -128,7 +111,6 @@ class IngestionIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.api = TestClient(app)
         self.matter_ids = []
-        self.embedder = OfflineEmbedder()
         self.assertEqual(self.api.get("/health").status_code, 200)
 
     def tearDown(self):
@@ -173,12 +155,11 @@ class IngestionIntegrationTests(unittest.TestCase):
         }
         matter_id = self._matter(list(inputs.items()))
         for _ in inputs:
-            self.assertTrue(run_once(self.embedder))
+            self.assertTrue(run_once())
         documents = self._documents(matter_id)
         self.assertEqual(documents["bad.pdf"]["ingestion_status"], "failed")
         for name in set(inputs) - {"bad.pdf"}:
             self.assertIn(documents[name]["ingestion_status"], {"ready", "ready_with_warnings"}, documents[name])
-            self.assertGreater(documents[name]["embedding_requests"], 0)
 
         contract = self._artifact(matter_id, documents["agreement.pdf"])
         self.assertEqual(contract["profile"]["type"], "agreement")
@@ -222,54 +203,38 @@ class IngestionIntegrationTests(unittest.TestCase):
         self.assertEqual(original.content, inputs["agreement.docx"])
 
         with connection() as conn:
+            # Publishing the artifact fills the BM25 passages search reads.
             hit = conn.execute(
                 """
-                SELECT c.content, vector_dims(c.embedding) AS dimensions
-                FROM document_chunks c JOIN documents d ON c.document_id = d.id
-                WHERE d.matter_id = %s AND d.id = %s
-                ORDER BY search_text <@> to_bm25query('early termination', 'document_chunks_bm25')
+                SELECT search_text FROM lexical_passages
+                WHERE matter_id = %s AND document_id = %s
+                ORDER BY search_text <@> to_bm25query('early termination', 'lexical_passages_bm25')
                 LIMIT 1
                 """,
                 (matter_id, documents["agreement.pdf"]["id"]),
             ).fetchone()
-        self.assertEqual(hit["dimensions"], 1024)
-        self.assertIn("Early termination", hit["content"])
+        self.assertIn("Early termination", hit["search_text"])
 
-    def test_keyless_parse_duplicate_upload_and_cached_retry(self):
+    def test_parse_duplicate_upload_and_retry_rules(self):
         matter_id = self._matter([("agreement.txt", AGREEMENT)])
-        with patch("lexintel.ingestion.worker.embedding_key", return_value=""):
-            self.assertTrue(run_once())
+        self.assertTrue(run_once())
         doc = self._documents(matter_id)["agreement.txt"]
-        self.assertEqual(doc["ingestion_status"], "awaiting_index")
-        self.assertEqual(doc["embedding_requests"], 0)
+        self.assertEqual(doc["ingestion_status"], "ready")
         artifact = self._artifact(matter_id, doc)
         self.assertTrue(artifact["chunks"])
 
         identical = self.api.post(f"/matters/{matter_id}/documents", files={"file": ("another.txt", AGREEMENT)})
         self.assertEqual(identical.json()["id"], doc["id"])
-        retry_url = f"/matters/{matter_id}/documents/{doc['id']}/retry"
-        self.assertEqual(self.api.post(retry_url).status_code, 202)
-
-        provider = OfflineEmbedder(failure_on=2)
-        with patch("lexintel.ingestion.indexing.MAX_BATCH_ITEMS", 1):
-            self.assertTrue(run_once(provider))
-            self.assertEqual(self._documents(matter_id)["agreement.txt"]["ingestion_status"], "retrying")
-            with connection() as conn:
-                conn.execute("UPDATE ingestion_jobs SET available_at = now() WHERE id = %s", (doc["task_id"],))
-            self.assertTrue(run_once(provider))
-
-        finished = self._documents(matter_id)["agreement.txt"]
-        self.assertEqual(finished["ingestion_status"], "ready")
-        self.assertEqual(provider.requests.count(provider.requests[0]), 1)
+        # A finished document has nothing to retry, and nothing is left for a worker to claim.
+        self.assertEqual(self.api.post(f"/matters/{matter_id}/documents/{doc['id']}/retry").status_code, 409)
         self.assertIsNone(claim_job())
         self.assertEqual(len(self.api.get(f"/matters/{matter_id}/chunks").json()), len(artifact["chunks"]))
 
-    def test_ask_retrieves_keyless_evidence_and_scopes_chat_and_sources(self):
+    def test_ask_retrieves_evidence_and_scopes_chat_and_sources(self):
         first = self._matter([("statement.txt", b"The approved payment is exactly fifty dollars.\n")])
         second = self._matter([("unrelated.txt", b"The approved payment is exactly ninety dollars.\n")])
-        with patch("lexintel.ingestion.worker.embedding_key", return_value=""):
-            self.assertTrue(run_once())
-            self.assertTrue(run_once())
+        self.assertTrue(run_once())
+        self.assertTrue(run_once())
         first_url = f"/matters/{first}"
         second_url = f"/matters/{second}"
         result = self.api.post(f"{first_url}/ask", json={"question": "What is the approved payment?"})
@@ -279,7 +244,6 @@ class IngestionIntegrationTests(unittest.TestCase):
         self.assertEqual(len(body["sources"]), 1)
         self.assertIn("fifty dollars", body["sources"][0]["content"])
         self.assertEqual(body["sources"][0]["pages"], [1])
-        self.assertEqual(self._documents(first)["statement.txt"]["embedding_requests"], 0)
         conversation = body["conversation_id"]
         restored = self.api.get(f"{first_url}/conversations/{conversation}").json()["queries"]
         self.assertEqual(restored[0]["citations"], body["sources"])
@@ -311,8 +275,7 @@ class IngestionIntegrationTests(unittest.TestCase):
 
     def test_local_vectors_follow_passage_replacement(self):
         matter = self._matter([("original.txt", b"The retention period is ten days.\n")])
-        with patch("lexintel.ingestion.worker.embedding_key", return_value=""):
-            self.assertTrue(run_once())
+        self.assertTrue(run_once())
         document = self._documents(matter)["original.txt"]["id"]
         embedder = Mock()
         embedder.encode.return_value.tolist.return_value = [[1.0] + [0.0] * 383]
@@ -341,14 +304,13 @@ class IngestionIntegrationTests(unittest.TestCase):
             conn.execute(
                 "UPDATE ingestion_jobs SET lease_until = now() - interval '1 second' WHERE id = %s", (claim.id,)
             )
-        self.assertTrue(run_once(self.embedder))
+        self.assertTrue(run_once())
         ready = self._documents(matter_id)["expired.txt"]
         self.assertEqual(ready["ingestion_status"], "ready")
         self.assertEqual(ready["attempts"], 2)
 
         second = self._matter([("cancelled.txt", AMENDMENT)])
         self.assertTrue(self.api.post(f"/matters/{second}/cancel").json()["cancelled"])
-        self.assertFalse(run_once(self.embedder))
+        self.assertFalse(run_once())
         cancelled = self._documents(second)["cancelled.txt"]
         self.assertEqual(cancelled["ingestion_status"], "cancelled")
-        self.assertEqual(cancelled["embedding_requests"], 0)

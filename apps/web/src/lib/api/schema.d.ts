@@ -688,10 +688,6 @@ export interface components {
             document_title: string | null;
             /** Document Type */
             document_type: string | null;
-            /** Embedding Requests */
-            embedding_requests: number;
-            /** Embedding Tokens */
-            embedding_tokens: number;
             /** Error Code */
             error_code: string | null;
             /** Error Detail */
@@ -712,7 +708,7 @@ export interface components {
              * Ingestion Status
              * @enum {string}
              */
-            ingestion_status: "queued" | "parsing" | "indexing" | "retrying" | "awaiting_index" | "ready" | "ready_with_warnings" | "failed" | "cancelled";
+            ingestion_status: "queued" | "parsing" | "retrying" | "ready" | "ready_with_warnings" | "failed" | "cancelled";
             /** Jurisdiction */
             jurisdiction: string | null;
             /**

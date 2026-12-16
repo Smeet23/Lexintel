@@ -6,7 +6,7 @@ from lexintel.errors import NotFound
 
 DOCUMENT_SELECT = """
     SELECT d.*, j.id AS task_id, j.status AS ingestion_status, j.attempts,
-           j.error_code, j.error_detail, j.updated_at, j.available_at, j.embedding_requests, j.embedding_tokens,
+           j.error_code, j.error_detail, j.updated_at, j.available_at,
            p.artifact #>> '{profile,type}' AS document_type,
            p.artifact #>> '{profile,metadata,jurisdiction,value}' AS jurisdiction,
            p.artifact #>> '{profile,subtype}' AS document_subtype,
@@ -83,12 +83,12 @@ def queue_ingestion(conn, document_id: UUID) -> None:
 
 
 def retry_ingestion(conn, document_id: UUID) -> bool:
-    """Queue a failed, paused or cancelled job again; False when the job is not in one of those states."""
+    """Queue a failed or cancelled job again; False when the job is not in one of those states."""
     row = conn.execute(
         """
         UPDATE ingestion_jobs SET status = 'queued', attempts = 0, available_at = now(),
             error_code = NULL, error_detail = NULL, updated_at = now()
-        WHERE document_id = %s AND status IN ('failed', 'awaiting_index', 'cancelled')
+        WHERE document_id = %s AND status IN ('failed', 'cancelled')
         RETURNING id
         """,
         (document_id,),
@@ -132,12 +132,12 @@ def agreement_candidates(conn, matter_id: UUID) -> list[dict]:
 
 
 def list_chunks(conn, matter_id: UUID, document_id: UUID | None = None) -> list[dict]:
-    """Parsed passages in reading order, including ones not yet indexed."""
+    """Parsed passages in reading order."""
     condition = " AND d.id = %s" if document_id else ""
     params = (matter_id, document_id) if document_id else (matter_id,)
     return conn.execute(
         """
-        SELECT COALESCE(c.id::text, d.id::text || ':' || (entry.ordinal - 1)::text) AS id,
+        SELECT d.id::text || ':' || (entry.ordinal - 1)::text AS id,
                entry.chunk ->> 'content' AS content, entry.chunk -> 'source_spans' AS source_spans,
                entry.chunk ->> 'kind' AS section_type,
                COALESCE(entry.chunk ->> 'section_name', '') AS section_name,
@@ -145,7 +145,6 @@ def list_chunks(conn, matter_id: UUID, document_id: UUID | None = None) -> list[
         FROM documents d
         JOIN parsed_documents p ON p.document_id = d.id
         CROSS JOIN LATERAL jsonb_array_elements(p.artifact -> 'chunks') WITH ORDINALITY AS entry(chunk, ordinal)
-        LEFT JOIN document_chunks c ON c.document_id = d.id AND c.ordinal = entry.ordinal - 1
         WHERE d.matter_id = %s
         """
         + condition

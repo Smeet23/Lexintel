@@ -66,11 +66,11 @@ Visit the matter's Documents tab or use these API routes with the IDs returned f
 
 | Route                                                 | Output                                                                             |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `GET /matters/{matter}/documents`                     | Job status, warnings, and embedding request and token counts                       |
+| `GET /matters/{matter}/documents`                     | Job status and warnings                                                            |
 | `GET /matters/{matter}/documents/{document}/artifact` | Pages and coordinates, profile, sections, tables, references, chunks, and warnings |
 | `GET /matters/{matter}/documents/{document}/preview`  | PDF or rendered Word preview and plain-text originals                              |
-| `GET /matters/{matter}/chunks?document_id={document}` | Parsed chunks, including when indexing is paused                                   |
-| `POST /matters/{matter}/documents/{document}/retry`   | Requeue an eligible job using any existing parse and completed embedding batches   |
+| `GET /matters/{matter}/chunks?document_id={document}` | Parsed chunks in reading order                                                     |
+| `POST /matters/{matter}/documents/{document}/retry`   | Requeue a failed or cancelled job                                                  |
 
 ## Database migrations
 
@@ -133,11 +133,9 @@ pnpm scrape --from 01-01-2024 --to 31-01-2024 --no-r2
 
 Scrape runs also exit non-zero if any search window, PDF download, or R2 upload fails, including partial failures. Re-run the same date range to retry missing objects. HTTP 429 and server errors are retried with exponential backoff. `--dry-run` requires `--sync`; it cannot be used for a scrape. Use a dated manifest name for each batch to keep separate runs from replacing the same R2 manifest.
 
-## Embedding cost
+## Cost
 
-Paid indexing is off by default. Parsing, OCR, metadata, and table extraction run locally and still produce a readable artifact. A successfully parsed document stays in `awaiting_index` until indexing is enabled. To enable it, set `LEXINTEL_PAID_INDEXING=1` and provide `OPENROUTER_API_KEY` to the worker in your local environment or ignored `.env`. Recreate the worker with `docker compose up -d worker`, then retry the documents you want indexed.
-
-Indexing uses Voyage 4 Large at 1,024 dimensions. The worker batches distinct search passages, reuses successful batches after retries, and deduplicates identical uploads within a matter. It records successful provider request counts and input tokens. The worker rejects a document if the combined UTF-8 size of its distinct embedding inputs exceeds 2 MB.
+Ingestion and search make no paid calls. Parsing, OCR, layout, metadata rules, BM25 and the local E5 and MiniLM models all run on the machine; answers and model metadata go through the signed-in Codex CLI. A job finishes as `ready` (or `ready_with_warnings`) as soon as its parsed artifact is published, and its passages are searchable from then on.
 
 ## Tests
 
@@ -147,11 +145,11 @@ Run the fast checks from the repository root:
 pnpm test
 ```
 
-Run the integration suite against a separate Docker project. It exercises the real database, job worker, Docling, Tesseract, and LibreOffice with simulated embeddings.
+Run the integration suite against a separate Docker project. It exercises the real database, job worker, Docling, Tesseract, and LibreOffice.
 
 ```bash
 docker compose -p lexintel-test run --rm --build --user root -T \
-  -e LEXINTEL_INTEGRATION_TESTS=1 -e LEXINTEL_PAID_INDEXING=0 \
+  -e LEXINTEL_INTEGRATION_TESTS=1 \
   -v "$PWD/apps/api/tests:/tests:ro" -v "$PWD/apps/api/benchmarks:/app/benchmarks:ro" worker \
   sh -c 'uv sync --locked --group parser --group storage && python -m unittest discover -s /tests -v'
 ```
@@ -228,7 +226,7 @@ time limit. Expect roughly 30 to 90 seconds of model time per document.
 
 In the **Documents** tab, a **Details** view shows the fields with links to their
 source passages. You can correct a value or the document type there. A type change
-rebuilds the document's sections and re-indexes it. **Re-extract** runs the model
+rebuilds the document's sections and search passages in place. **Re-extract** runs the model
 again and keeps corrected fields. The document list can be filtered by type and
 party; the API also accepts `date_from` and `date_to`.
 

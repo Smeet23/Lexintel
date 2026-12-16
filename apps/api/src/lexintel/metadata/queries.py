@@ -1,38 +1,18 @@
-"""SQL for stored artifacts: save corrections and model results, and requeue indexing when passages change."""
+"""SQL for stored artifacts: save corrections and model results.
+
+Changed passages need no extra step: a trigger refreshes the search passages and the ranking service
+embeds the new ones locally.
+"""
 
 from uuid import UUID
 
 from psycopg.types.json import Jsonb
 
-ACTIVE_JOBS = ["queued", "parsing", "indexing", "retrying"]
+ACTIVE_JOBS = ["queued", "parsing", "retrying"]
 
 
 def save_artifact(conn, document_id: UUID, artifact: dict) -> None:
     conn.execute("UPDATE parsed_documents SET artifact = %s WHERE document_id = %s", (Jsonb(artifact), document_id))
-
-
-def requeue_for_index(conn, document_id: UUID, *, skip_active: bool = False) -> None:
-    """Drop the published vectors and queue the job so the worker indexes the new passages.
-
-    `skip_active` leaves a job alone while a worker may still be processing it (used by the backfill).
-    """
-    conn.execute("DELETE FROM document_chunks WHERE document_id = %s", (document_id,))
-    conn.execute(
-        """
-        UPDATE ingestion_jobs SET status = 'queued', attempts = 0, available_at = now(), lease_token = NULL,
-            lease_until = NULL, error_code = NULL, error_detail = NULL, updated_at = now()
-        WHERE document_id = %s
-        """
-        + (" AND status <> ALL(%s)" if skip_active else ""),
-        (document_id, ACTIVE_JOBS) if skip_active else (document_id,),
-    )
-
-
-def store(conn, document_id: UUID, artifact: dict, *, chunks_changed: bool) -> None:
-    save_artifact(conn, document_id, artifact)
-    if chunks_changed:
-        # New sections and passages: drop published vectors and let the worker index again.
-        requeue_for_index(conn, document_id)
 
 
 def mark_extraction_partial(conn, document_id: UUID) -> None:

@@ -46,7 +46,7 @@ def get_matter(matter_id: UUID):
 def cancel_matter(matter_id: UUID):
     with connection() as conn:
         queries.get_matter(conn, matter_id)
-        cancelled = queries.cancel_jobs(conn, matter_id, list(ACTIVE | {"awaiting_index"}))
+        cancelled = queries.cancel_jobs(conn, matter_id, list(ACTIVE))
         return {
             "id": matter_id,
             "cancelled": cancelled > 0,

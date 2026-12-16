@@ -11,7 +11,6 @@ from lexintel.db import connection
 from lexintel.http.app import app
 from lexintel.ingestion.worker import run_once
 from lexintel.metadata import resolve_fields
-from test_integration import OfflineEmbedder
 
 NOTICE = b"""R. K. MEHTA
 Advocate
@@ -75,11 +74,8 @@ class MetadataIntegrationTests(unittest.TestCase):
         return {doc["name"]: doc for doc in response.json()}
 
     def _process(self, model):
-        with (
-            patch("lexintel.metadata.extractor.default_model", return_value=model),
-            patch("lexintel.ingestion.worker.embedding_key", return_value=""),
-        ):
-            while run_once(OfflineEmbedder()):
+        with patch("lexintel.metadata.extractor.default_model", return_value=model):
+            while run_once():
                 pass
 
     def test_worker_extracts_and_api_serves_corrects_and_filters(self):
@@ -129,10 +125,10 @@ class MetadataIntegrationTests(unittest.TestCase):
         self.assertEqual(set(self._documents(matter, party="arvind")), {"notice.txt"})
         self.assertEqual(self.api.get(f"/matters/{matter}/documents", params={"date_from": "June"}).status_code, 422)
 
-        # A field correction keeps passages and vectors in place.
+        # A field correction keeps the search passages in place.
         with connection() as conn:
             chunks_before = conn.execute(
-                "SELECT count(*) AS n FROM document_chunks WHERE document_id = %s", (notice["id"],)
+                "SELECT count(*) AS n FROM lexical_passages WHERE document_id = %s", (notice["id"],)
             ).fetchone()["n"]
         response = self.api.patch(
             f"/matters/{matter}/documents/{notice['id']}/metadata", json={"fields": {"notice_date": "2024-06-06"}}
@@ -144,7 +140,7 @@ class MetadataIntegrationTests(unittest.TestCase):
         with connection() as conn:
             self.assertEqual(
                 conn.execute(
-                    "SELECT count(*) AS n FROM document_chunks WHERE document_id = %s", (notice["id"],)
+                    "SELECT count(*) AS n FROM lexical_passages WHERE document_id = %s", (notice["id"],)
                 ).fetchone()["n"],
                 chunks_before,
             )
@@ -153,7 +149,7 @@ class MetadataIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(bad.status_code, 422)
 
-        # A type correction rebuilds the document and queues it for indexing again.
+        # A type correction rebuilds the document in place; the document stays ready and searchable.
         with config.override(answer_url=""):
             response = self.api.patch(
                 f"/matters/{matter}/documents/{minutes['id']}/metadata",
@@ -161,8 +157,6 @@ class MetadataIntegrationTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["classification"]["method"], "user")
-        self.assertEqual(self._documents(matter)["minutes.txt"]["ingestion_status"], "queued")
-        self._process(None)
         minutes = self._documents(matter)["minutes.txt"]
         self.assertEqual(
             (minutes["document_type"], minutes["document_subtype"], minutes["ingestion_status"]),

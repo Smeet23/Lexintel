@@ -1,4 +1,4 @@
-"""Run leased ingestion jobs: parse in a subprocess, extract metadata, save the artifact, index its passages."""
+"""Run leased ingestion jobs: parse in a subprocess, extract metadata, publish the artifact."""
 
 import contextlib
 import json
@@ -14,20 +14,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 
-import httpx
 import psycopg
 
-from lexintel.config import embedding_key, get_settings
+from lexintel.config import get_settings
 from lexintel.db import connection
 from lexintel.documents.queries import get_artifact
-from lexintel.ingestion.embeddings import Embedder, EmbeddingFailure, OpenRouterEmbedder
-from lexintel.ingestion.indexing import index_chunks
 from lexintel.ingestion.jobs import (
     Job,
+    JobFailure,
     LeaseLost,
-    await_key,
     claim_job,
     fail_job,
+    finish_job,
     publish_artifact,
     renew_lease,
     require_lease,
@@ -55,12 +53,8 @@ def _run_parser(job: Job, directory: Path, lost: Event) -> dict:
     path = get_settings().storage / job.original_path
     with path.open("rb") as original:
         if sha256(original.read()).hexdigest() != job.sha256:
-            raise EmbeddingFailure("source_changed", "Original file does not match its recorded hash")
-    parser_environment = {
-        key: value
-        for key, value in os.environ.items()
-        if key not in {"OPENROUTER_API_KEY", "OPENROUTER_API_KEY_FILE", "DATABASE_URL"}
-    }
+            raise JobFailure("source_changed", "Original file does not match its recorded hash")
+    parser_environment = {key: value for key, value in os.environ.items() if key != "DATABASE_URL"}
     task = subprocess.Popen(
         [sys.executable, "-m", "lexintel.parsing.pipeline", str(path), job.file_type, str(directory)],
         stdout=subprocess.DEVNULL,
@@ -74,7 +68,7 @@ def _run_parser(job: Job, directory: Path, lost: Event) -> dict:
             if lost.wait(0.25):
                 raise LeaseLost
             if time.monotonic() >= deadline:
-                raise EmbeddingFailure("parser_timeout", "Document processing exceeded its time limit", retryable=True)
+                raise JobFailure("parser_timeout", "Document processing exceeded its time limit", retryable=True)
     finally:
         if task.poll() is None:
             with contextlib.suppress(ProcessLookupError):
@@ -86,7 +80,7 @@ def _run_parser(job: Job, directory: Path, lost: Event) -> dict:
         failure = directory / "failure.json"
         if failure.is_file():
             detail = json.loads(failure.read_text())["detail"]
-        raise EmbeddingFailure("parse_failed", detail, retryable=task.returncode < 0)
+        raise JobFailure("parse_failed", detail, retryable=task.returncode < 0)
 
     return json.loads((directory / "artifact.json").read_text())
 
@@ -101,7 +95,7 @@ def _enrich(artifact: dict, lost: Event) -> dict:
     return artifact
 
 
-def _save_artifact(job: Job, artifact: dict, directory: Path) -> dict:
+def _save_artifact(job: Job, artifact: dict, directory: Path) -> None:
     temporary_preview = artifact.pop("preview_file")
     artifact["sha256"] = job.sha256
     artifact["filename"] = job.name
@@ -117,14 +111,13 @@ def _save_artifact(job: Job, artifact: dict, directory: Path) -> dict:
         if preview_path:
             preview_path.unlink(missing_ok=True)
         raise
-    return artifact
 
 
-def _fail(job: Job, error: EmbeddingFailure) -> None:
+def _fail(job: Job, error: JobFailure) -> None:
     fail_job(job, error.code, error.detail, retryable=error.retryable)
 
 
-def run_once(embedder: Embedder | None = None) -> bool:
+def run_once() -> bool:
     job = claim_job()
     if job is None:
         return False
@@ -133,31 +126,19 @@ def run_once(embedder: Embedder | None = None) -> bool:
     heartbeat.start()
     try:
         with connection() as conn:
-            artifact = get_artifact(conn, job.document_id)
-        if artifact is None:
-            with TemporaryDirectory(prefix=".parse-", dir=get_settings().storage) as raw_directory:
-                directory = Path(raw_directory)
-                parsed = _enrich(_run_parser(job, directory, lost), lost)
-                artifact = _save_artifact(job, parsed, directory)
-        if embedder is not None:
-            index_chunks(job, artifact, embedder, lost)
-        else:
-            try:
-                key = embedding_key()
-            except OSError as error:
-                raise EmbeddingFailure("unreadable_key_file", "Embedding key file could not be read") from error
-            if key:
-                with httpx.Client(
-                    base_url="https://openrouter.ai",
-                    headers={"Authorization": f"Bearer {key}"},
-                    timeout=httpx.Timeout(45, connect=10),
-                ) as client:
-                    index_chunks(job, artifact, OpenRouterEmbedder(client), lost)
-            else:
-                await_key(job)
+            existing = get_artifact(conn, job.document_id)
+            if existing is not None:
+                # Already published (a job requeued after parsing): nothing left to do.
+                require_lease(conn, job)
+                finish_job(conn, job, has_warnings=bool(existing["warnings"]))
+                return True
+        with TemporaryDirectory(prefix=".parse-", dir=get_settings().storage) as raw_directory:
+            directory = Path(raw_directory)
+            parsed = _enrich(_run_parser(job, directory, lost), lost)
+            _save_artifact(job, parsed, directory)
     except LeaseLost:
         logger.info("Job %s was cancelled or its lease expired", job.id)
-    except EmbeddingFailure as error:
+    except JobFailure as error:
         try:
             _fail(job, error)
         except LeaseLost:
@@ -165,7 +146,7 @@ def run_once(embedder: Embedder | None = None) -> bool:
         logger.info("Job %s stopped with %s", job.id, error.code)
     except Exception as error:
         with contextlib.suppress(LeaseLost, psycopg.Error):
-            _fail(job, EmbeddingFailure("worker_error", "Unexpected ingestion worker error", retryable=True))
+            _fail(job, JobFailure("worker_error", "Unexpected ingestion worker error", retryable=True))
         logger.error("Job %s failed with %s", job.id, type(error).__name__)
     finally:
         stopped.set()

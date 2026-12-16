@@ -42,7 +42,6 @@ const STATUS_BADGE: Record<string, "active" | "processing" | "error" | "closed">
 }
 
 const INGESTION_LABELS: Record<string, string> = {
-  awaiting_index: "Parsed",
   ready_with_warnings: "Ready with warnings",
   retrying: "Retrying",
 }

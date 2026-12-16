@@ -82,13 +82,3 @@ def override(**changes) -> Iterator[Settings]:
         yield _current
     finally:
         _current = previous
-
-
-def embedding_key() -> str:
-    """The OpenRouter key when paid indexing is enabled, else "". Read on every call, never cached."""
-    if os.getenv("LEXINTEL_PAID_INDEXING") != "1":
-        return ""
-    key_file = os.getenv("OPENROUTER_API_KEY_FILE")
-    if key_file:
-        return Path(key_file).read_text().strip()
-    return os.getenv("OPENROUTER_API_KEY", "").strip()

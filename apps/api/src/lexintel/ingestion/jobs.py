@@ -13,6 +13,16 @@ class LeaseLost(Exception):
     pass
 
 
+class JobFailure(Exception):
+    """A job step failed; `retryable` failures are retried with backoff while attempts remain."""
+
+    def __init__(self, code: str, detail: str, *, retryable: bool = False):
+        super().__init__(detail)
+        self.code = code
+        self.detail = detail
+        self.retryable = retryable
+
+
 @dataclass(frozen=True)
 class Job:
     id: UUID
@@ -33,25 +43,25 @@ def claim_job() -> Job | None:
             UPDATE ingestion_jobs SET status = 'failed', lease_token = NULL, lease_until = NULL,
                 error_code = 'attempts_exhausted', error_detail = 'Worker lease expired after the final attempt',
                 updated_at = now()
-            WHERE status IN ('parsing', 'indexing') AND lease_until < now() AND attempts >= %s
+            WHERE status = 'parsing' AND lease_until < now() AND attempts >= %s
             """,
             (settings.max_attempts,),
         )
         row = conn.execute(
             """
             WITH candidate AS (
-                SELECT j.id, p.document_id IS NOT NULL AS already_parsed
-                FROM ingestion_jobs j LEFT JOIN parsed_documents p ON p.document_id = j.document_id
+                SELECT j.id
+                FROM ingestion_jobs j
                 WHERE j.attempts < %s AND (
                    (j.status IN ('queued', 'retrying') AND j.available_at <= now())
-                   OR (j.status IN ('parsing', 'indexing') AND j.lease_until < now())
+                   OR (j.status = 'parsing' AND j.lease_until < now())
                 )
                 ORDER BY j.available_at, j.created_at
                 LIMIT 1
                 FOR UPDATE OF j SKIP LOCKED
             )
             UPDATE ingestion_jobs j
-            SET status = CASE WHEN candidate.already_parsed THEN 'indexing' ELSE 'parsing' END,
+            SET status = 'parsing',
                 lease_token = %s, lease_until = now() + (%s * interval '1 second'),
                 attempts = j.attempts + 1, error_code = NULL, error_detail = NULL, updated_at = now()
             FROM candidate, documents d
@@ -95,30 +105,27 @@ def renew_lease(job: Job) -> bool:
 
 
 def publish_artifact(conn, job: Job, artifact: dict, preview_name: str | None) -> None:
-    """Store the parsed artifact (and the Word preview's file name) and move the job on to indexing."""
+    """Store the parsed artifact (and the Word preview's file name) and finish the job.
+
+    The insert fills the search passages through a trigger; the ranking service embeds them locally.
+    """
     if preview_name:
         conn.execute("UPDATE documents SET preview_path = %s WHERE id = %s", (preview_name, job.document_id))
     conn.execute(
         "INSERT INTO parsed_documents (document_id, artifact) VALUES (%s, %s)",
         (job.document_id, Jsonb(artifact)),
     )
-    conn.execute("UPDATE ingestion_jobs SET status = 'indexing', updated_at = now() WHERE id = %s", (job.id,))
+    finish_job(conn, job, has_warnings=bool(artifact["warnings"]))
 
 
-def await_key(job: Job) -> None:
-    """Park a parsed job until paid indexing is enabled."""
-    with connection() as conn:
-        require_lease(conn, job)
-        conn.execute(
-            """
-            UPDATE ingestion_jobs SET status = 'awaiting_index', lease_token = NULL, lease_until = NULL,
-                error_code = 'embedding_key_missing',
-                error_detail = 'Parsed document is available. Enable paid indexing and add a key to publish vectors.',
-                updated_at = now()
-            WHERE id = %s
-            """,
-            (job.id,),
-        )
+def finish_job(conn, job: Job, *, has_warnings: bool) -> None:
+    conn.execute(
+        """
+        UPDATE ingestion_jobs SET status = %s, lease_token = NULL, lease_until = NULL, updated_at = now()
+        WHERE id = %s
+        """,
+        ("ready_with_warnings" if has_warnings else "ready", job.id),
+    )
 
 
 def fail_job(job: Job, code: str, detail: str, *, retryable: bool) -> None:

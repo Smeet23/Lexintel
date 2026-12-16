@@ -24,11 +24,7 @@ class ContractTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 201, response.text)
         self.matter = response.json()["id"]
-        with (
-            patch("lexintel.ingestion.worker.embedding_key", return_value=""),
-            patch("lexintel.metadata.extractor.default_model", return_value=None),
-        ):
-            # No embedding key: documents parse and wait for indexing, so cancel and retry both apply.
+        with patch("lexintel.metadata.extractor.default_model", return_value=None):
             while run_once():
                 pass
 
@@ -48,7 +44,7 @@ class ContractTests(unittest.TestCase):
         self.ok("GET", matter)
         self.ok("GET", f"{matter}/status")
         documents = self.ok("GET", f"{matter}/documents")
-        self.assertEqual(documents[0]["ingestion_status"], "awaiting_index")
+        self.assertEqual(documents[0]["ingestion_status"], "ready")
         document = f"{matter}/documents/{documents[0]['id']}"
         self.ok("GET", f"{matter}/documents", params={"type": "agreement", "date_from": "2000-01-01", "party": "a"})
         self.ok("GET", document)
@@ -71,9 +67,10 @@ class ContractTests(unittest.TestCase):
         history = self.ok("GET", f"{matter}/queries")
         self.ok("DELETE", f"{matter}/queries/{history[0]['id']}")
         self.ok("DELETE", f"{matter}/queries")
-        self.ok("POST", f"{matter}/cancel")
-        self.ok("POST", f"{document}/retry")
+        # A queued upload is active, so cancelling the matter cancels it and the retry requeues it.
         uploaded = self.ok(
             "POST", f"{matter}/documents", files={"file": ("note.txt", b"A short note about the matter.")}
         )
+        self.ok("POST", f"{matter}/cancel")
+        self.ok("POST", f"{matter}/documents/{uploaded['id']}/retry")
         self.ok("DELETE", f"{matter}/documents/{uploaded['id']}")

@@ -7,9 +7,7 @@ from uuid import UUID
 from lexintel.http.schemas import SourceSpan, Stored, Strict
 from lexintel.matters.schemas import MatterStatus
 
-IngestionStatus = Literal[
-    "queued", "parsing", "indexing", "retrying", "awaiting_index", "ready", "ready_with_warnings", "failed", "cancelled"
-]
+IngestionStatus = Literal["queued", "parsing", "retrying", "ready", "ready_with_warnings", "failed", "cancelled"]
 
 
 class IngestionWarning(Stored):
@@ -34,8 +32,6 @@ class DocumentResponse(Strict):
     error_detail: str | None
     updated_at: datetime
     available_at: datetime
-    embedding_requests: int
-    embedding_tokens: int
     document_type: str | None
     document_subtype: str | None
     document_title: str | None

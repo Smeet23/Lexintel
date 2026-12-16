@@ -80,13 +80,11 @@ def main():
             chunks_changed = chunks_changed or model_changed
         after = updated["profile"]["type"]
         changed_types += before != after
-        logger.info("%s: %s -> %s%s", row["name"], before, after, " (re-index)" if chunks_changed else "")
+        logger.info("%s: %s -> %s%s", row["name"], before, after, " (new passages)" if chunks_changed else "")
         if args.dry_run:
             continue
         with connection() as conn:
             queries.save_artifact(conn, row["document_id"], updated)
-            if chunks_changed:
-                queries.requeue_for_index(conn, row["document_id"], skip_active=True)
     logger.info("%d documents, %d changed type%s", len(rows), changed_types, " (dry run)" if args.dry_run else "")
 
 

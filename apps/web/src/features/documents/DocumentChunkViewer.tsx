@@ -23,7 +23,7 @@ export function DocumentChunkViewer({ matterId, document: doc }: DocumentChunkVi
   const [view, setView] = useState<"details" | "passages">("details")
   const [evidence, setEvidence] = useState<{ span: SourceSpan; chunkId: string | null } | null>(null)
   const status = doc.ingestion_status ?? doc.status
-  const parsed = doc.chunk_count > 0 || status === "awaiting_index"
+  const parsed = doc.chunk_count > 0
 
   useEffect(() => {
     setView("details")
@@ -57,7 +57,7 @@ export function DocumentChunkViewer({ matterId, document: doc }: DocumentChunkVi
 
   const downloadUrl = documentDownloadUrl(matterId, doc.id)
   const previewUrl = doc.file_type === "docx" && doc.chunk_count > 0 ? documentPreviewUrl(matterId, doc.id) : null
-  const canRetry = status === "failed" || status === "awaiting_index" || status === "cancelled"
+  const canRetry = status === "failed" || status === "cancelled"
   const notice =
     doc.error_detail ??
     (doc.warnings?.length ? "Processing reported warnings. Some passages or tables may be incomplete." : null)

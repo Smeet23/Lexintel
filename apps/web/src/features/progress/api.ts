@@ -2,7 +2,7 @@ import { API_URL } from "@/lib/api/client"
 
 /** One server-sent event from GET /matters/{id}/progress (not part of the OpenAPI schema). */
 export interface ProgressEvent {
-  stage: "uploaded" | "chunking" | "embedding" | "ready" | "error"
+  stage: "uploaded" | "chunking" | "ready" | "error"
   step: number
   total_steps: number
   progress: number

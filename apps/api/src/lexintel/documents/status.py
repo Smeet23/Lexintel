@@ -2,18 +2,16 @@
 
 from collections import Counter
 
-ACTIVE = {"queued", "parsing", "indexing", "retrying"}
+ACTIVE = {"queued", "parsing", "retrying"}
 # job status -> (progress stage, step, percent, message)
 STATUSES = {
     "queued": ("uploaded", 1, 12, "Document queued"),
     "parsing": ("chunking", 2, 35, "Extracting document content"),
     "retrying": ("chunking", 2, 35, "Waiting to retry processing"),
-    "indexing": ("embedding", 3, 75, "Indexing validated passages"),
-    "ready": ("ready", 4, 100, "Ingestion complete"),
-    "ready_with_warnings": ("ready", 4, 100, "Ingestion complete with warnings"),
-    "awaiting_index": ("ready", 4, 100, "Parsing complete. Indexing is paused"),
-    "failed": ("error", 4, 100, "Ingestion failed"),
-    "cancelled": ("error", 4, 100, "Ingestion cancelled"),
+    "ready": ("ready", 3, 100, "Ingestion complete"),
+    "ready_with_warnings": ("ready", 3, 100, "Ingestion complete with warnings"),
+    "failed": ("error", 3, 100, "Ingestion failed"),
+    "cancelled": ("error", 3, 100, "Ingestion cancelled"),
 }
 
 
@@ -58,11 +56,7 @@ def progress_snapshot(documents) -> dict | None:
         if active
         else (
             next(
-                (
-                    status
-                    for status in ("failed", "awaiting_index", "ready_with_warnings", "ready", "cancelled")
-                    if counts[status]
-                ),
+                (status for status in ("failed", "ready_with_warnings", "ready", "cancelled") if counts[status]),
                 "ready",
             )
         )
@@ -72,7 +66,7 @@ def progress_snapshot(documents) -> dict | None:
     return {
         "stage": stage,
         "step": step,
-        "total_steps": 4,
+        "total_steps": 3,
         "progress": progress,
         "overall_progress": progress,
         "message": message,

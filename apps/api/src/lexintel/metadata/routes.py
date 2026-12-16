@@ -56,7 +56,7 @@ def correct_metadata(matter_id: UUID, document_id: UUID, body: MetadataCorrectio
             raise HTTPException(422, str(error)) from error
         except ValueError as error:
             raise HTTPException(422, "The document could not be restructured for that type") from error
-        queries.store(conn, document_id, artifact, chunks_changed=changed)
+        queries.save_artifact(conn, document_id, artifact)
         if changed and get_settings().answer_url:
             mark_running(conn, document_id, artifact)
             background.add_task(run_extraction, document_id)

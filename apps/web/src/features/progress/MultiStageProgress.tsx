@@ -7,11 +7,10 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { ProgressEvent } from "./api"
 
-// The API reports step 1-4: queued, reading the document, indexing passages, then ready (or error).
+// The API reports step 1-3: queued, reading the document, then ready (or error).
 const STAGES = [
   { key: "uploaded", label: "Queued" },
   { key: "chunking", label: "Read" },
-  { key: "embedding", label: "Index" },
   { key: "ready", label: "Ready" },
 ]
 

@@ -773,14 +773,6 @@
             ],
             "title": "Document Type"
           },
-          "embedding_requests": {
-            "title": "Embedding Requests",
-            "type": "integer"
-          },
-          "embedding_tokens": {
-            "title": "Embedding Tokens",
-            "type": "integer"
-          },
           "error_code": {
             "anyOf": [
               {
@@ -832,9 +824,7 @@
             "enum": [
               "queued",
               "parsing",
-              "indexing",
               "retrying",
-              "awaiting_index",
               "ready",
               "ready_with_warnings",
               "failed",
@@ -914,8 +904,6 @@
           "error_detail",
           "updated_at",
           "available_at",
-          "embedding_requests",
-          "embedding_tokens",
           "document_type",
           "document_subtype",
           "document_title",

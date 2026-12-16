@@ -9,7 +9,7 @@ apps/web (Next.js, :3000) ──HTTP──► api (FastAPI, :8000) ──► Pos
                                       │                        ▲   ▲
                                       ├──► ranking (:8001) ────┘   │   local E5 embeddings + MiniLM reranker
                                       └──► codex (:8002, host) ◄───┼── answers and metadata, via `codex exec`
-                                    worker ── polls ingestion_jobs ┘   parse → metadata → index
+                                    worker ── polls ingestion_jobs ┘   parse → metadata → publish
                                     migrate ── one-shot, applies SQL migrations before the others start
 ```
 
@@ -30,7 +30,7 @@ apps/web (Next.js, :3000) ──HTTP──► api (FastAPI, :8000) ──► Pos
 | `matters/`, `documents/`, `chat/` | One feature each. `routes.py` handles HTTP only, `queries.py` holds the feature's SQL, `schemas.py` its request and response models. `documents/files.py` stages and stores uploads; `chat/service.py` runs retrieve, generate and record; `chat/grounding.py` builds the prompt and verifies quotes. |
 | `metadata/` | Document types and fields (`registry`), rule classification (`classifier`), rule extraction (`captures`, then `rules`), model extraction with quote verification (`extractor`, `verify`), normalization, corrections (`service`), its routes, queries and the `backfill` command. |
 | `parsing/` | Turning a file into an artifact: PDF text and OCR (`native_pdf`, `pdf_pages`), layout (`layout`), the parse subprocess (`pipeline`), sections, chunks and references (`structure`), shared text helpers (`text`). |
-| `ingestion/` | The worker loop (`worker`), job leasing and status SQL (`jobs`), paid embeddings and chunk publication (`indexing`, `embeddings`). |
+| `ingestion/` | The worker loop (`worker`), and job leasing, status and publication SQL (`jobs`). |
 | `search/` | BM25 and hybrid retrieval over a matter's passages. |
 | `ranking/`, `codex/` | The two separate services and their models. |
 | `scraper/` | The Supreme Court judgment scraper and its R2 storage. |
@@ -51,15 +51,14 @@ apps/web (Next.js, :3000) ──HTTP──► api (FastAPI, :8000) ──► Pos
 | --- | --- | --- |
 | `matters` | API | A matter's name |
 | `documents` | API (upload), worker (preview path) | One uploaded file; unique per matter and SHA-256 |
-| `ingestion_jobs` | API (queue, retry, cancel), worker (lease, status) | One job per document: status, attempts, lease, errors, embedding usage |
+| `ingestion_jobs` | API (queue, retry, cancel), worker (lease, status) | One job per document: status, attempts, lease, errors |
 | `parsed_documents` | Worker, metadata corrections and backfill | The artifact: pages, profile and metadata, sections, chunks, references, warnings |
 | `lexical_passages` | Trigger on `parsed_documents` | The chunks' search text, BM25-indexed |
 | `local_passage_vectors` | Ranking service | Local E5 vectors for hybrid search |
-| `document_chunks`, `embedding_cache` | Worker, with paid indexing on | OpenRouter vectors (not read by search today) |
 | `conversations`, `matter_queries` | Chat | Questions, answers and the sources and verified citations saved with them |
 | `schema_migrations` | Migration runner | Applied migration versions |
 
-An ingestion job moves `queued → parsing → indexing → ready` (or `ready_with_warnings`). Without an embedding key it stops at `awaiting_index`, with search still working through BM25 and local vectors. Failures retry with backoff up to three attempts (`retrying`), then `failed`; `cancelled` is set by the user.
+An ingestion job moves `queued → parsing → ready` (or `ready_with_warnings`). Publishing the artifact fills `lexical_passages` through a trigger, so the document is searchable at once; the ranking service adds its local vectors in the background, and search uses BM25 alone until they exist. A metadata correction that changes the passages rewrites the artifact in place, and the same trigger and cascade refresh search. Failures retry with backoff up to three attempts (`retrying`), then `failed`; `cancelled` is set by the user.
 
 ## Frontend: `apps/web/src`
 

@@ -40,6 +40,6 @@ def extract(document_id: UUID) -> None:
         if current is None:
             return
         if changed and current["profile"]["type"] == artifact["profile"]["type"]:
-            queries.store(conn, document_id, updated, chunks_changed=True)
+            queries.save_artifact(conn, document_id, updated)
         else:
-            queries.store(conn, document_id, merge_model_metadata(current, updated), chunks_changed=False)
+            queries.save_artifact(conn, document_id, merge_model_metadata(current, updated))
