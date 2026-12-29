@@ -2,23 +2,17 @@
 
 import re
 from bisect import bisect_left, bisect_right
-from collections import Counter
 
-from lexintel.parsing.native_pdf import DOTTED_NUMBER, PARAGRAPH_NUMBER
-from lexintel.parsing.text import DATE_TEXT, iso_date, source_span, text_lines
+from lexintel.parsing.text import source_span, text_lines
 
-DOTTED_REFERENCE = r"\d+(?:\.\d+)*(?:\([\w]+\))*"
+DOTTED_NUMBER = re.compile(r"^\s*(?:SECTION\s+)?(?P<label>\d+(?:\.\d+)+(?:\([\w]+\))*)\.?[ \t]+(?=\S)", re.IGNORECASE)
+PARAGRAPH_NUMBER = re.compile(r"^\s*(?:¶\s*)?(?P<label>\d{1,4})[.)][ \t]+(?=\S)")
 HEADING = re.compile(
     r"^\s*(?P<kind>article|chapter|part|section|rule|count|schedule|exhibit|annex(?:ure)?|appendix)\s+(?P<label>[A-Z0-9][\w.()-]*)(?=\s|:|$)",
     re.I,
 )
 ROMAN_HEADING = re.compile(r"^\s*(?P<label>[IVXLCDM]+)\.\s+[A-Z][A-Z\s&,/-]{3,}$")
 SUBCLAUSE = re.compile(r"^\s*(?P<label>\([A-Za-z0-9]+\))[ \t]+(?=\S)")
-REFERENCE = re.compile(
-    rf"\b(?P<kind>section|clause|article|schedule|exhibit|annex(?:ure)?|appendix)\s+"
-    rf"(?P<label>{DOTTED_REFERENCE}|[IVXLCDM]+|[A-Z])(?!\w)",
-    re.I,
-)
 PAGE_MARKER = re.compile(r"^\s*(?:Page\s+\d+(?:\s+of\s+\d+)?|\d{1,4})\s*$", re.I)
 JUDGMENT_SUBPARAGRAPH = re.compile(
     r"^\s*(?:¶\s*)?(?!\d{1,2}\.\d{1,2}\.\d{4}\b)(?P<label>\d{1,4}(?:\.\d{1,3})+)\.?[ \t]+(?=\S)"
@@ -277,66 +271,3 @@ def build_structure(pages, profile, blocks, *, judgment_overlap=True):
 
     flush()
     return nodes, chunks
-
-
-def extract_references(pages, nodes, document_type):
-    key_counts = Counter(node["label"].casefold() for node in nodes if node["label"])
-    targets = {node["label"].casefold(): node for node in nodes if node["label"]}
-    references = []
-    for page in pages:
-        for match in REFERENCE.finditer(page.text):
-            kind, label = match["kind"].lower(), match["label"]
-            normalized = label.casefold()
-            target = targets.get(normalized)
-            if (
-                target
-                and target["source"]["page_number"] == page.number
-                and not page.text[target["source"]["start"] : match.start()].strip()
-                and target["source"]["start"] <= match.start() < target["source"]["end"]
-                and target["heading"].casefold().startswith(match[0].casefold())
-            ):
-                continue
-            following = page.text[match.end() : match.end() + 75]
-            amendment = document_type == "amendment" and re.match(
-                r"[ \t]+(?:of .{1,35} )?is[ \t]+(?:hereby[ \t]+)?(?:amended|replaced|deleted|restated)",
-                following,
-                re.I,
-            )
-            if amendment:
-                action = re.search(r"\b(amended|replaced|deleted|restated)\b", amendment[0], re.I)[1].lower()
-                relation = {"amended": "amends", "replaced": "replaces", "deleted": "deletes", "restated": "restates"}[
-                    action
-                ]
-            else:
-                relation = "refers_to"
-            target_id = None
-            if target and key_counts[normalized] == 1 and not amendment:
-                equivalent = {"section": {"section", "clause"}, "article": {"article"}, "clause": {"clause"}}
-                if target["kind"] in equivalent.get(kind, {kind}):
-                    target_id = target["id"]
-            references.append(
-                {
-                    "relation": relation,
-                    "target_kind": kind,
-                    "target_label": label,
-                    "target_node_id": target_id,
-                    "source": source_span(page, match.start(), match.end() + (len(amendment[0]) if amendment else 0)),
-                }
-            )
-    if document_type == "amendment":
-        title_and_date = rf"""(?P<title>[A-Z][A-Za-z' -]{{2,65}}?\b(?:Agreement|Contract))[, \t]+(?:dated|effective)(?:[ \t]+as[ \t]+of)?[ \t]+(?P<date>{DATE_TEXT})"""
-        qualified = re.compile(rf"\b(?:to (?:the )?|that certain |the ){title_and_date}", re.I)
-        standalone = re.compile(rf"^[ \t]*{title_and_date}", re.I | re.M)
-        for page in pages[:3]:
-            matches = list(qualified.finditer(page.text)) or list(standalone.finditer(page.text))
-            for match in matches:
-                references.append(
-                    {
-                        "relation": "amends_document",
-                        "target_title": match["title"].strip(),
-                        "target_date": iso_date(match["date"]),
-                        "target_node_id": None,
-                        "source": source_span(page, match.start(), match.end()),
-                    }
-                )
-    return references

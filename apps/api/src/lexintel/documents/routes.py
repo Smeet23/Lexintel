@@ -11,7 +11,6 @@ from lexintel.config import get_settings
 from lexintel.db import connection
 from lexintel.documents import queries
 from lexintel.documents.files import incoming, remove_files, save_files
-from lexintel.documents.links import link_known_agreements
 from lexintel.documents.schemas import ChunkResponse, DocumentResponse
 from lexintel.documents.status import document_response
 from lexintel.errors import Conflict
@@ -70,8 +69,6 @@ def get_artifact(matter_id: UUID, document_id: UUID):
         artifact = queries.get_artifact(conn, document_id)
         if artifact is None:
             raise Conflict("Document has not been parsed yet")
-        if any(ref["relation"] == "amends_document" for ref in artifact["references"]):
-            link_known_agreements(queries.agreement_candidates(conn, matter_id), artifact)
     return artifact
 
 
@@ -104,7 +101,6 @@ def list_chunks(matter_id: UUID, document_id: UUID | None = None):
         row
         | {
             "page_num": str(row["source_spans"][0]["page_number"] or ""),
-            "concepts": [],
         }
         for row in rows
     ]

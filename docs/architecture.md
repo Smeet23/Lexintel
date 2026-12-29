@@ -29,7 +29,7 @@ apps/web (Next.js, :3000) ──HTTP──► api (FastAPI, :8000) ──► Pos
 | `http/` | The FastAPI app (`create_app`), the error handler and the shared response-model bases. `export_openapi` writes the schema for the frontend. |
 | `matters/`, `documents/`, `chat/` | One feature each. `routes.py` handles HTTP only, `queries.py` holds the feature's SQL, `schemas.py` its request and response models. `documents/files.py` stages and stores uploads; `chat/service.py` runs retrieve, generate and record; `chat/grounding.py` builds the prompt and verifies quotes. |
 | `metadata/` | Document types and fields (`registry`), rule classification (`classifier`), rule extraction (`captures`, then `rules`), model extraction with quote verification (`extractor`, `verify`), normalization, corrections (`service`), its routes, queries and the `backfill` command. |
-| `parsing/` | Turning a file into an artifact: PDF text and OCR (`native_pdf`, `pdf_pages`), layout (`layout`), the parse subprocess (`pipeline`), sections, chunks and references (`structure`), shared text helpers (`text`). |
+| `parsing/` | Turning a file into an artifact: PDF text and OCR (`native_pdf`, `pdf_pages`), layout (`layout`), the parse subprocess (`pipeline`), sections and chunks (`structure`), shared text helpers (`text`). |
 | `ingestion/` | The worker loop (`worker`), and job leasing, status and publication SQL (`jobs`). |
 | `search/` | BM25 and hybrid retrieval over a matter's passages. |
 | `ranking/`, `codex/` | The two separate services and their models. |
@@ -52,7 +52,7 @@ apps/web (Next.js, :3000) ──HTTP──► api (FastAPI, :8000) ──► Pos
 | `matters` | API | A matter's name |
 | `documents` | API (upload), worker (preview path) | One uploaded file; unique per matter and SHA-256 |
 | `ingestion_jobs` | API (queue, retry, cancel), worker (lease, status) | One job per document: status, attempts, lease, errors |
-| `parsed_documents` | Worker, metadata corrections and backfill | The artifact: pages, profile and metadata, sections, chunks, references, warnings |
+| `parsed_documents` | Worker, metadata corrections and backfill | The artifact: pages, profile and metadata, sections, chunks, warnings |
 | `lexical_passages` | Trigger on `parsed_documents` | The chunks' search text, BM25-indexed |
 | `local_passage_vectors` | Ranking service | Local E5 vectors for hybrid search |
 | `conversations`, `matter_queries` | Chat | Questions, answers and the sources and verified citations saved with them |

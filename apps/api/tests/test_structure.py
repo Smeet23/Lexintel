@@ -3,7 +3,7 @@ import unittest
 from lexintel.metadata.captures import capture_fields
 from lexintel.metadata.classifier import classify
 from lexintel.parsing.native_pdf import Page
-from lexintel.parsing.structure import CHUNK_CHARACTERS, build_structure, extract_references
+from lexintel.parsing.structure import CHUNK_CHARACTERS, build_structure
 
 
 def page(text, number=1):
@@ -11,7 +11,7 @@ def page(text, number=1):
 
 
 class MetadataTests(unittest.TestCase):
-    def test_agreement_dates_roles_and_clause_links_are_evidence_backed(self):
+    def test_agreement_dates_roles_and_clauses_are_evidence_backed(self):
         document = page(
             "MASTER SERVICES AGREEMENT\n"
             'Made as of January 15, 2025 between Alpha Ltd ("Supplier") and Beta Ltd ("Customer").\n'
@@ -29,8 +29,6 @@ class MetadataTests(unittest.TestCase):
         nodes, chunks = build_structure([document], profile, [])
         clause = next(node for node in nodes if node["label"] == "7.3(b)")
         self.assertEqual(nodes[clause["parent_id"] - 1]["label"], "7.3")
-        references = extract_references([document], nodes, profile["type"])
-        self.assertEqual(references[0]["target_node_id"], clause["id"])
         for chunk in chunks:
             for source in chunk["source_spans"]:
                 self.assertEqual(document.text[source["start"] : source["end"]], source["text"])

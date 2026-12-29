@@ -160,13 +160,6 @@ export function DocumentChunkViewer({ matterId, document: doc }: DocumentChunkVi
 
       {statusPanel}
 
-      {/* Document summary bar (if available) */}
-      {doc.summary && (
-        <div className="px-4 py-2 border-b border-border bg-blue-50/50 shrink-0">
-          <p className="text-xs text-blue-800 leading-relaxed">{doc.summary}</p>
-        </div>
-      )}
-
       {/* Details / passages switch */}
       <div className="flex items-center gap-1 px-4 pt-2 border-b border-border bg-white shrink-0" role="tablist">
         {(["details", "passages"] as const).map((tab) => (

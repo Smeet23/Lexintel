@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
 from lexintel.chat import queries, service
 from lexintel.chat.schemas import (
@@ -24,8 +24,6 @@ router = APIRouter(prefix="/matters/{matter_id}")
 
 @router.post("/ask", response_model=AskResponse)
 def ask(matter_id: UUID, request: AskRequest):
-    if request.include_legal_research:
-        raise HTTPException(400, "Search is available for documents in this matter.")
     return service.ask(matter_id, request.question, request.conversation_id)
 
 

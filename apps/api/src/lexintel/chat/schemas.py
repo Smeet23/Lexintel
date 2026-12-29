@@ -14,7 +14,6 @@ AnswerStatus = Literal["retrieval_only", "error", "answered", "abstained", "unsu
 class AskRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     conversation_id: UUID | None = None
-    include_legal_research: bool = False
 
 
 class Source(Stored):

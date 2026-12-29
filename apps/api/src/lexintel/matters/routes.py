@@ -36,7 +36,6 @@ def list_matters():
 
 
 @router.get("/{matter_id}", response_model=MatterResponse)
-@router.get("/{matter_id}/status", response_model=MatterResponse)
 def get_matter(matter_id: UUID):
     with connection() as conn:
         return matter_response(queries.get_matter(conn, matter_id), list_documents(conn, matter_id))

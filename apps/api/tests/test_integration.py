@@ -184,14 +184,6 @@ class IngestionIntegrationTests(unittest.TestCase):
 
         amendment = self._artifact(matter_id, documents["amendment.txt"])
         self.assertEqual(amendment["profile"]["type"], "amendment")
-        self.assertTrue(
-            any(
-                ref["relation"] == "replaces" and ref.get("target_document_id") == documents["agreement.pdf"]["id"]
-                for ref in amendment["references"]
-            ),
-            amendment["references"],
-        )
-
         for filename, mode in (("scan.pdf", "ocr"), ("mixed.pdf", "mixed")):
             scan = self._artifact(matter_id, documents[filename])
             self.assertEqual(scan["pages"][0]["mode"], mode)

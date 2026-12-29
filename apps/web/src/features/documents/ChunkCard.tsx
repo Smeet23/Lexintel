@@ -127,20 +127,6 @@ export function ChunkCard({ chunk, isHighlighted }: ChunkCardProps) {
 
       {/* Content */}
       <p className="text-sm text-muted leading-relaxed whitespace-pre-wrap">{chunk.content}</p>
-
-      {/* Concepts */}
-      {chunk.concepts && chunk.concepts.length > 0 && (
-        <div className="flex flex-wrap gap-1 mt-2 pt-2 border-t border-border/50">
-          {chunk.concepts.map((concept) => (
-            <span
-              key={concept}
-              className="inline-flex items-center text-[10px] px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100"
-            >
-              {concept}
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
