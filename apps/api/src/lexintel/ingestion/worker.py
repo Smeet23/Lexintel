@@ -31,6 +31,7 @@ from lexintel.ingestion.jobs import (
     require_lease,
 )
 from lexintel.metadata import extractor, tasks
+from lexintel.metadata.queries import mark_extraction_partial
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +110,8 @@ def _extract(job: Job) -> None:
     tasks.run_extraction(job.document_id)
     with connection() as conn:
         artifact = get_artifact(conn, job.document_id)
+        # A finished job never leaves "running" behind. Artifact before job: the API's lock order.
+        mark_extraction_partial(conn, job.document_id)
         require_lease(conn, job)
         finish_job(conn, job, has_warnings=bool(artifact and artifact["warnings"]))
 
@@ -132,6 +135,7 @@ def run_once() -> bool:
             existing = get_artifact(conn, job.document_id)
             if existing is not None:
                 # Already published (a job requeued after parsing): nothing left to do.
+                mark_extraction_partial(conn, job.document_id)
                 require_lease(conn, job)
                 finish_job(conn, job, has_warnings=bool(existing["warnings"]))
                 return True

@@ -27,26 +27,37 @@ def enrich(artifact, model: StructuredModel, *, rebuild: Rebuild):
     """Run model classification and extraction on a parsed artifact. Never raises for model failures.
 
     `rebuild` is parsing.pipeline.rebuild, used when the model changes the document type.
-    Returns the (possibly rebuilt) artifact and whether its chunks changed.
+    Returns the (possibly rebuilt) artifact and whether its chunks changed. The given artifact is left
+    as it was, so the caller can compare it with the stored one.
     """
     pages, _ = pages_from_artifact(artifact)
-    profile = artifact["profile"]
+    artifact = artifact | {"profile": copy.deepcopy(artifact["profile"])}
+    changed = False
     try:
+        profile = artifact["profile"]
         if extract_with_model(profile, pages, model):
-            classification = profile["classification"]
             rebuilt = rebuild(artifact, profile["type"], profile.get("subtype"), method="model")
-            rebuilt["profile"]["classification"] = classification
+            rebuilt["profile"]["classification"] = profile["classification"]
             rebuilt["preview_file"] = artifact.get("preview_file")
-            artifact = rebuilt
+            keep_corrections(profile, rebuilt["profile"])
+            artifact, changed = rebuilt, True
             extract_with_model(artifact["profile"], pages, model, classify=False)
-            return artifact, True
     except ModelError as error:
         logger.warning("Metadata model unavailable: %s", error)
-        stamp(profile, status="partial", error=str(error))
+        stamp(artifact["profile"], status="partial", error=str(error))
     except Exception as error:  # A metadata failure must never fail ingestion.
         logger.exception("Metadata extraction failed")
-        stamp(profile, status="partial", error=type(error).__name__)
-    return artifact, False
+        stamp(artifact["profile"], status="partial", error=type(error).__name__)
+    return artifact, changed
+
+
+def keep_corrections(source, target):
+    """Copy the user's field corrections from one profile to another, where its type has those fields."""
+    allowed = {field.key for field in resolve_fields(target["type"], target.get("subtype"))}
+    target["metadata"].update(
+        {k: v for k, v in source["metadata"].items() if v.get("method") == "user" and k in allowed}
+    )
+    derive_document_date(target)
 
 
 def merge_model_metadata(current, updated):
@@ -117,10 +128,8 @@ def apply_corrections(artifact, *, rebuild: Rebuild, document_type=None, subtype
         if subtype is not None and subtype not in REGISTRY[document_type].subtypes:
             raise CorrectionError("Unknown subtype for this document type")
         if document_type != profile["type"]:
-            corrected = {key: value for key, value in profile["metadata"].items() if value.get("method") == "user"}
             rebuilt = rebuild(artifact, document_type, subtype, method="user")
-            allowed = {field.key for field in resolve_fields(document_type, subtype)}
-            rebuilt["profile"]["metadata"].update({k: v for k, v in corrected.items() if k in allowed})
+            keep_corrections(profile, rebuilt["profile"])
             artifact, profile, changed = rebuilt, rebuilt["profile"], True
         else:
             profile["subtype"] = subtype

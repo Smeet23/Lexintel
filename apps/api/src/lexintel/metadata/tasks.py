@@ -7,7 +7,7 @@ from uuid import UUID
 from lexintel.db import connection
 from lexintel.documents.queries import get_artifact
 from lexintel.metadata import extractor, queries
-from lexintel.metadata.service import enrich, merge_model_metadata
+from lexintel.metadata.service import enrich, keep_corrections, merge_model_metadata
 from lexintel.parsing.pipeline import rebuild
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,10 @@ def extract(document_id: UUID) -> None:
         current = get_artifact(conn, document_id, lock=True)
         if current is None:
             return
-        if changed and current["profile"]["type"] == artifact["profile"]["type"]:
+        profile = current["profile"]
+        user_typed = (profile.get("classification") or {}).get("method") == "user"
+        if changed and profile["type"] == artifact["profile"]["type"] and not user_typed:
+            keep_corrections(profile, updated["profile"])  # made while the model ran
             queries.save_artifact(conn, document_id, updated)
         else:
             queries.save_artifact(conn, document_id, merge_model_metadata(current, updated))
