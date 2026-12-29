@@ -132,18 +132,6 @@ def get_artifact(conn, document_id: UUID, *, lock: bool = False) -> dict | None:
     return None if row is None else row["artifact"] | row["source"]
 
 
-def agreement_candidates(conn, matter_id: UUID) -> list[dict]:
-    """Every parsed agreement in the matter, with its metadata and sections, for linking amendments."""
-    return conn.execute(
-        """
-        SELECT d.id, p.artifact #> '{profile,metadata}' AS metadata, p.artifact -> 'sections' AS sections
-        FROM documents d JOIN parsed_documents p ON p.document_id = d.id
-        WHERE d.matter_id = %s AND p.artifact #>> '{profile,type}' = 'agreement'
-        """,
-        (matter_id,),
-    ).fetchall()
-
-
 def list_chunks(conn, matter_id: UUID, document_id: UUID | None = None) -> list[dict]:
     """Parsed passages in reading order."""
     condition = " AND d.id = %s" if document_id else ""

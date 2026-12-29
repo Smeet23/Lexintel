@@ -7,7 +7,7 @@ export default function Faq() {
   const faqs = [
     {
       q: "How are answers supported?",
-      a: "Answers can include references to source documents, page numbers, and confidence scores to help you review the supporting material.",
+      a: "Answers cite the source document and page, and include quotes that are checked against the text.",
     },
     {
       q: "Where is my data hosted and processed?",
@@ -19,7 +19,7 @@ export default function Faq() {
     },
     {
       q: "What file formats are supported?",
-      a: "Available formats depend on the document processing service. Check the upload flow for the formats accepted by your workspace.",
+      a: "PDF, Word (.docx) and plain text files, up to 50 MB each and 250 pages per PDF.",
     },
     {
       q: "How does access control work?",

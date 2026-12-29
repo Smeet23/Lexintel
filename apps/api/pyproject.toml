@@ -11,9 +11,6 @@ dependencies = [
     "uvicorn>=0.34,<1",
 ]
 
-[project.scripts]
-lexintel-inspect = "lexintel.parsing.cli:main"
-
 [build-system]
 requires = ["uv_build>=0.9.17,<0.10"]
 build-backend = "uv_build"

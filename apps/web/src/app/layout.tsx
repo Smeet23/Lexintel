@@ -4,7 +4,7 @@ import "./globals.css"
 
 export const metadata: Metadata = {
   title: "LexIntel - Legal Intelligence Platform",
-  description: "Jurisdiction-aware legal AI with source citations and full audit trails",
+  description: "Search legal documents and get answers with sources you can check",
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

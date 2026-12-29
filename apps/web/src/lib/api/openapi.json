@@ -34,11 +34,6 @@
             ],
             "title": "Conversation Id"
           },
-          "include_legal_research": {
-            "default": false,
-            "title": "Include Legal Research",
-            "type": "boolean"
-          },
           "question": {
             "maxLength": 2000,
             "minLength": 1,
@@ -212,13 +207,6 @@
             "title": "Chunk Sequence",
             "type": "integer"
           },
-          "concepts": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Concepts",
-            "type": "array"
-          },
           "content": {
             "title": "Content",
             "type": "string"
@@ -254,8 +242,7 @@
           "section_type",
           "section_name",
           "chunk_sequence",
-          "page_num",
-          "concepts"
+          "page_num"
         ],
         "title": "ChunkResponse",
         "type": "object"
@@ -869,10 +856,6 @@
             "title": "Status",
             "type": "string"
           },
-          "summary": {
-            "title": "Summary",
-            "type": "null"
-          },
           "task_id": {
             "format": "uuid",
             "title": "Task Id",
@@ -914,8 +897,7 @@
           "extraction_status",
           "classification_method",
           "warnings",
-          "chunk_count",
-          "summary"
+          "chunk_count"
         ],
         "title": "DocumentResponse",
         "type": "object"
@@ -3095,46 +3077,6 @@
           }
         },
         "summary": "Delete Query"
-      }
-    },
-    "/matters/{matter_id}/status": {
-      "get": {
-        "operationId": "get_matter_matters__matter_id__status_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "matter_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Matter Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MatterResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Matter"
       }
     },
     "/schemas": {

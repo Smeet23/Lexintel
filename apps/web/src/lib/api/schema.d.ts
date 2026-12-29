@@ -335,23 +335,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/matters/{matter_id}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Matter */
-        get: operations["get_matter_matters__matter_id__status_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/schemas": {
         parameters: {
             query?: never;
@@ -403,11 +386,6 @@ export interface components {
         AskRequest: {
             /** Conversation Id */
             conversation_id?: string | null;
-            /**
-             * Include Legal Research
-             * @default false
-             */
-            include_legal_research: boolean;
             /** Question */
             question: string;
         };
@@ -480,8 +458,6 @@ export interface components {
         ChunkResponse: {
             /** Chunk Sequence */
             chunk_sequence: number;
-            /** Concepts */
-            concepts: string[];
             /** Content */
             content: string;
             /** Id */
@@ -725,8 +701,6 @@ export interface components {
              * @enum {string}
              */
             status: "processing" | "error" | "cancelled" | "ready";
-            /** Summary */
-            summary: null;
             /**
              * Task Id
              * Format: uuid
@@ -1875,37 +1849,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Deleted"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_matter_matters__matter_id__status_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                matter_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatterResponse"];
                 };
             };
             /** @description Validation Error */

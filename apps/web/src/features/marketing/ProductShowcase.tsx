@@ -1,6 +1,6 @@
 "use client"
 
-import { Scale, FileText, MessageSquare, Shield, BookOpen, Search, Home, Send, Paperclip, Settings } from "lucide-react"
+import { Scale, FileText, MessageSquare, BookOpen, Search, Home, Send, Paperclip } from "lucide-react"
 import { FadeIn } from "./FadeIn"
 
 export default function ProductShowcase() {
@@ -32,12 +32,7 @@ export default function ProductShowcase() {
                     <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-md bg-white text-foreground font-medium shadow-sm">
                       <Home className="h-4 w-4" /> Dashboard
                     </div>
-                    {[
-                      { icon: FileText, label: "Matters" },
-                      { icon: BookOpen, label: "Precedents" },
-                      { icon: Search, label: "Team" },
-                      { icon: Settings, label: "Settings" },
-                    ].map((item) => (
+                    {[{ icon: FileText, label: "Matters" }].map((item) => (
                       <div key={item.label} className="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-muted">
                         <item.icon className="h-4 w-4" /> {item.label}
                       </div>
@@ -63,8 +58,8 @@ export default function ProductShowcase() {
                   <div className="flex items-center gap-4 mb-10">
                     {[
                       { icon: MessageSquare, label: "Ask AI" },
-                      { icon: FileText, label: "Draft document" },
-                      { icon: Shield, label: "Review contract" },
+                      { icon: FileText, label: "Documents" },
+                      { icon: Search, label: "Key details" },
                     ].map((item) => (
                       <button
                         key={item.label}
@@ -96,7 +91,7 @@ export default function ProductShowcase() {
                     </div>
 
                     <p className="text-center text-[11px] text-muted/50 mt-3">
-                      Every answer includes source citations and confidence scores
+                      Answers include page numbers and checked quotes
                     </p>
                   </div>
                 </div>

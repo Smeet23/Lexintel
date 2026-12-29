@@ -51,7 +51,6 @@ class DocumentResponse(Strict):
     classification_method: str | None
     warnings: list[IngestionWarning]
     chunk_count: int
-    summary: None
 
 
 class ChunkResponse(Strict):
@@ -62,4 +61,3 @@ class ChunkResponse(Strict):
     section_name: str
     chunk_sequence: int
     page_num: str
-    concepts: list[str]

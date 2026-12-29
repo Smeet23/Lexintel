@@ -42,7 +42,6 @@ class ContractTests(unittest.TestCase):
         self.ok("GET", "/health")
         self.ok("GET", "/matters")
         self.ok("GET", matter)
-        self.ok("GET", f"{matter}/status")
         documents = self.ok("GET", f"{matter}/documents")
         self.assertEqual(documents[0]["ingestion_status"], "ready")
         document = f"{matter}/documents/{documents[0]['id']}"

@@ -7,37 +7,36 @@ export default function Platform() {
   const capabilities = [
     {
       icon: MessageSquare,
-      title: "AI-Powered Research",
+      title: "Ask Your Documents",
       description:
-        "Ask natural language questions across your entire document corpus. Get precise answers with inline citations and confidence scores.",
+        "Ask questions about a matter in plain language. Answers cite the source page and quote the passage they rely on.",
     },
     {
       icon: FileText,
-      title: "Contract Review",
+      title: "Key Details",
       description:
-        "Automated risk analysis identifies high-risk clauses, missing provisions, and compliance gaps across any agreement.",
+        "Parties, dates, courts, case numbers and more are extracted for each document type, and you can correct any of them.",
     },
     {
       icon: Brain,
-      title: "Draft Assistant",
+      title: "Checked Quotes",
       description:
-        "Generate legal documents with inline source references. Every assertion traced back to your uploaded authorities.",
+        "Every quote in an answer is checked against its source. When the documents don't answer a question, LexIntel says so.",
     },
     {
       icon: BookOpen,
-      title: "Precedent Library",
-      description: "Build a firm-wide knowledge base of approved outputs, research memos, and analytical frameworks.",
+      title: "Organized by Matter",
+      description: "Keep the files and saved conversations of each matter together, and search one matter at a time.",
     },
     {
       icon: Search,
       title: "Document Intelligence",
-      description: "Process PDFs, DOCX, and text files with automatic indexing and semantic search.",
+      description: "Upload PDF, Word and text files. Scanned pages in English and Hindi are read automatically.",
     },
     {
       icon: ListChecks,
-      title: "Audit Trail",
-      description:
-        "Complete transparency into every query, response, and citation. Full audit logging for compliance and quality control.",
+      title: "Find by Detail",
+      description: "Filter a matter's documents by type, date and party, and read each one passage by passage.",
     },
   ]
 
@@ -53,8 +52,7 @@ export default function Platform() {
               of legal work
             </h2>
             <p className="mt-5 text-[16px] text-muted leading-relaxed">
-              A comprehensive platform that combines AI research, contract analysis, and document drafting — all with
-              verifiable citations.
+              Search, key details and answers for the documents in your matters, with sources you can check.
             </p>
           </div>
         </FadeIn>

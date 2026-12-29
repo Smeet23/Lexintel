@@ -16,7 +16,6 @@
     "lint": "turbo run lint",
     "check-types": "turbo run check-types",
     "test": "turbo run test",
-    "cli": "pnpm --filter @lexintel/api run cli",
     "scrape": "pnpm --filter @lexintel/api run scrape",
     "format": "pnpm --filter '*' run format",
     "format:check": "turbo run format:check",

@@ -43,7 +43,6 @@ def matter_response(matter, documents):
 def document_response(doc):
     return {key: value for key, value in doc.items() if key not in {"original_path", "preview_path"}} | {
         "status": ui_status([doc["ingestion_status"]]),
-        "summary": None,
     }
 
 

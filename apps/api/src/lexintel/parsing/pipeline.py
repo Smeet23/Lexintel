@@ -12,7 +12,7 @@ from lexintel.metadata.rules import extract_rule_fields
 from lexintel.parsing.layout import extract_layout
 from lexintel.parsing.native_pdf import Page, pages_from_artifact
 from lexintel.parsing.pdf_pages import load_pdf
-from lexintel.parsing.structure import build_structure, extract_references
+from lexintel.parsing.structure import build_structure
 
 
 class ParseError(Exception):
@@ -249,7 +249,6 @@ def assemble(pages, modes, kind, blocks, tables, warnings, native_properties, ov
         "layout_blocks": blocks,
         "sections": sections,
         "tables": tables,
-        "references": extract_references(pages, sections, profile["type"]),
         "chunks": chunks,
         "warnings": warnings,
         "preview_file": None,

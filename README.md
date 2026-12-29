@@ -36,7 +36,6 @@ pnpm install
 | `pnpm test`                      | Backend fast test suite through `uv`                                                   |
 | `pnpm db:migrate`                | Apply pending database migrations (Compose does this on start)                         |
 | `pnpm gen:api`                   | Regenerate the frontend's API types after changing a backend route or response model   |
-| `pnpm cli -- <file.pdf>`         | Run the local PDF inspector                                                            |
 | `pnpm scrape --from 01-01-2024 --to 31-01-2024 --out judgments` | Download Supreme Court of India judgments by date, mirrored to R2 when configured |
 | `pnpm scrape --sync judgments`                             | Upload already-downloaded PDFs to R2 without re-scraping                           |
 
@@ -67,7 +66,7 @@ Visit the matter's Documents tab or use these API routes with the IDs returned f
 | Route                                                 | Output                                                                             |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `GET /matters/{matter}/documents`                     | Job status and warnings                                                            |
-| `GET /matters/{matter}/documents/{document}/artifact` | Pages and coordinates, profile, sections, tables, references, chunks, and warnings |
+| `GET /matters/{matter}/documents/{document}/artifact` | Pages and coordinates, profile, sections, tables, chunks, and warnings             |
 | `GET /matters/{matter}/documents/{document}/preview`  | PDF or rendered Word preview and plain-text originals                              |
 | `GET /matters/{matter}/chunks?document_id={document}` | Parsed chunks in reading order                                                     |
 | `POST /matters/{matter}/documents/{document}/retry`   | Requeue a failed or cancelled job                                                  |
@@ -152,12 +151,6 @@ docker compose -p lexintel-test run --rm --build --user root -T \
   -e LEXINTEL_INTEGRATION_TESTS=1 \
   -v "$PWD/apps/api/tests:/tests:ro" -v "$PWD/apps/api/benchmarks:/app/benchmarks:ro" worker \
   sh -c 'uv sync --locked --group parser --group storage && python -m unittest discover -s /tests -v'
-```
-
-The local native PDF inspector is also available without starting services:
-
-```bash
-pnpm cli -- /absolute/path/to/document.pdf
 ```
 
 ## Search uploaded evidence
