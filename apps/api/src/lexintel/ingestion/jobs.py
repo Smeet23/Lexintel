@@ -53,6 +53,16 @@ def claim_job() -> Job | None:
             (settings.max_attempts,),
         )
         # The document is published before extraction, so an extraction that keeps dying just ends.
+        # Its artifact is updated before its job: the API locks them in that order.
+        conn.execute(
+            """
+            UPDATE parsed_documents p SET artifact = jsonb_set(p.artifact, '{profile,extraction,status}', '"partial"')
+            FROM ingestion_jobs j
+            WHERE j.document_id = p.document_id AND j.status = 'extracting' AND j.lease_until < now()
+                AND j.attempts >= %s AND p.artifact #>> '{profile,extraction,status}' = 'running'
+            """,
+            (settings.max_attempts,),
+        )
         conn.execute(
             """
             UPDATE ingestion_jobs SET status = 'ready', lease_token = NULL, lease_until = NULL, updated_at = now()

@@ -2,8 +2,9 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import MagicMock, patch
 
-from lexintel.metadata import REGISTRY, TYPES, describe, resolve_fields
+from lexintel.metadata import REGISTRY, TYPES, describe, resolve_fields, tasks
 from lexintel.metadata.classifier import classify
 from lexintel.metadata.extractor import ModelError, extract_with_model, output_schema
 from lexintel.metadata.normalize import jurisdiction_from, parse_date, parse_duration, parse_money
@@ -338,6 +339,79 @@ class ArtifactServiceTests(unittest.TestCase):
         merged = merge_model_metadata(corrected, updated)
         self.assertEqual(merged["profile"]["metadata"]["rent"]["value"]["amount"], 1)
         self.assertEqual(merged["profile"]["metadata"]["property_address"]["value"], "Ahmedabad")
+
+
+NOTES = """Notes about the flat
+The parties met and discussed the repairs at length.
+Nothing further was agreed on that day.
+"""
+
+
+class ReclassificationTests(unittest.TestCase):
+    """The rules cannot type NOTES, so the model does; storage is replaced by `self.stored`."""
+
+    def setUp(self):
+        with TemporaryDirectory() as folder:
+            source = Path(folder) / "notes.txt"
+            source.write_text(NOTES)
+            self.stored = json.loads(json.dumps(parse_document(source, "txt", Path(folder) / "out")))
+        self.assertEqual(self.stored["profile"]["type"], "unknown")
+        self.stored["profile"]["extraction"]["status"] = "running"
+
+    def extract(self, reply=None, meanwhile=None):
+        """Run the worker's extraction. `reply` answers the second model call; `meanwhile` runs during it."""
+
+        class Model:
+            name = "fake"
+
+            def complete(_, prompt, schema):
+                if "type" in schema["properties"]:
+                    return {"type": "correspondence", "subtype": "letter", "quote": "Notes about the flat"}
+                if meanwhile:
+                    meanwhile()
+                if reply:
+                    raise reply
+                return {key: [] for key in schema["properties"]}
+
+        def save(conn, document_id, artifact):
+            self.stored = json.loads(json.dumps(artifact))
+
+        with (
+            patch.object(tasks, "connection", MagicMock()),
+            patch.object(tasks, "get_artifact", lambda *_, **__: json.loads(json.dumps(self.stored))),
+            patch.object(tasks.queries, "save_artifact", save),
+            patch.object(tasks.extractor, "default_model", Model),
+        ):
+            tasks.extract("document")
+        return self.stored["profile"]
+
+    def correct(self, **changes):
+        self.stored, _ = apply_corrections(self.stored, rebuild=rebuild, **changes)
+
+    def test_a_type_chosen_by_the_model_is_saved(self):
+        profile = self.extract()
+        self.assertEqual((profile["type"], profile["subtype"]), ("correspondence", "letter"))
+        self.assertEqual(profile["classification"]["method"], "model")
+        self.assertEqual(profile["extraction"]["status"], "complete")
+
+    def test_the_type_is_saved_when_field_extraction_then_fails(self):
+        profile = self.extract(reply=ModelError("ReadTimeout"))
+        self.assertEqual(profile["type"], "correspondence")
+        self.assertEqual(profile["extraction"]["status"], "partial")
+
+    def test_corrections_made_before_and_during_the_run_survive(self):
+        self.correct(fields={"title": "Flat 4 notes"})
+        profile = self.extract(meanwhile=lambda: self.correct(fields={"jurisdiction": "IN-GJ"}))
+        self.assertEqual(profile["type"], "correspondence")
+        self.assertEqual(profile["metadata"]["title"]["value"], "Flat 4 notes")
+        self.assertEqual(profile["metadata"]["jurisdiction"]["value"], "IN-GJ")
+
+    def test_a_type_the_user_sets_during_the_run_wins(self):
+        for kind in ("agreement", "unknown"):
+            with self.subTest(kind):
+                self.setUp()
+                profile = self.extract(meanwhile=lambda kind=kind: self.correct(document_type=kind))
+                self.assertEqual((profile["type"], profile["classification"]["method"]), (kind, "user"))
 
 
 class BackfillTests(unittest.TestCase):

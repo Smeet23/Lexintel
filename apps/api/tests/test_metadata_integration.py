@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from lexintel import config
 from lexintel.db import connection
+from lexintel.db.migrate import migration_files
 from lexintel.http.app import app
 from lexintel.ingestion.worker import run_once
 from lexintel.metadata import resolve_fields
@@ -193,6 +194,58 @@ class MetadataIntegrationTests(unittest.TestCase):
 
         schemas = self.api.get("/schemas").json()
         self.assertIn("legal_notice", {schema["key"] for schema in schemas})
+
+    def _extraction(self, matter):
+        document = self._documents(matter)["minutes.txt"]
+        return document["ingestion_status"], document["extraction_status"]
+
+    def test_model_reclassification_is_saved_and_searchable(self):
+        reply = {"type": "correspondence", "subtype": "", "quote": "Minutes of the managing committee"}
+        matter = self._matter([("minutes.txt", MINUTES)])
+        self._process(ScriptedModel([reply, "empty"]))
+        document = self._documents(matter)["minutes.txt"]
+        self.assertEqual(document["document_type"], "correspondence")
+        self.assertEqual(document["classification_method"], "model")
+        self.assertEqual(self._extraction(matter), ("ready", "complete"))
+        with connection() as conn:
+            passages = conn.execute(
+                "SELECT count(*) AS n FROM lexical_passages WHERE document_id = %s", (document["id"],)
+            ).fetchone()["n"]
+        self.assertEqual(passages, document["chunk_count"])
+
+    def test_finished_jobs_never_leave_extraction_running(self):
+        matter = self._matter([("minutes.txt", MINUTES)])
+        self._process(ScriptedModel(["empty", "empty"]))
+        document_id = self._documents(matter)["minutes.txt"]["id"]
+
+        def stall(job):
+            with connection() as conn:
+                conn.execute(
+                    """UPDATE parsed_documents SET artifact =
+                       jsonb_set(artifact, '{profile,extraction,status}', '"running"') WHERE document_id = %s""",
+                    (document_id,),
+                )
+                conn.execute(f"UPDATE ingestion_jobs SET {job} WHERE document_id = %s", (document_id,))
+
+        # The worker died on its last attempt; then a published document's job was queued again.
+        dead = (
+            "status = 'extracting', attempts = 3, lease_token = gen_random_uuid(), lease_until = now() - interval '1s'"
+        )
+        for job in (dead, "status = 'retrying', attempts = 1, available_at = now()"):
+            with self.subTest(job):
+                stall(job)
+                while run_once():
+                    pass
+                self.assertEqual(self._extraction(matter), ("ready", "partial"))
+
+        # Documents already stuck are repaired by the migration; one still being extracted is left alone.
+        repair = next(path for path in migration_files() if path.stem == "0005_clear_stale_extractions").read_text()
+        for status, expected in (("ready", "partial"), ("extract_queued", "running")):
+            with self.subTest(status):
+                stall(f"status = '{status}', available_at = now() + interval '1 hour'")
+                with connection() as conn:
+                    conn.execute(repair)
+                self.assertEqual(self._extraction(matter), (status, expected))
 
 
 if __name__ == "__main__":
