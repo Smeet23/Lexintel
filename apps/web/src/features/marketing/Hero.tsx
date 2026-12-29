@@ -52,7 +52,7 @@ export default function Hero() {
             transition={{ duration: 0.7, delay: 0.4, ease }}
             className="mt-8 text-[18px] md:text-[20px] text-muted leading-relaxed max-w-xl"
           >
-            Every answer backed by source documents, page numbers, and confidence scores.
+            Answers from your own documents, with page numbers and quotes you can check.
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 20 }}

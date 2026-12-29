@@ -9,11 +9,11 @@ export default function Features() {
   const solutions = [
     {
       title: "Litigation",
-      description: "Reduce manual effort, prioritize strategy, and drive stronger outcomes in litigation.",
+      description: "Find facts, orders and arguments across the filings and judgments in a matter.",
     },
     {
       title: "Transactional",
-      description: "Accelerate due diligence, contract analysis, and review with precision and control.",
+      description: "Pull parties, dates and key terms from agreements, and find the clause you need.",
     },
     {
       title: "In-House",
@@ -21,11 +21,11 @@ export default function Features() {
     },
     {
       title: "Regulatory",
-      description: "Navigate complex regulatory landscapes with compliance monitoring.",
+      description: "Search acts, rules, notifications and circulars, with their numbers and dates extracted.",
     },
     {
       title: "Knowledge Management",
-      description: "Put your institutional knowledge to work across every matter and team.",
+      description: "Keep each matter's documents, details and answers in one place.",
     },
   ]
 
